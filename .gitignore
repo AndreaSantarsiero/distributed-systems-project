@@ -1,6 +1,10 @@
 # Prerequisites
 *.d
 
+# Compiling Folders
+build/
+bin/
+
 # Compiled Object files
 *.slo
 *.lo
