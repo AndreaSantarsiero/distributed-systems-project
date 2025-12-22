@@ -23,6 +23,17 @@ This project implements a distributed chat infrastructure where multiple **Broke
 * **Build System:** CMake
 
 ## How to Build
-1. Create a build directory: `mkdir build && cd build`
-2. Configure the project: `cmake ..`
-3. Compile: `make`
+1. Create a build directory
+    ```bash
+    mkdir build && cd build
+    ```
+
+2. Configure the project
+    ```bash
+    cmake ..
+    ```
+
+3. Compile
+    ```bash
+    make
+    ```
