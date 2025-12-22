@@ -108,6 +108,7 @@ namespace chat::ui {
             if (!m.timestamp.empty()) {
                 header = hbox(Elements{
                     text(m.sender) | bold,
+                    text("   "), 
                     filler(),
                     text(m.timestamp) | dim,
                 });
