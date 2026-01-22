@@ -16,7 +16,7 @@ target_include_directories(client_ui_ftxui
 )
 
 # Keep consistent with the root project C++ standard
-target_compile_features(client_ui_ftxui PUBLIC cxx_std_17)
+target_compile_features(client_ui_ftxui PUBLIC cxx_std_20)
 
 
 # FTXUI targets are expected to be available from the root CMake

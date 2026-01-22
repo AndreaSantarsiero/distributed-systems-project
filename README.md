@@ -13,12 +13,12 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 ## Project Structure
 * `src/client`: Implementation of the chat client application.
-* `src/server`: Implementation of the broker (server) nodes.
+* `src/broker`: Implementation of the broker (server) nodes.
 * `src/common`: Shared logic, including networking wrappers and causal ordering algorithms (e.g., Vector Clocks).
 * `docs`: Project specifications and official requirements.
 
 ## Technical Constraints
-* **Language:** C++17
+* **Language:** C++20
 * **Networking:** Pure Sockets (TCP/UDP) or RMI (as per project rules).
 * **Build System:** CMake
 
