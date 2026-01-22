@@ -37,6 +37,7 @@ target_compile_features(client_demo_ui PRIVATE cxx_std_20)
 target_link_libraries(client_demo_ui
     PRIVATE
         client_ui_ftxui
+        common_lib
 )
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
