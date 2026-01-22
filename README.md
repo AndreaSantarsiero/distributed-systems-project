@@ -37,3 +37,53 @@ This project implements a distributed chat infrastructure where multiple **Broke
     ```bash
     make
     ```
+
+
+
+
+## Project structure
+- passare a C++20
+- build con CMake
+- boost asio per gestione eventi asincroni
+- implementare RAFT sui broker
+- gestione istanze con Docker su tre PC connessi alla stessa rete
+- creazione UI carina sul client
+- documentazione delle parti più importanti
+- identificazione client con Nome + UUID (fatto in locale all'avvio del client)
+
+## RAFT implementation
+- definire tutte le tipologie di messaggi e dividerli in common e broker-only
+- implementare sequenza di discovery e elezione leader
+- implemenatre sequenza di consenso distribuito
+
+## Docker containerization
+- creazione immagini client e broker
+- creazione di n container basati sulla stessa client-image o broker-image
+- avviare e stoppare container su richiesta del prof a colloquio
+
+
+## Message types
+1) common
+    - **join:** client -> broker
+    - **send message request:** client -> broker
+    - **message notification:** broker -> allClients
+
+2) broker-only
+    - **leader discovery:** broker -> allBrokers
+    - **leader response:** leader -> broker
+
+    - **start elections:** broker -> allBrokers
+    - **vote:** broker -> allBrokers
+    - **new leader announcement:** leader -> allBrokers
+
+    - **forward message request:** broker -> leader
+    - **add message to log:** leader -> allBrokers
+    - **add message ACK:** broker -> leader
+    - **message commit request:** leader -> allBrokers
+    - **commit ACK:** broker -> leader
+
+
+## Divisione progetto
+- Santa: messaggi + definire logica RAFT
+- Igna: client e broker discovery
+- Scura: logica elezioni e macchina a stati
