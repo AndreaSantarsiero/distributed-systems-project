@@ -1,8 +1,16 @@
 #pragma once
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+
+
 /**
  * @file chat_ui.hpp
- *
- * UI abstraction for the chat client
+ * @brief UI abstraction for the chat client
  *
  * Goals:
  *  - Keep the UI implementation fully swappable
@@ -14,15 +22,6 @@
  *    terminal UI event loops. The caller controls lifetime and threading
  *  - Thread-safety is a concern of the AppState provider / controller
 **/
-
-#include <cstdint>
-#include <functional>
-#include <string>
-#include <string_view>
-#include <vector>
-
-
-
 namespace chat::ui {
 
     /**

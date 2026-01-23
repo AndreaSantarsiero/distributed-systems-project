@@ -1,11 +1,15 @@
 #pragma once
 
-#include "chat_ui.hpp"
 #include <atomic>
 #include <mutex>
+#include "chat_ui.hpp"
 
 
 
+/**
+ * @file ftxui_chat_ui.hpp
+ * @brief FTXUI-based implementation of the chat UI
+ */
 namespace chat::ui {
 
     /**
