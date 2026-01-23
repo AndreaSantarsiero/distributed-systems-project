@@ -42,8 +42,6 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 
 ## Project structure
-- passare a C++20
-- build con CMake
 - boost asio per gestione eventi asincroni
 - implementare RAFT sui broker
 - gestione istanze con Docker su tre PC connessi alla stessa rete
@@ -64,23 +62,24 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 ## Message types
 1) common
-    - **join:** client -> broker
-    - **send message request:** client -> broker
-    - **message notification:** broker -> allClients
+    - **join:** client --> broker
+    - **ping:** client <-> broker
+    - **send message request:** client --> broker
+    - **message notification:** broker --> allClients
 
 2) broker-only
-    - **leader discovery:** broker -> allBrokers
-    - **leader response:** leader -> broker
+    - **leader discovery:** broker --> allBrokers
+    - **leader response:** leader --> broker
 
-    - **start elections:** broker -> allBrokers
+    - **start elections:** broker --> allBrokers
     - **vote:** broker -> allBrokers
-    - **new leader announcement:** leader -> allBrokers
+    - **new leader announcement:** leader --> allBrokers
 
-    - **forward message request:** broker -> leader
-    - **add message to log:** leader -> allBrokers
-    - **add message ACK:** broker -> leader
-    - **message commit request:** leader -> allBrokers
-    - **commit ACK:** broker -> leader
+    - **forward message request:** broker --> leader
+    - **add message to log:** leader --> allBrokers
+    - **add message ACK:** broker --> leader
+    - **message commit request:** leader --> allBrokers
+    - **commit ACK:** broker --> leader
 
 
 ## Divisione progetto
