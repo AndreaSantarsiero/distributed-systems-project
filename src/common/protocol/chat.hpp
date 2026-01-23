@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <nlohmann/json.hpp>
 
 
 
@@ -14,7 +15,6 @@ namespace chat::common {
 
     /**
      * @brief Vector clock to track causal relationships
-     * Each element represents the version for a specific broker or client
      */
     using VectorClock = std::vector<uint32_t>;
     
@@ -35,6 +35,14 @@ namespace chat::common {
         DELIVER,   // Broker --> Client: Deliver an ordered message
     };
 
+    // Mapping for enum to string in JSON
+    NLOHMANN_JSON_SERIALIZE_ENUM(MsgType, {
+        {MsgType::JOIN, "JOIN"},
+        {MsgType::PING, "PING"},
+        {MsgType::SEND, "SEND"},
+        {MsgType::DELIVER, "DELIVER"},
+    })
+
 
 
     /**
@@ -44,6 +52,7 @@ namespace chat::common {
         SessionId session_id;
         std::string username;
     };
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(JoinPayload, session_id, username)
 
     /**
      * @brief Payload structure for PING message
@@ -52,6 +61,7 @@ namespace chat::common {
         SessionId session_id;
         uint64_t timestamp;
     };
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PingPayload, session_id, timestamp)
 
     /**
      * @brief Payload structure for SEND message
@@ -62,6 +72,7 @@ namespace chat::common {
         uint64_t timestamp;
         std::string text;
     };
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SendPayload, session_id, causal_clock, timestamp, text)
 
     /**
      * @brief Payload structure for RECEIVE message
@@ -74,6 +85,7 @@ namespace chat::common {
         std::string from;
         std::string text;
     };
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(DeliverPayload, session_id, causal_clock, total_order_seq, timestamp, from, text)
 
 
     /**
@@ -81,6 +93,7 @@ namespace chat::common {
      */
     struct Message {
         MsgType type;
-        // Payload
+        nlohmann::json payload;
     };
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Message, type, payload)
 }
