@@ -20,7 +20,7 @@ namespace {
      * @brief Helper to format a unix timestamp into a string for the UI
      */
     std::string format_time_for_ui(uint64_t timestamp_ms) {
-        auto local = utils::time::format_local_time(timestamp_ms);
+        auto local = utils::time::to_local_time(timestamp_ms);
         char buffer[10];
         std::snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d", local.hour, local.minute, local.second);
         return std::string(buffer);
@@ -37,7 +37,7 @@ namespace {
 
 
 
-int main() {
+int main(int argc, char* argv[]) {
     SharedState state;
     
     // Initial UI state
@@ -73,8 +73,8 @@ int main() {
                 .causal_clock = {1, (uint32_t)counter}, // Simulated sequence
                 .total_order_seq = (uint64_t)counter,
                 .timestamp = utils::time::now_ms(),
-                .from = "Broker",
-                .text = "Simulated delivery from network (JSON) #" + std::to_string(counter++)
+                .from = "Alice",
+                .text = "Simulated delivery from network #" + std::to_string(counter++)
             };
 
             chat::common::Message broker_msg{

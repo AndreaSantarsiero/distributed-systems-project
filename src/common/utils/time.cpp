@@ -17,7 +17,7 @@ namespace utils::time {
 
 
     
-    LocalTime format_local_time(uint64_t unix_ms){
+    LocalTime to_local_time(uint64_t unix_ms){
         std::time_t unix_sec = static_cast<std::time_t>(unix_ms / 1000);
         std::tm tm_res;
         localtime_r(&unix_sec, &tm_res);
@@ -53,4 +53,4 @@ namespace utils::time {
 
         return true;
     }
-};
+}

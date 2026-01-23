@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cstdint>
 
 
@@ -35,7 +37,7 @@ namespace utils::time {
      * @param unix_ms Unix timestamp in milliseconds
      * @return LocalTime Corresponding local time representation
      */
-    LocalTime format_local_time(uint64_t unix_ms);
+    LocalTime to_local_time(uint64_t unix_ms);
 
 
     /**
@@ -45,4 +47,4 @@ namespace utils::time {
      * @return true if valid, false otherwise
      */
     bool validate_local_time(const LocalTime& local_time);
-};
+}
