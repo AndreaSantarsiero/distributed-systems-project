@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <nlohmann/json.hpp>
+#include "utils/types.hpp"
 
 
 
@@ -12,18 +13,6 @@
  * @brief Common message definitions for client-broker communication
  */
 namespace chat::common {
-
-    /**
-     * @brief Vector clock to track causal relationships
-     */
-    using VectorClock = std::vector<uint32_t>;
-    
-    /**
-     * @brief Simple session identifier
-     */
-    using SessionId = std::string;
-
-
 
     /**
      * @brief Message types for client-broker communication
@@ -49,7 +38,7 @@ namespace chat::common {
      * @brief Payload structure for JOIN message
      */
     struct JoinPayload {
-        SessionId session_id;
+        types::SessionId session_id;
         std::string username;
     };
     NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(JoinPayload, session_id, username)
@@ -58,7 +47,7 @@ namespace chat::common {
      * @brief Payload structure for PING message
      */
     struct PingPayload {
-        SessionId session_id;
+        types::SessionId session_id;
         uint64_t timestamp;
     };
     NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(PingPayload, session_id, timestamp)
@@ -67,8 +56,8 @@ namespace chat::common {
      * @brief Payload structure for SEND message
      */
     struct SendPayload {
-        SessionId session_id;
-        VectorClock causal_clock;
+        types::SessionId session_id;
+        types::VectorClock causal_clock;
         uint64_t timestamp;
         std::string text;
     };
@@ -78,8 +67,8 @@ namespace chat::common {
      * @brief Payload structure for RECEIVE message
      */
     struct DeliverPayload {
-        SessionId session_id;
-        VectorClock causal_clock;
+        types::SessionId session_id;
+        types::VectorClock causal_clock;
         uint64_t total_order_seq;
         uint64_t timestamp;
         std::string from;
