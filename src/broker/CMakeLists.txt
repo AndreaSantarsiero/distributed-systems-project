@@ -1,5 +1,10 @@
 add_executable(broker_app
-    main.cpp
+    "states/BrokerState.cpp"
+    "main.cpp"
+)
+
+target_include_directories(broker_app PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
 target_link_libraries(broker_app

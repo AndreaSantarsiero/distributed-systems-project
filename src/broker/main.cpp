@@ -12,6 +12,5 @@ int main(int argc, char* argv[]) {
     utils::time::LocalTime local_time = utils::time::to_local_time(now);
     std::cout << "Current local time: " << local_time.hour << ":" << local_time.minute << std::endl;
 
-
     return 0;
 }
