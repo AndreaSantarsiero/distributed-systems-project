@@ -12,7 +12,6 @@ private:
     uint64_t m_sender_index;
 protected:
     virtual constexpr std::size_t _serialized_size() const override;
-    
 public:
     //Constructor
     RequestVoteMessage(uint64_t id, uint64_t current_term, uint64_t index);
