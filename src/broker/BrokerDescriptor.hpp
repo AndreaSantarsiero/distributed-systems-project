@@ -6,5 +6,5 @@
  * handle elections.
  */
 class BrokerDescriptor
-{  
+{
 };
