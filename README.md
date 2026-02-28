@@ -11,16 +11,22 @@ This project implements a distributed chat infrastructure where multiple **Broke
 * **LAN Optimization:** Exploits link-layer broadcast for efficient broker synchronization.
 * **Decentralized:** No message storage on brokers; real-time delivery focus.
 
+---
+
 ## Project Structure
 * `src/client`: Implementation of the chat client application.
 * `src/broker`: Implementation of the broker (server) nodes.
 * `src/common`: Shared logic, including networking wrappers and causal ordering algorithms (e.g., Vector Clocks).
 * `docs`: Project specifications and official requirements.
 
+---
+
 ## Technical Constraints
 * **Language:** C++20
 * **Networking:** Pure Sockets (TCP/UDP) or RMI (as per project rules).
 * **Build System:** CMake
+
+---
 
 ## How to Build
 1. Create a build directory
@@ -40,16 +46,18 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 
 
+---
 
 ## Project structure
 - boost asio per gestione eventi asincroni
-- implementare RAFT sui broker
+- implementare protocollo custom sui broker (riadattando RAFT)
 - gestione istanze con Docker su tre PC connessi alla stessa rete
 - creazione UI carina sul client
 - documentazione delle parti più importanti
-- identificazione client con Nome + UUID (fatto in locale all'avvio del client)
+- identificazione client con username + UUID (fatto in locale all'avvio del client)
+- identificazione broker con UUID più IP e Porta della rete LAN
 
-## RAFT implementation
+## Implementation
 - definire tutte le tipologie di messaggi e dividerli in common e broker-only
 - implementare sequenza di discovery e elezione leader
 - implemenatre sequenza di consenso distribuito
@@ -83,6 +91,6 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 
 ## Divisione progetto
-- Santa: messaggi + definire logica RAFT
+- Santa: messaggi + definire logica del protocollo
 - Igna: client e broker discovery
 - Scura: logica elezioni e macchina a stati
