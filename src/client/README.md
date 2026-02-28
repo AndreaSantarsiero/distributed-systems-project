@@ -20,4 +20,4 @@ When a new client is initialized, it generates a UUID and asks the user to choos
 
 ---
 
-# Sending messages
+## Sending messages
