@@ -16,7 +16,6 @@ namespace utils::time {
     }
 
 
-    
     LocalTime to_local_time(uint64_t unix_ms){
         std::time_t unix_sec = static_cast<std::time_t>(unix_ms / 1000);
         std::tm tm_res;
@@ -31,7 +30,6 @@ namespace utils::time {
             static_cast<uint8_t>(tm_res.tm_sec)
         };
     }
-
 
     
     bool validate_local_time(const LocalTime& local_time) {

@@ -24,5 +24,5 @@ namespace chat::broker {
         // Retrieving old messages
         PULL_OLD_MESSAGES,      // Broker --> Leader: request already hacked messages (from epoch x, message y)
         SEND_OLD_MESSAGES       // Leader --> Broker: answers the previous request
-    }
+    };
 }
