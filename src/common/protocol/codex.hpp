@@ -3,8 +3,6 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
-
-
 /**
  * @file codex.hpp
  * @brief Generic JSON serialization utility

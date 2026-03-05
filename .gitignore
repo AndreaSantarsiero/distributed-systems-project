@@ -4,6 +4,7 @@
 # Compiling Folders
 build/
 bin/
+.cache
 
 # Compiled Object files
 *.slo
