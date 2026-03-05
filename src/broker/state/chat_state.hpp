@@ -28,7 +28,7 @@ class EpochChat {
         //Access.
         ChatStatus append(uint64_t index, const ChatMessage& message);
         std::optional<ChatMessage> get_index(uint64_t index) const;
-        int64_t latest_index() const;
+        uint64_t latest_index() const;
     private:
         std::deque<ChatMessage> chat_;
         uint64_t next_;
