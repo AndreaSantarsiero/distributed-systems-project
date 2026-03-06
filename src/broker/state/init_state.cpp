@@ -10,22 +10,27 @@ InitBrokerState::InitBrokerState(Broker& broker)
 }
 
 void InitBrokerState::on_requestvote(const RequestVoteMessage& msg) {
+    (void) msg;
     //TODO construct worker state and call broker.transition(new state);
 }
 
 void InitBrokerState::on_logappend(const LogAppendMessage& msg) {
+    (void) msg;
     //TODO construct worker state and call broker.transition(new state);
 }
 
 void InitBrokerState::on_logack(const LogAckMessage& msg) {
+    (void) msg;
     //TODO construct worker state and call broker.transition(new state);
 }
 
 void InitBrokerState::on_logcommit(const LogCommitMessage& msg) {
+    (void) msg;
     //TODO construct worker state and call broker.transition(new state);
 }
 
 void InitBrokerState::on_newmessage(const NewChatMessage& msg) {
+    (void) msg;
     //TODO construct worker state and call broker.transition(new state);
 }
 
