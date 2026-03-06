@@ -1,6 +1,7 @@
 #pragma once
 
 #include "network/network_map.hpp"
+#include "protocol/broker_message_handler.hpp"
 #include "state/chat_state.hpp"
 
 using ChatState = chat::state::ChatState;
@@ -9,9 +10,7 @@ using BrokerDescriptor = net::broker::BrokerDescriptor;
 
 namespace chat::broker::state {
 
-
-/*FIXME Inherit from BrokerMessageHandler and implement trap handlers that fail*/
-class BrokerState {
+class BrokerState : public msg::BrokerMessageHandler {
     public:
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;

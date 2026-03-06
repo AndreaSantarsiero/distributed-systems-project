@@ -1,13 +1,17 @@
 #pragma once
 
-namespace chat::broker {
+#include "protocol/broker_message.hpp"
 
-class Message;
+namespace chat::broker::msg {
 
-class BrokerMessageHandler 
+class BrokerMessageHandler
 {
     public:
-        virtual void handle(const Message& msg) = 0;
+        virtual void on_requestvote(const RequestVoteMessage& msg);
+        virtual void on_logappend(const LogAppendMessage& msg);
+        virtual void on_logack(const LogAckMessage& msg);
+        virtual void on_logcommit(const LogCommitMessage& msg);
+        virtual void on_newmessage(const NewChatMessage& msg);
     protected:
         BrokerMessageHandler();
 };
