@@ -23,7 +23,7 @@ namespace net {
     using udp = asio::ip::udp;
 
     using error_code = boost::system::error_code;
-    using Message = std::string;    // encoded JSON string
+    using Message = std::vector<uint8_t>;    // encoded JSON string
 
     using UdpSendHandler = std::function<void(error_code)>;    // callback "on_done"
     using UdpReceiveHandler = std::function<void(const Message &msg, const udp::endpoint &from)>;    // callback "on_msg"
@@ -116,7 +116,6 @@ namespace net {
             Network(const Network &) = delete;
             Network &operator=(const Network &) = delete;
             Network(Network &&) noexcept = default;
-            Network &operator=(Network &&) noexcept = default;
 
             /**
              * @brief Set the handler for incoming UDP messages

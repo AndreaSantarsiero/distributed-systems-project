@@ -38,11 +38,15 @@ ChatMessage AppendMessageEntry::msg() const {
     return msg_;
 }
 
-LogAppendMessage::LogAppendMessage(std::vector<AppendMessageEntry>&& to_append) 
-: to_append_(to_append) {}
+LogAppendMessage::LogAppendMessage(uint64_t term, std::vector<AppendMessageEntry>&& to_append) 
+: term_(term), to_append_(to_append) {}
 
 void LogAppendMessage::get_handled(BrokerMessageHandler& handler) const {
     handler.on_logappend(*this);
+}
+
+uint64_t LogAppendMessage::term() const {
+    return term_;
 }
 
 const std::vector<AppendMessageEntry>& LogAppendMessage::to_append() const {

@@ -17,6 +17,7 @@ using ChatMessage = chat::state::ChatMessage;
 class BrokerMessage : public virtual Message {
     public:
         virtual void get_handled(BrokerMessageHandler& handler) const = 0;
+        virtual std::vector<uint8_t> serialize() const override = 0;
 };
 
 class RequestVoteMessage : public BrokerMessage {
@@ -46,10 +47,12 @@ class AppendMessageEntry {
 
 class LogAppendMessage : public BrokerMessage {
     public:
-        LogAppendMessage(std::vector<AppendMessageEntry>&& to_append);
+        LogAppendMessage(uint64_t term, std::vector<AppendMessageEntry>&& to_append);
         void get_handled(BrokerMessageHandler& handler) const override;    
+        uint64_t term() const;
         const std::vector<AppendMessageEntry>& to_append() const;
     private:
+        uint64_t term_;
         std::vector<AppendMessageEntry> to_append_;
 };
 
