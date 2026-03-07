@@ -78,6 +78,8 @@ TBD
 
 # Messages WIP
 
+Every message is preceded by a byte indicating its type and id, so any message structure can be checked and verified to be correct.
+
 ## To Broker
 
 ### NewChatMessage
