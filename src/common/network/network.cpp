@@ -6,6 +6,7 @@
 #include <boost/asio/ip/address_v4.hpp>
 #include <boost/asio/ip/basic_endpoint.hpp>
 #include <boost/asio/ip/multicast.hpp>
+#include <boost/asio/socket_base.hpp>
 #include <boost/system/detail/error_code.hpp>
 #include <boost/system/system_error.hpp>
 
@@ -115,6 +116,7 @@ ba::io_context& Network::context() {
 Network::~Network() {
     if(socket_.is_open()) {
         try {
+            socket_.set_option(ba::ip::multicast::leave_group(multi_ep_.address()));
             socket_.close();
         } catch (boost::system::system_error& e) {
             std::cerr << "close() completed with exception: " << e.code() << " - " << e.what() << "\n";
