@@ -41,13 +41,11 @@ Leader only applies entries when acked by a majority of the active brokers, (n/2
 
 Each worker holds a randomized [Timeout Period](#timeoutduration), upon not receiving [A list from the leader](#appendlogmessage) for that duration, the worker in question will broadcast to the rest of the network a [Request for the network's consensus](#requestvotemessage) appending its id, the epoch the election will represent, and its last stored log entry index (epoch + index).
 
-Upon receival of the request vote message other workers may either agree to vote by [acking the message](#voteackmessage), or starting a new election term and send a new [Request for a vote](#requestvotemessage) if either:
-+ Their ID holds a total order that beats the previous requester's.
-+ Their log index is more recent and thus preserves data.
+Upon receival of the request vote message other workers may either agree to vote by [acking the message](#voteackmessage), or starting a new election term and send a new [Request for a vote](#requestvotemessage) if **their log index is higher** than the one requesting votes, if the log indexes are equal, **then votes must go to the one with the higher id.**
 
 Upon receiving n/2 + 1 acks a broker knows it can reliably become leader, as the logmatching property of raft + the append log commit mechanism will ensure that if any better logs were present, at least n/2 + 1 of then would've existed.
 
-At the end of the election, the clients that were missing messages may send a [request to the new leader asking for the messages they didn't have](#retransmitrequest) by including their log index, upon which the new leader will reply with all messages from that index to the present. Leader will reply with [A list of all messages until last commited from index requested](#retransmitmessage)
+At the end of the election, the workers that were missing messages may send a [request to the new leader asking for the messages they didn't have](#retransmitrequest) by including their log index, upon which the new leader will reply with all messages from that index to the present. Leader will reply with [A list of all messages until last commited from index requested](#retransmitmessage)
 
 ## Broker discovery
 
