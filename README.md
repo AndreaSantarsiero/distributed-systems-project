@@ -1,6 +1,6 @@
-# Replicated Chat Infrastructure - Diatributed Systems project
+# Replicated Chat Infrastructure - Distributed Systems project
 
-A fault-tolerant, distributed chat system designed for reliability and causal message ordering.
+A fault-tolerant, distributed chat system designed for reliability, guarantees each broker will see the same order of operations
 
 ## Project Overview
 This project implements a distributed chat infrastructure where multiple **Brokers** connected via LAN replicate the system state. The architecture leverages link-layer broadcast for inter-broker communication while serving **Clients** over the Internet.
