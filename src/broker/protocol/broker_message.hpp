@@ -1,5 +1,6 @@
 #pragma once
 
+#include "broker.hpp"
 #include "protocol/message.hpp"
 #include "state/chat_state.hpp"
 
@@ -14,66 +15,22 @@ class BrokerMessageHandler;
 using Message = chat::msg::Message;
 using ChatMessage = chat::state::ChatMessage;
 
-class BrokerMessage : public virtual Message {
+class Entry {
     public:
-        virtual void get_handled(BrokerMessageHandler& handler) const = 0;
-        virtual std::vector<uint8_t> serialize() const override = 0;
-};
-
-class RequestVoteMessage : public BrokerMessage {
-    public:
-        RequestVoteMessage(std::string voted_uuid, uint64_t term, uint64_t log_epoch, uint64_t log_index);
-        void get_handled(BrokerMessageHandler& handler) const override;
-        std::string voted_uuid() const;
-        uint64_t term() const;
-        uint64_t latest_epoch() const;
-        uint64_t latest_index() const;
-    private:
-        std::string voted_uuid_;
-        uint64_t term_;
-        uint64_t latest_msg_epoch_;
-        uint64_t latest_msg_index_;
-};
-
-class AppendMessageEntry {
-    public:
-        AppendMessageEntry(uint64_t index, ChatMessage msg);
+        Entry(uint64_t epoch, uint64_t index, ChatMessage msg);
+        uint64_t epoch() const;
         uint64_t index() const;
         ChatMessage msg() const;
     private:
+        uint64_t epoch_;
         uint64_t index_;
         ChatMessage msg_;
 };
 
-class LogAppendMessage : public BrokerMessage {
+class BrokerMessage : public virtual Message {
     public:
-        LogAppendMessage(uint64_t term, std::vector<AppendMessageEntry>&& to_append);
-        void get_handled(BrokerMessageHandler& handler) const override;    
-        uint64_t term() const;
-        const std::vector<AppendMessageEntry>& to_append() const;
-    private:
-        uint64_t term_;
-        std::vector<AppendMessageEntry> to_append_;
-};
-
-class LogAckMessage : public BrokerMessage {
-    public:
-        LogAckMessage(std::string uuid, uint64_t index);
-        void get_handled(BrokerMessageHandler& handler) const override;
-        std::string uuid() const;
-        uint64_t index() const;
-    private:
-        std::string uuid_;
-        uint64_t index_;
-};
-
-class LogCommitMessage : public BrokerMessage {
-    public:
-        LogCommitMessage(uint64_t index);
-        void get_handled(BrokerMessageHandler& handler) const override;
-        uint64_t index() const;
-    private:
-        uint64_t index_;
+        virtual void get_handled(BrokerMessageHandler& handler) const = 0;
+        virtual std::vector<uint8_t> serialize() const override = 0;
 };
 
 class NewChatMessage : public BrokerMessage {
@@ -87,5 +44,151 @@ class NewChatMessage : public BrokerMessage {
         ChatMessage msg_;
 };
 
+class LogAppendMessage : public BrokerMessage {
+    public:
+        LogAppendMessage(uint64_t term, std::vector<Entry>&& to_append);
+        void get_handled(BrokerMessageHandler& handler) const override;    
+        uint64_t term() const;
+        const std::vector<Entry>& to_append() const;
+    private:
+        uint64_t term_;
+        std::vector<Entry> to_append_;
+};
+
+class LogAckMessage : public BrokerMessage {
+    public:
+        LogAckMessage(std::string uuid, uint64_t epoch, uint64_t index);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string uuid() const;
+        uint64_t epoch() const;
+        uint64_t index() const;
+    private:
+        std::string uuid_;
+        uint64_t epoch_;
+        uint64_t index_;
+};
+
+class LogCommitMessage : public BrokerMessage {
+    public:
+        LogCommitMessage(uint64_t epoch, uint64_t index);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        uint64_t epoch() const;
+        uint64_t index() const;
+    private:
+        uint64_t epoch_;
+        uint64_t index_;
+};
+
+class RetransmitRequestMessage : public BrokerMessage {
+    public:
+        RetransmitRequestMessage(std::string uuid, uint64_t epoch, uint64_t index);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string uuid() const;
+        uint64_t epoch() const;
+        uint64_t index() const;
+    private:
+        std::string uuid_;
+        uint64_t epoch_;
+        uint64_t index_;
+};
+
+class RetransmitMessage : public BrokerMessage {
+    public:
+        RetransmitMessage(uint64_t epoch, uint64_t index, ChatMessage message);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        uint64_t epoch() const;
+        uint64_t index() const;
+        ChatMessage msg() const;
+    private:
+        uint64_t epoch_;
+        uint64_t index_;
+        ChatMessage message_;
+};
+
+class RequestVoteMessage : public BrokerMessage {
+    public:
+        RequestVoteMessage(std::string voted_uuid, uint64_t term, uint64_t log_epoch, uint64_t log_index);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string voted_uuid() const;
+        uint64_t epoch() const;
+        uint64_t log_epoch() const;
+        uint64_t log_index() const;
+    private:
+        std::string voted_uuid_;
+        uint64_t term_;
+        uint64_t log_epoch_;
+        uint64_t log_index_;
+};
+
+class VoteAckMessage : public BrokerMessage {
+    public:
+        VoteAckMessage(std::string uuid, uint64_t term);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string uuid() const;
+        uint64_t term() const;
+    private:
+        std::string uuid_;
+        uint64_t term_;
+};
+
+class DiscoveryMessage : public BrokerMessage {
+    public:
+        DiscoveryMessage();
+        void get_handled(BrokerMessageHandler& handler) const override;
+};
+
+class BrokerMapMessage : public BrokerMessage {
+    public:
+        BrokerMapMessage(std::vector<BrokerDescriptor> map);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string assigned() const;
+        std::string leader() const;
+        std::vector<BrokerDescriptor> map() const;
+    private:
+        std::string assigned_;
+        std::string leader_;
+        std::vector<BrokerDescriptor> map_;
+};
+
+class MapAckMessage : public BrokerMessage {
+    public:
+        MapAckMessage(std::string uuid);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string uuid() const;
+    private:
+        std::string uuid_;
+};
+
+
+class BrokerJoinMessage : public BrokerMessage {
+    public:
+        BrokerJoinMessage(std::string uuid, std::string addr, uint16_t port);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string uuid() const;
+        std::string addr() const;
+        uint16_t port() const;
+    private:
+        std::string uuid_;
+        std::string addr_;
+        uint16_t port_;
+};
+
+class BrokerLeaveMessage : public BrokerMessage {
+    public:
+        BrokerLeaveMessage(std::string uuid);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        std::string uuid() const;
+    private:
+        std::string uuid_;
+};
+
+class EndQuiescenceMessage : public BrokerMessage {
+    public:
+        EndQuiescenceMessage(uint64_t epoch);
+        void get_handled(BrokerMessageHandler& handler) const override;
+        uint64_t epoch() const;
+    private:
+        uint64_t epoch_;
+};
 
 }

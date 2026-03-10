@@ -1,16 +1,20 @@
 #pragma once
 
-#include <boost/asio/io_context.hpp>
 #include <memory>
+
+#include <boost/asio/io_context.hpp>
 
 #include "network/network.hpp"
 #include "network/network_map.hpp"
-#include "protocol/broker_message.hpp"
 
 namespace chat::broker {
 
 namespace state {
     class BrokerState;
+}
+
+namespace msg {
+    class BrokerMessage;
 }
 
 using BrokerMessage = msg::BrokerMessage;

@@ -8,7 +8,6 @@
 using Broker = chat::broker::Broker;
 using ChatState = chat::state::ChatState;
 using BrokerMap = net::broker::BrokerMap;
-using BrokerDescriptor = net::broker::BrokerDescriptor;
 
 namespace chat::broker::state {
 

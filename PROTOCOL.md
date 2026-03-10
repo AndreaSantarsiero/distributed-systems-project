@@ -81,8 +81,8 @@ Every message is preceded by a byte indicating its type and id, so any message s
 ## To Broker
 
 ### NewChatMessage
-C -> any point2point (will be forwarded to leader if needed)
-
+W -> L (will be forwarded to leader if needed)
+    - std::string uuid - uuid of worker sending message
     - std::string message - Message to add to chat
 
 ### LogAppendMessage 
@@ -106,7 +106,7 @@ L -> W point 2 point
     - uint64_t epoch
     - uint64_t index
 
-### RetransmitRequest
+### RetransmitRequestMessage
 W -> L point 2 point
 
     - std::string uuid - id of worker requesting
@@ -155,7 +155,6 @@ W -> L point 2 point
 ### BrokerJoinMessage
 L -> W broadcast
 
-    /* BrokerDescriptor = {std::string uuid, std::string address, uint16_t port} */
     - std::string uuid - uuid the leader assigned the new broker.
     - std::string addr - new broker address.
     - uint16_t port - new broker port.
