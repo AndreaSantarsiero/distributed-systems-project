@@ -14,7 +14,7 @@ using ChatMessage = chat::ChatMessage;
 
 namespace chat::broker {
 
-class BrokerMessageHandler;
+class MessageHandler;
 
 class Entry {
     public:
@@ -30,14 +30,14 @@ class Entry {
 
 class BrokerMessage : public virtual Message {
     public:
-        virtual void get_handled(BrokerMessageHandler& handler) const = 0;
+        virtual void get_handled(MessageHandler& handler) const = 0;
         virtual std::vector<uint8_t> serialize() const override = 0;
 };
 
 class NewChatMessage : public BrokerMessage {
     public:    
         NewChatMessage(std::string uuid, ChatMessage msg);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
         ChatMessage msg() const;
     private:
@@ -48,7 +48,7 @@ class NewChatMessage : public BrokerMessage {
 class LogAppendMessage : public BrokerMessage {
     public:
         LogAppendMessage(uint64_t term, std::vector<Entry>&& to_append);
-        void get_handled(BrokerMessageHandler& handler) const override;    
+        void get_handled(MessageHandler& handler) const override;    
         uint64_t term() const;
         const std::vector<Entry>& to_append() const;
     private:
@@ -59,7 +59,7 @@ class LogAppendMessage : public BrokerMessage {
 class LogAckMessage : public BrokerMessage {
     public:
         LogAckMessage(std::string uuid, uint64_t epoch, uint64_t index);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
         uint64_t epoch() const;
         uint64_t index() const;
@@ -72,7 +72,7 @@ class LogAckMessage : public BrokerMessage {
 class LogCommitMessage : public BrokerMessage {
     public:
         LogCommitMessage(uint64_t epoch, uint64_t index);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         uint64_t epoch() const;
         uint64_t index() const;
     private:
@@ -83,7 +83,7 @@ class LogCommitMessage : public BrokerMessage {
 class RetransmitRequestMessage : public BrokerMessage {
     public:
         RetransmitRequestMessage(std::string uuid, uint64_t epoch, uint64_t index);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
         uint64_t epoch() const;
         uint64_t index() const;
@@ -96,7 +96,7 @@ class RetransmitRequestMessage : public BrokerMessage {
 class RetransmitMessage : public BrokerMessage {
     public:
         RetransmitMessage(uint64_t epoch, uint64_t index, ChatMessage message);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         uint64_t epoch() const;
         uint64_t index() const;
         ChatMessage msg() const;
@@ -109,7 +109,7 @@ class RetransmitMessage : public BrokerMessage {
 class RequestVoteMessage : public BrokerMessage {
     public:
         RequestVoteMessage(std::string voted_uuid, uint64_t term, uint64_t log_epoch, uint64_t log_index);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string voted_uuid() const;
         uint64_t epoch() const;
         uint64_t log_epoch() const;
@@ -124,7 +124,7 @@ class RequestVoteMessage : public BrokerMessage {
 class VoteAckMessage : public BrokerMessage {
     public:
         VoteAckMessage(std::string uuid, uint64_t term);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
         uint64_t term() const;
     private:
@@ -135,13 +135,13 @@ class VoteAckMessage : public BrokerMessage {
 class DiscoveryMessage : public BrokerMessage {
     public:
         DiscoveryMessage();
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
 };
 
 class BrokerMapMessage : public BrokerMessage {
     public:
         BrokerMapMessage(std::vector<BrokerDescriptor> map);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string assigned() const;
         std::string leader() const;
         std::vector<BrokerDescriptor> map() const;
@@ -154,7 +154,7 @@ class BrokerMapMessage : public BrokerMessage {
 class MapAckMessage : public BrokerMessage {
     public:
         MapAckMessage(std::string uuid);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
     private:
         std::string uuid_;
@@ -164,7 +164,7 @@ class MapAckMessage : public BrokerMessage {
 class BrokerJoinMessage : public BrokerMessage {
     public:
         BrokerJoinMessage(std::string uuid, std::string addr, uint16_t port);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
         std::string addr() const;
         uint16_t port() const;
@@ -177,7 +177,7 @@ class BrokerJoinMessage : public BrokerMessage {
 class BrokerLeaveMessage : public BrokerMessage {
     public:
         BrokerLeaveMessage(std::string uuid);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         std::string uuid() const;
     private:
         std::string uuid_;
@@ -186,7 +186,7 @@ class BrokerLeaveMessage : public BrokerMessage {
 class EndQuiescenceMessage : public BrokerMessage {
     public:
         EndQuiescenceMessage(uint64_t epoch);
-        void get_handled(BrokerMessageHandler& handler) const override;
+        void get_handled(MessageHandler& handler) const override;
         uint64_t epoch() const;
     private:
         uint64_t epoch_;

@@ -11,6 +11,8 @@ namespace chat::broker {
 class Broker;
 
 class BrokerState : public MessageHandler {
+    public:
+        virtual ~BrokerState() = default; 
     protected:
         BrokerState(Broker& broker);
         BrokerState(BrokerState&& other) = default;
@@ -20,7 +22,6 @@ class BrokerState : public MessageHandler {
         Broker& broker();
         ChatState& chat();
         BrokerMap& broker_map();
-        virtual ~BrokerState() = default; 
     private:
         Broker& broker_;
         ChatState chat_state_;

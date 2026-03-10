@@ -1,9 +1,8 @@
 cmake_minimum_required(VERSION 3.15)
 project(ReplicatedChat VERSION 1.0 LANGUAGES CXX)
 
-
 # --- Global settings ---
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -29,33 +28,7 @@ if (RC_ENABLE_WARNINGS)
   endif()
 endif()
 
-
-# --- Dependencies: FTXUI ---
-#  1) If FTXUI is installed, use it
-#  2) Otherwise fetch it so the project builds out-of-the-box
-include(FetchContent)
-
-find_package(ftxui CONFIG QUIET)
-if (NOT ftxui_FOUND)
-  message(STATUS "FTXUI not found via find_package(). Fetching it with FetchContent...")
-
-  FetchContent_Declare(
-    ftxui
-    GIT_REPOSITORY https://github.com/ArthurSonzogni/FTXUI.git
-    GIT_TAG        v5.0.0
-  )
-  
-  FetchContent_Declare(
-    json
-    GIT_REPOSITORY https://github.com/nlohmann/json.git
-    GIT_TAG        v3.11.3
-  )
-
-  FetchContent_MakeAvailable(ftxui json)
-endif()
-
-
 # --- Project subdirectories ---
 add_subdirectory(src/common)
-add_subdirectory(src/client)
+# add_subdirectory(src/client)
 add_subdirectory(src/broker)

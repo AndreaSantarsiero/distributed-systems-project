@@ -1,5 +1,4 @@
 #include "broker.hpp"
-
 #include "state/init_state.hpp"
 
 #include <boost/asio/io_context.hpp>
@@ -8,16 +7,15 @@
 
 namespace chat::broker {
 
-Broker::Broker(std::string uuid, Config config)
-: uuid_(uuid), state_(std::make_unique<InitBrokerState>(*this))/*, net_(context_, config) */{}
+Broker::Broker(std::string uuid, std::string local_addr, uint16_t local_port)
+: uuid_(uuid), state_(std::make_unique<InitBrokerState>(*this)), net_(local_addr, local_port) {}
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {
     state_ = std::move(new_state);
 }
 
 void Broker::receive(const BrokerMessage& msg) {
-    (void) msg;
-    /*TODO*/
+    msg.get_handled(*state_);
 }
 
 void Broker::send_to(BrokerDescriptor to, const BrokerMessage& msg) {
@@ -32,7 +30,7 @@ void Broker::send_broadcast(const BrokerMessage& msg) {
 }
 
 boost::asio::io_context& Broker::context() {
-    return context_;
+    return net_.context();
 }
 
 }
