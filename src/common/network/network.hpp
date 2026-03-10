@@ -16,7 +16,7 @@
 #include <thread>
 #include <vector>
 
-#define NETWORK_WORKERS_PER_SOCK 1
+#define NETWORK_WORKERS 4
 
 namespace chat {
 
@@ -36,14 +36,12 @@ class Network {
         ba::io_context& context();
         ~Network();
     private:
-        void _read_multicast();
-        void _read_unicast();
+        void _read();
+
         std::shared_ptr<NetworkBufferFactory> factory_;
         std::vector<std::jthread> thread_pool_;
         ba::io_context context_;
-        ba::ip::udp::socket unicast_socket_;
-        ba::ip::udp::socket multicast_socket_;
-        ba::ip::udp::endpoint local_ep_;
+        ba::ip::udp::socket socket_;
         ba::ip::udp::endpoint multi_ep_;
         ba::ip::udp::endpoint read_ep_;
         std::size_t udp_rx_buf_size_;

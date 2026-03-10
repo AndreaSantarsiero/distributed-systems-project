@@ -9,7 +9,7 @@ using namespace std::chrono_literals;
 
 
 int main(int argc, char** argv) {
-    if(argc != 5) return -1;
+    if(argc != 6) return -1;
     std::string local_addr(argv[1]);
     uint16_t local_port = std::atoi(argv[2]);
     std::string multi_addr(argv[3]);
