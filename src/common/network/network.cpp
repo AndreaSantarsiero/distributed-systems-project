@@ -32,7 +32,6 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string mult
     socket_.set_option(ba::ip::udp::socket::reuse_address(true));
     multi_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(multi_addr), multicast_port);
     socket_.set_option(ba::ip::multicast::join_group(multi_ep_.address()));
-    socket_.set_option(ba::ip::multicast::outbound_interface(ba::ip::make_address_v4(local_addr)));
 }
 
 void Network::start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> finish_handler) {
@@ -98,7 +97,7 @@ void Network::_read() {
                 return;
             }
             std::cout << "Ep: " << read_ep_.address() << "/" << read_ep_.port() << "\n";
-            
+
             if(recv_bytes == 0) {
                 std::cerr << "Received 0 bytes\n";
             } else {
