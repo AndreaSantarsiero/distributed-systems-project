@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <span>
 #include <string>
 
@@ -37,7 +38,7 @@ class Network {
     private:
         void _read();
 
-        NetworkBufferFactory factory_;
+        std::shared_ptr<NetworkBufferFactory> factory_;
         std::vector<std::jthread> thread_pool_;
         ba::io_context context_;
         ba::ip::udp::socket socket_;

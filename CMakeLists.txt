@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 4.2)
 project(ReplicatedChat VERSION 1.0 LANGUAGES CXX)
 
 # --- Global settings ---
@@ -31,4 +31,5 @@ endif()
 # --- Project subdirectories ---
 add_subdirectory(src/common)
 # add_subdirectory(src/client)
-add_subdirectory(src/broker)
+# add_subdirectory(src/broker)
+add_subdirectory(src/test)
