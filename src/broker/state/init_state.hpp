@@ -1,12 +1,11 @@
-#pragma once
+#ifndef BROKER_INIT_STATE_H
+#define BROKER_INIT_STATE_H
 
 #include "state/broker_state.hpp"
 
 #include <boost/asio/deadline_timer.hpp>
 
-namespace chat::broker::state {
-
-using namespace msg;
+namespace chat::broker {
 
 class InitBrokerState final : public BrokerState {
     public:
@@ -28,3 +27,5 @@ class InitBrokerState final : public BrokerState {
 };
 
 }
+
+#endif

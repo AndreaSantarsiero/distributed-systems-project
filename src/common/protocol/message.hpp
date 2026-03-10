@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace chat::msg {
+namespace chat {
 
 class Message {
     public:

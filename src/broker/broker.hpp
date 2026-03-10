@@ -1,29 +1,25 @@
-#pragma once
+#ifndef BROKER_H
+#define BROKER_H
 
 #include <memory>
-
 #include <boost/asio/io_context.hpp>
 
-#include "network/network.hpp"
 #include "network/network_map.hpp"
+#include "protocol/broker_message.hpp"
+#include "state/broker_state.hpp"
 
 namespace chat::broker {
 
-namespace state {
-    class BrokerState;
-}
+class Config{};
+class Network{};
 
-namespace msg {
-    class BrokerMessage;
-}
-
-using BrokerMessage = msg::BrokerMessage;
-using BrokerDescriptor = net::broker::BrokerDescriptor;
+using BrokerMessage = BrokerMessage;
+using BrokerDescriptor = BrokerDescriptor;
 
 class Broker {
     public:
-        Broker(std::string uuid, net::Config config);
-        void transition(std::unique_ptr<state::BrokerState> new_state);
+        Broker(std::string uuid, Config config);
+        void transition(std::unique_ptr<BrokerState> new_state);
         void receive(const BrokerMessage& msg);
         void send_to(BrokerDescriptor to, const BrokerMessage& msg);
         void send_broadcast(const BrokerMessage& msg);
@@ -35,9 +31,11 @@ class Broker {
         ~Broker();
     private:
         std::string uuid_;
-        std::unique_ptr<state::BrokerState> state_;
+        std::unique_ptr<BrokerState> state_;
         boost::asio::io_context context_;
-        net::Network net_;
+        Network net_;
 };
 
 }
+
+#endif

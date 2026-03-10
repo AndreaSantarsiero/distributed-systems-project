@@ -1,6 +1,7 @@
-#pragma once
+#ifndef BROKER_MESSAGE_H
+#define BROKER_MESSAGE_H
 
-#include "broker.hpp"
+#include "network/network_map.hpp"
 #include "protocol/message.hpp"
 #include "state/chat_state.hpp"
 
@@ -8,12 +9,12 @@
 #include <string>
 #include <vector>
 
-namespace chat::broker::msg {
+using Message = chat::Message;
+using ChatMessage = chat::ChatMessage;
+
+namespace chat::broker {
 
 class BrokerMessageHandler;
-
-using Message = chat::msg::Message;
-using ChatMessage = chat::state::ChatMessage;
 
 class Entry {
     public:
@@ -192,3 +193,5 @@ class EndQuiescenceMessage : public BrokerMessage {
 };
 
 }
+
+#endif

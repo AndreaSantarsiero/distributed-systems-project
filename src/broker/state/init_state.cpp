@@ -2,7 +2,9 @@
 #include <boost/asio/error.hpp>
 #include <boost/asio/io_context.hpp>
 
-namespace chat::broker::state {
+#include "broker.hpp"
+
+namespace chat::broker{
 
 InitBrokerState::InitBrokerState(Broker& broker)
 : BrokerState(broker), timeout_timer_(broker.context()){

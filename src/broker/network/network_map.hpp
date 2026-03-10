@@ -6,7 +6,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace net::broker {
+namespace chat::broker {
 
 class BrokerDescriptor {
     public:

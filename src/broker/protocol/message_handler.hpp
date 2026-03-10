@@ -2,9 +2,9 @@
 
 #include "protocol/broker_message.hpp"
 
-namespace chat::broker::msg {
+namespace chat::broker {
 
-class BrokerMessageHandler
+class MessageHandler
 {
     public:
         virtual void on_requestvote(const RequestVoteMessage& msg);
@@ -13,7 +13,7 @@ class BrokerMessageHandler
         virtual void on_logcommit(const LogCommitMessage& msg);
         virtual void on_newmessage(const NewChatMessage& msg);
     protected:
-        BrokerMessageHandler();
+        MessageHandler();
 };
 
 }

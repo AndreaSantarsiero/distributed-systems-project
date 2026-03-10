@@ -3,7 +3,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace net::broker {
+namespace chat::broker {
 
 BrokerDescriptor::BrokerDescriptor(std::string uuid, std::string address, uint16_t port)
 : uuid_(uuid), address_(address), port_(port) {}

@@ -1,7 +1,7 @@
 #include "chat_state.hpp"
 #include <cstdint>
 
-namespace chat::state {
+namespace chat {
 
 EpochChat::EpochChat() : next_(0) {}
 

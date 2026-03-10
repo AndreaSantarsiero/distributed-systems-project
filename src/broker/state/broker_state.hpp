@@ -1,17 +1,16 @@
-#pragma once
+#ifndef BROKER_STATE_H
+#define BROKER_STATE_H
 
-#include "broker.hpp"
-#include "state/chat_state.hpp"
 #include "network/network_map.hpp"
-#include "protocol/broker_message_handler.hpp"
+#include "protocol/message_handler.hpp"
 
-using Broker = chat::broker::Broker;
-using ChatState = chat::state::ChatState;
-using BrokerMap = net::broker::BrokerMap;
+using ChatState = chat::ChatState;
 
-namespace chat::broker::state {
+namespace chat::broker {
 
-class BrokerState : public msg::BrokerMessageHandler {
+class Broker;
+
+class BrokerState : public MessageHandler {
     protected:
         BrokerState(Broker& broker);
         BrokerState(BrokerState&& other) = default;
@@ -29,3 +28,5 @@ class BrokerState : public msg::BrokerMessageHandler {
 };
 
 }
+
+#endif

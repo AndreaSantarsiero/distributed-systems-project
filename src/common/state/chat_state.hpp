@@ -1,4 +1,5 @@
-#pragma once
+#ifndef CHAT_STATE_H
+#define CHAT_STATE_H
 
 #include <cstdint>
 #include <deque>
@@ -6,7 +7,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace chat::state {
+namespace chat {
 
 enum class ChatStatus : uint8_t {
     OK,
@@ -57,3 +58,5 @@ class ChatState {
 };
 
 }
+
+#endif

@@ -1,7 +1,9 @@
 #include "broker_state.hpp"
 #include <unordered_map>
 
-namespace chat::broker::state {
+#include "broker.hpp"
+
+namespace chat::broker {
 
 BrokerState::BrokerState(Broker& broker) 
 : broker_(broker), chat_state_(ChatState(0)), net_map_(BrokerMap(std::unordered_map<std::string, BrokerDescriptor>())) {}
