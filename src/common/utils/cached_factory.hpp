@@ -136,7 +136,7 @@ template<typename T, typename AllocT>
 template<typename... ArgTs>
 auto CachedFactory<T, AllocT>::get_or(ArgTs &&...args) -> value_type {
     std::lock_guard lock(mx_);
-
+    
     if (values_.empty()) {
         cache_.emplace_back(std::forward<ArgTs>(args)...);
         return value_type(*this, cache_.back());
