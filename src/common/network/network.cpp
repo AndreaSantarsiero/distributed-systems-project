@@ -11,12 +11,11 @@
 
 #include <cstddef>
 #include <iostream>
-#include <thread>
 
 namespace chat {
  
 Network::Network()
-: context_(ba::io_context(4)), socket_(context_), udp_rx_buf_size_(0), read_handler_() {}
+: thread_pool_(NETWORK_WORKERS), context_(ba::io_context(NETWORK_WORKERS)), socket_(context_), udp_rx_buf_size_(0), read_handler_() {}
 
 void Network::bind(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port) {
     if(socket_.is_open()) {
@@ -35,6 +34,20 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string mult
     socket_.set_option(ba::ip::multicast::join_group(multi_ep_.address()));
 }
 
+void Network::start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> finish_handler) {
+    read_handler_ = std::move(finish_handler);
+    for(int i = 0; i < NETWORK_WORKERS; i++) {
+        _read();
+    }
+    thread_pool_.emplace_back([this](){
+        context_.run();
+    });
+}
+
+NetworkBufferFactory::Value Network::request_tx_buffer() {
+    return factory_.get_or();
+}
+
 void Network::send_multi(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler) {   
     auto buf = ba::const_buffer(data.data(), data.size());
     socket_.async_send_to(buf, multi_ep_, [handler = std::move(handler)](boost::system::error_code ec, std::size_t sent) mutable{
@@ -48,17 +61,6 @@ void Network::send_pt2pt(std::span<uint8_t> data, std::string remote_addr, uint1
 
     socket_.async_send_to(buf, ep, [handler = std::move(handler)](boost::system::error_code ec, std::size_t sent) mutable {
         handler(ec, sent);
-    });
-}
-
-void Network::start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> finish_handler) {
-    read_handler_ = std::move(finish_handler);
-    for(int i = 0; i < NETWORK_WORKERS; i++) {
-        _read();
-    }
-    std::vector<std::jthread> tp(4);
-    tp.emplace_back([this](){
-        context_.run();
     });
 }
 
