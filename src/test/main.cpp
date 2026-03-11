@@ -6,8 +6,6 @@
 
 using namespace std::chrono_literals;
 
-
-
 int main(int argc, char** argv) {
     if(argc != 6) return -1;
     std::string local_addr(argv[1]);
@@ -26,8 +24,8 @@ int main(int argc, char** argv) {
     buf->append_range(data);
     std::cout << "Prepared packet\n";
     for(;;) {
-        n.send_multi(std::span<uint8_t>(buf->data(), data.size()), [](boost::system::error_code, std::size_t sent) {
-            std::cout << "Sent " << sent << " bytes!\n";
+        n.send_broad(std::span<uint8_t>(buf->data(), data.size()), [](boost::system::error_code, std::size_t sent) {
+            std::cout << "Sent " << sent << " bytes in broadcast!\n";
         });
         // n.send_pt2pt(std::span<uint8_t>(buf->data(), 2), other_addr, other_port, [](boost::system::error_code, std::size_t sent) {
         //     std::cout << "Sent " << sent << " bytes to!\n";

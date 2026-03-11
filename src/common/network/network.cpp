@@ -29,10 +29,11 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
     auto local_ad = ba::ip::make_address_v4(local_addr);
     auto local_ep = ba::ip::udp::endpoint(local_ad, local_port);
     socket_.open(local_ep.protocol());
+    socket_.set_option(ba::socket_base::reuse_address(true));
     socket_.bind(local_ep);
-    socket_.set_option(ba::ip::udp::socket::reuse_address(true));
     broadcast_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(broad_addr), broad_port);
     socket_.set_option(ba::socket_base::broadcast(true));
+    std::cout << socket_.local_endpoint() << std::endl;
 }
 
 void Network::start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> finish_handler) {
@@ -97,7 +98,7 @@ void Network::_read() {
                 std::cerr << "Failed to read with ec: " << ec.value() << " - " << ec.message() << "\n";
                 return;
             }
-            std::cout << "Ep: " << read_ep_.address() << "/" << read_ep_.port() << "\n";
+            std::cout << read_ep_ << "\n";
 
             if(recv_bytes == 0) {
                 std::cerr << "Received 0 bytes\n";
