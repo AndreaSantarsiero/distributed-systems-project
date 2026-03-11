@@ -30,7 +30,8 @@ std::optional<BrokerDescriptor> BrokerMap::fetch(const std::string& uuid) const 
 }
 
 void BrokerMap::add(const std::string& uuid, const BrokerDescriptor& bd) {
-    map_[uuid] = bd;
+    // Use insert_or_assign so we don't require BrokerDescriptor to be default-constructible.
+    map_.insert_or_assign(uuid, bd);
 }
 
 void BrokerMap::remove(const std::string& uuid) {

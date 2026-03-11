@@ -49,3 +49,4 @@ void InitBrokerState::be_leader(){
 }
 
 }
+chat::broker::InitBrokerState::~InitBrokerState() = default;
