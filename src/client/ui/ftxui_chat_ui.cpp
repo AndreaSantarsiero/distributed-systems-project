@@ -31,7 +31,7 @@ namespace chat::ui {
                 return child_->OnEvent(e);
             }
 
-            ftxui::Element Render() override {
+            ftxui::Element OnRender() override {
                 return child_->Render();
             }
 

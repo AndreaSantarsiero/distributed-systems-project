@@ -1,0 +1,10 @@
+# Ignore local build artifacts so Docker build always starts clean
+build
+
+# Ignore editor / IDE files
+*.swp
+*.swo
+*~
+
+# Ignore git metadata
+.git

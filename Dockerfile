@@ -1,0 +1,67 @@
+# syntax=docker/dockerfile:1
+
+# --- Builder stage ---
+FROM ubuntu:24.04 AS builder
+
+# Install build dependencies
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential \
+        wget \
+        apt-transport-https \
+        gnupg \
+        ca-certificates \
+        ninja-build \
+        pkg-config \
+        git \
+        libboost-all-dev \
+        libncursesw5-dev \
+        libssl-dev \
+        && rm -rf /var/lib/apt/lists/*
+
+# Use Kitware's APT repository to get CMake 4.x
+RUN wget -qO - https://apt.kitware.com/keys/kitware-archive-latest.asc \
+        | gpg --dearmour -o /usr/share/keyrings/kitware-archive-keyring.gpg && \
+    echo "deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main" \
+        > /etc/apt/sources.list.d/kitware.list && \
+    apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cmake && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+
+# Copy all sources and build
+COPY . .
+
+# Configure & build targets
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+# RUN cmake --build build --target client_demo_ui -- -j$(nproc)
+RUN cmake --build build --target broker_app -- -j$(nproc)
+
+
+# --- Runtime stage: client ---
+FROM ubuntu:24.04 AS client
+
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        libncursesw6 \
+        ca-certificates \
+        && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /src/build/bin/client_demo_ui /usr/local/bin/client_demo_ui
+
+# Allow overriding the command
+ENTRYPOINT ["/usr/local/bin/client_demo_ui"]
+
+
+# --- Runtime stage: broker ---
+FROM ubuntu:24.04 AS broker
+
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /src/build/bin/broker_app /usr/local/bin/broker_app
+
+ENTRYPOINT ["/usr/local/bin/broker_app"]
