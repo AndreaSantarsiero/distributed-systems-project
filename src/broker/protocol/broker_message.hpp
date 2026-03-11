@@ -9,12 +9,26 @@
 #include <string>
 #include <vector>
 
-using Message = chat::Message;
-using ChatMessage = chat::ChatMessage;
-
 namespace chat::broker {
 
 class MessageHandler;
+
+enum class message_type : uint8_t {
+    NEW_CHAT = 100,
+    LOG_APPEND,
+    LOG_ACK,
+    LOG_COMMIT,
+    RETRANSMIT_REQ,
+    RETRANSMIT_MSG,
+    REQUEST_VOTE,
+    VOTE_ACK,
+    DISCOVERY,
+    MAP_SEND,
+    MAP_ACK,
+    BROKER_JOIN,
+    BROKER_LEAVE,
+    END_QUIESCENCE
+};
 
 class Entry {
     public:
@@ -49,10 +63,10 @@ class LogAppendMessage : public BrokerMessage {
     public:
         LogAppendMessage(uint64_t term, std::vector<Entry>&& to_append);
         void get_handled(MessageHandler& handler) const override;    
-        uint64_t term() const;
+        uint64_t epoch() const;
         const std::vector<Entry>& to_append() const;
     private:
-        uint64_t term_;
+        uint64_t epoch_;
         std::vector<Entry> to_append_;
 };
 
@@ -102,8 +116,7 @@ class RetransmitMessage : public BrokerMessage {
         ChatMessage msg() const;
     private:
         uint64_t epoch_;
-        uint64_t index_;
-        ChatMessage message_;
+        std::vector<Entry> retransmitted_;
 };
 
 class RequestVoteMessage : public BrokerMessage {
@@ -159,7 +172,6 @@ class MapAckMessage : public BrokerMessage {
     private:
         std::string uuid_;
 };
-
 
 class BrokerJoinMessage : public BrokerMessage {
     public:

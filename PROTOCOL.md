@@ -35,7 +35,7 @@ The leader periodically broadcasts a [List of new messages to append to the loca
 
 Upon receival of Log entries that were not appended before, the clients will reply with an ack concering each added entry.
 
-Leader only applies entries when acked by a majority of the active brokers, (n/2 + 1 of n brokers), at which point it will send a [Commit Message](#logcommitmessage) for that entry, workers receiving commit for a message past the one they're expecting will pull using a [Retransmuit request](#retransmitrequest), including their last index received.
+Leader only applies entries when acked by a majority of the active brokers, (n/2 + 1 of n brokers), at which point it will send a [Commit Message](#logcommitmessage) for that entry, workers receiving commit for a message past the one they're expecting will pull using a [Retransmit request](#retransmitrequest), including their last index received.
 
 ## Leader election
 

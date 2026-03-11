@@ -19,7 +19,7 @@ concept Container = requires(T a)
 
 class SerializedIStream {
     public:
-        SerializedIStream(uint8_t* buffer, std::size_t area);
+        SerializedIStream(std::span<uint8_t> area);
         std::size_t available() const;
         template<Numeric T>
         SerializedIStream& deserialize_numeric(T& x);
@@ -32,7 +32,7 @@ class SerializedIStream {
 
 class SerializedOStream {
     public:
-        SerializedOStream(uint8_t* buffer, std::size_t area);
+        SerializedOStream(std::span<uint8_t> area);
         std::size_t available() const;
         template<Numeric T>
         SerializedOStream& serialize_numeric(T& x);
