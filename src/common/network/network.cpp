@@ -18,7 +18,7 @@ namespace chat {
 Network::Network()
 : factory_(std::make_unique<NetworkBufferFactory>()), thread_pool_(NETWORK_WORKERS), context_(ba::io_context(NETWORK_WORKERS)), socket_(context_), udp_rx_buf_size_(1024), read_handler_() {}
 
-void Network::bind(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port) {
+void Network::bind(std::string local_addr, uint16_t local_port, std::string broad_addr, uint16_t broad_port) {
     if(socket_.is_open()) {
         try {
             socket_.close();
@@ -31,8 +31,8 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string mult
     socket_.open(local_ep.protocol());
     socket_.bind(local_ep);
     socket_.set_option(ba::ip::udp::socket::reuse_address(true));
-    multi_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(multi_addr), multicast_port);
-    socket_.set_option(ba::ip::multicast::join_group(multi_ep_.address()));
+    broadcast_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(broad_addr), broad_port);
+    socket_.set_option(ba::socket_base::broadcast(true));
 }
 
 void Network::start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> finish_handler) {
@@ -54,10 +54,10 @@ NetworkBufferFactory::Value Network::request_tx_buffer() {
     return factory_->get_or();
 }
 
-void Network::send_multi(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler) {   
+void Network::send_broad(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler) {   
     auto buf = ba::const_buffer(data.data(), data.size());
     ba::dispatch(context_, [this, buf, handler = std::move(handler)] mutable {
-        socket_.async_send_to(buf, multi_ep_, [handler = std::move(handler)](boost::system::error_code ec, std::size_t sent) mutable{
+        socket_.async_send_to(buf, broadcast_ep_, [handler = std::move(handler)](boost::system::error_code ec, std::size_t sent) mutable{
             handler(ec, sent);
         });
     });
@@ -116,7 +116,7 @@ ba::io_context& Network::context() {
 Network::~Network() {
     if(socket_.is_open()) {
         try {
-            socket_.set_option(ba::ip::multicast::leave_group(multi_ep_.address()));
+            socket_.set_option(ba::socket_base::broadcast(false));
             socket_.close();
         } catch (boost::system::system_error& e) {
             std::cerr << "close() completed with exception: " << e.code() << " - " << e.what() << "\n";

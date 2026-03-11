@@ -31,7 +31,7 @@ class Network {
         void bind(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port);
         void start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> packet_handler);
         NetworkBufferFactory::Value request_tx_buffer();
-        void send_multi(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
+        void send_broad(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
         void send_pt2pt(std::span<uint8_t> data, std::string remote_addr, uint16_t remote_port, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
         ba::io_context& context();
         ~Network();
@@ -42,7 +42,7 @@ class Network {
         std::vector<std::jthread> thread_pool_;
         ba::io_context context_;
         ba::ip::udp::socket socket_;
-        ba::ip::udp::endpoint multi_ep_;
+        ba::ip::udp::endpoint broadcast_ep_;
         ba::ip::udp::endpoint read_ep_;
         std::size_t udp_rx_buf_size_;
         std::move_only_function<void(NetworkBufferFactory::Value)> read_handler_;
