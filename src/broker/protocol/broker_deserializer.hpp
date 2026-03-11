@@ -1,0 +1,25 @@
+#ifndef BROKER_DESERIALIZER_H
+#define BROKER_DESERIALIZER_H
+
+#include <memory>
+#include <span>
+
+#include "utils/serialization.hpp"
+#include "protocol/broker_message.hpp"
+
+namespace chat::broker {
+
+class MessageDeserializer {
+    public:
+        MessageDeserializer(std::span<uint8_t> serialized);
+        bool valid() const;
+        std::unique_ptr<BrokerMessage> get_message();
+    private:
+        bool has_packet();
+        SerializedIStream deserializer_;
+        bool valid_;
+}; 
+
+}
+
+#endif //BROKER_DESERIALIZER_H
