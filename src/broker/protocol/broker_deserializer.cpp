@@ -156,7 +156,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 ref = BrokerDescriptor(uuid, addr, port);
             }
             valid_ = has_packet();
-            auto res = std::make_unique<BrokerMapMessage>(assigned, leader, map);
+            auto res = std::make_unique<BrokerMapMessage>(assigned, leader, std::move(map));
             return res;
         } break;
         case message_type::MAP_ACK: {

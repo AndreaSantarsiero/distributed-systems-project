@@ -117,9 +117,7 @@ class RetransmitMessage : public BrokerMessage {
         RetransmitMessage(std::vector<Entry>&& retransmitted);
         void get_handled(MessageHandler& handler) const override;
         void serialize(std::vector<uint8_t>& buf) const override;
-        uint64_t epoch() const;
-        uint64_t index() const;
-        ChatMessage msg() const;
+        const std::vector<Entry>& retransmitted() const;
     private:
         std::vector<Entry> retransmitted_;
 };
@@ -130,7 +128,7 @@ class RequestVoteMessage : public BrokerMessage {
         void get_handled(MessageHandler& handler) const override;
         void serialize(std::vector<uint8_t>& buf) const override;
         uint64_t uuid() const;
-        uint64_t epoch() const;
+        uint64_t term() const;
         uint64_t log_epoch() const;
         uint64_t log_index() const;
     private:
@@ -154,19 +152,19 @@ class VoteAckMessage : public BrokerMessage {
 
 class DiscoveryMessage : public BrokerMessage {
     public:
-        DiscoveryMessage();
+        DiscoveryMessage() = default;
         void get_handled(MessageHandler& handler) const override;
         void serialize(std::vector<uint8_t>& buf) const override;
 };
 
 class BrokerMapMessage : public BrokerMessage {
     public:
-        BrokerMapMessage(uint64_t assigned, uint64_t leader, std::vector<BrokerDescriptor> map);
+        BrokerMapMessage(uint64_t assigned, uint64_t leader, std::vector<BrokerDescriptor>&& map);
         void get_handled(MessageHandler& handler) const override;
         void serialize(std::vector<uint8_t>& buf) const override;
         uint64_t assigned() const;
         uint64_t leader() const;
-        std::vector<BrokerDescriptor> map() const;
+        const std::vector<BrokerDescriptor>& map() const;
     private:
         uint64_t assigned_;
         uint64_t leader_;
@@ -189,7 +187,7 @@ class BrokerJoinMessage : public BrokerMessage {
         void get_handled(MessageHandler& handler) const override;
         void serialize(std::vector<uint8_t>& buf) const override;
         uint64_t uuid() const;
-        std::string addr() const;
+        const std::string& addr() const;
         uint16_t port() const;
     private:
         uint64_t uuid_;

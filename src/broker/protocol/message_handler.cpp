@@ -6,9 +6,9 @@ namespace chat::broker {
 
 MessageHandler::MessageHandler() {}
 
-void MessageHandler::on_requestvote(const RequestVoteMessage& msg){
+void MessageHandler::on_newmessage(const NewChatMessage& msg){
     (void) msg;
-    throw std::logic_error("Called unimplemented inherited broker message handler for 'RequestVoteMessage'");
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'NewChatMessage'");
 }
 
 void MessageHandler::on_logappend(const LogAppendMessage& msg){
@@ -26,9 +26,54 @@ void MessageHandler::on_logcommit(const LogCommitMessage& msg){
     throw std::logic_error("Called unimplemented inherited broker message handler for 'LogCommitMessage'");
 }
 
-void MessageHandler::on_newmessage(const NewChatMessage& msg){
+void MessageHandler::on_retransmitreq(const RetransmitRequestMessage& msg){
     (void) msg;
-    throw std::logic_error("Called unimplemented inherited broker message handler for 'NewChatMessage'");
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'RetransmitRequestMessage'");
+}
+
+void MessageHandler::on_retransmit(const RetransmitMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'RetransmitMessage'");
+}
+
+void MessageHandler::on_requestvote(const RequestVoteMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'RequestVoteMessage'");
+}
+
+void MessageHandler::on_voteack(const VoteAckMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'VoteAckMessage'");
+}
+
+void MessageHandler::on_discovery(const DiscoveryMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'DiscoveryMessage'");
+}
+
+void MessageHandler::on_map(const BrokerMapMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'BrokerMapMessage'");
+}
+
+void MessageHandler::on_mapack(const MapAckMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'MapAckMessage'");
+}
+
+void MessageHandler::on_join(const BrokerJoinMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'BrokerJoinMessage'");
+}
+
+void MessageHandler::on_leave(const BrokerLeaveMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'BrokerLeaveMessage'");
+}
+
+void MessageHandler::on_endquiescence(const EndQuiescenceMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'EndQuiescenceMessage'");
 }
 
 }
