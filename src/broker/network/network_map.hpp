@@ -10,12 +10,13 @@ namespace chat::broker {
 
 class BrokerDescriptor {
     public:
-        BrokerDescriptor(std::string uuid, std::string address, uint16_t port);
-        const std::string_view uuid() const;
+        BrokerDescriptor() = default;
+        BrokerDescriptor(uint64_t uuid, std::string address, uint16_t port);
+        uint64_t uuid() const;
         const std::string_view address() const;
         uint16_t port() const;
     private:
-        std::string uuid_;
+        uint64_t uuid_;
         std::string address_;
         uint16_t port_;
 };

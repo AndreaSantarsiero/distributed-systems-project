@@ -1,6 +1,7 @@
 #ifndef BROKER_DESERIALIZER_H
 #define BROKER_DESERIALIZER_H
 
+#include <cstddef>
 #include <memory>
 #include <span>
 
@@ -15,6 +16,7 @@ class MessageDeserializer {
         bool valid() const;
         std::unique_ptr<BrokerMessage> get_message();
     private:
+        std::nullptr_t invalidate();
         bool has_packet();
         SerializedIStream deserializer_;
         bool valid_;

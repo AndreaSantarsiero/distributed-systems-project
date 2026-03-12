@@ -1,5 +1,10 @@
 #include "broker_deserializer.hpp"
+#include "network/network_map.hpp"
 #include "protocol/broker_message.hpp"
+#include "state/chat_state.hpp"
+#include "utils/serialization.hpp"
+#include <cstddef>
+#include <string>
 
 
 namespace chat::broker {
@@ -17,27 +22,198 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
     if(!valid_) return nullptr;
     uint8_t type;
     deserializer_.deserialize_numeric(type);
-    //TODO
     switch((message_type)type) {
-        case message_type::NEW_CHAT:
-        case message_type::LOG_APPEND:
-        case message_type::LOG_ACK:
-        case message_type::LOG_COMMIT:
-        case message_type::RETRANSMIT_REQ:
-        case message_type::RETRANSMIT_MSG:
-        case message_type::REQUEST_VOTE:
-        case message_type::VOTE_ACK:
-        case message_type::DISCOVERY:
-        case message_type::MAP_SEND:
-        case message_type::MAP_ACK:
-        case message_type::BROKER_JOIN:
-        case message_type::BROKER_LEAVE:
-        case message_type::END_QUIESCENCE:
-
+        case message_type::NEW_CHAT: {
+            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
+            uint64_t uuid;
+            deserializer_.deserialize_numeric(uuid);
+            uint16_t msg_len;
+            deserializer_.deserialize_numeric(msg_len);
+            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
+            ChatMessage msg;
+            msg.resize(msg_len);
+            deserializer_.deserialize_indexed(msg, msg_len);
+            valid_ = has_packet();
+            auto res = std::make_unique<NewChatMessage>(uuid, msg);
+            return res;
+        } break;
+        case message_type::LOG_APPEND: {
+            if(deserializer_.available()<(sizeof(uint16_t))) return invalidate();
+            uint16_t log_len;
+            deserializer_.deserialize_numeric(log_len);
+            std::vector<Entry> to_append(log_len);
+            for(auto& ref : to_append) {
+                if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return invalidate();
+                uint64_t epoch, index;                
+                deserializer_.deserialize_numeric(epoch);
+                deserializer_.deserialize_numeric(index);
+                uint16_t msg_len;
+                deserializer_.deserialize_numeric(msg_len);
+                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
+                ChatMessage msg(msg_len, 0);
+                deserializer_.deserialize_indexed(msg, msg_len);
+                ref = Entry(epoch, index, msg);
+            }
+            valid_ = has_packet();
+            auto res = std::make_unique<LogAppendMessage>(std::move(to_append));
+            return res;
+        } break;
+        case message_type::LOG_ACK: {
+            if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
+            uint64_t uuid, epoch, index;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(epoch);
+            deserializer_.deserialize_numeric(index);
+            valid_ = has_packet();
+            auto res = std::make_unique<LogAckMessage>(uuid, epoch, index);
+            return res;
+        } break;
+        case message_type::LOG_COMMIT: {
+            if(deserializer_.available()<(sizeof(uint64_t)*2)) return invalidate();
+            uint64_t epoch, index;
+            deserializer_.deserialize_numeric(epoch);
+            deserializer_.deserialize_numeric(index);
+            valid_ = has_packet();
+            auto res = std::make_unique<LogCommitMessage>(epoch, index);
+            return res;
+        } break;
+        case message_type::RETRANSMIT_REQ: {
+            if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
+            uint64_t uuid, epoch, index;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(epoch);
+            deserializer_.deserialize_numeric(index);
+            valid_ = has_packet();
+            auto res = std::make_unique<RetransmitRequestMessage>(uuid, epoch, index);
+            return res;
+        } break;
+        case message_type::RETRANSMIT_MSG: {
+            if(deserializer_.available()<(sizeof(uint16_t))) return invalidate();
+            uint16_t vec_len;
+            deserializer_.deserialize_numeric(vec_len);
+            std::vector<Entry> retransmitted(vec_len);
+            for(auto& ref : retransmitted) {
+                if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return invalidate();
+                uint64_t epoch, index;                
+                deserializer_.deserialize_numeric(epoch);
+                deserializer_.deserialize_numeric(index);
+                uint16_t msg_len;
+                deserializer_.deserialize_numeric(msg_len);
+                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
+                ChatMessage msg(msg_len, 0);
+                deserializer_.deserialize_indexed(msg, msg_len);
+                ref = Entry(epoch, index, msg);
+            }
+            valid_ = has_packet();
+            auto res = std::make_unique<RetransmitMessage>(std::move(retransmitted));
+            return res;
+        } break;
+        case message_type::REQUEST_VOTE: {
+            if(deserializer_.available()<(sizeof(uint64_t)*4)) return invalidate();
+            uint64_t uuid, term, epoch, index;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(term);
+            deserializer_.deserialize_numeric(epoch);
+            deserializer_.deserialize_numeric(index);
+            valid_ = has_packet();
+            auto res = std::make_unique<RequestVoteMessage>(uuid, term, epoch, index);
+            return res;
+        } break;
+        case message_type::VOTE_ACK: {
+            if(deserializer_.available()<(sizeof(uint64_t)*2)) return invalidate();
+            uint64_t uuid, term;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(term);
+            valid_ = has_packet();
+            auto res = std::make_unique<VoteAckMessage>(uuid, term);
+            return res;
+        } break;
+        case message_type::DISCOVERY: {
+            valid_ = has_packet();
+            auto res = std::make_unique<DiscoveryMessage>();
+            return res;
+        } break;
+        case message_type::MAP_SEND: {
+            if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return invalidate();
+            uint64_t assigned, leader;
+            deserializer_.deserialize_numeric(assigned);
+            deserializer_.deserialize_numeric(leader);
+            uint16_t map_size;
+            deserializer_.deserialize_numeric(map_size);
+            std::vector<BrokerDescriptor> map(map_size);
+            for(auto& ref : map) {
+                if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
+                uint64_t uuid;
+                uint16_t port;
+                deserializer_.deserialize_numeric(uuid);
+                uint16_t address_len;
+                deserializer_.deserialize_numeric(address_len);
+                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len+sizeof(uint16_t))) return invalidate();
+                std::string addr(address_len, 0);
+                deserializer_.deserialize_indexed(addr, address_len);
+                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len)+sizeof(uint16_t)) return invalidate();
+                deserializer_.deserialize_numeric(port);
+                ref = BrokerDescriptor(uuid, addr, port);
+            }
+            valid_ = has_packet();
+            auto res = std::make_unique<BrokerMapMessage>(assigned, leader, map);
+            return res;
+        } break;
+        case message_type::MAP_ACK: {
+            if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
+            uint64_t uuid;
+            deserializer_.deserialize_numeric(uuid);
+            valid_ = has_packet();
+            auto res = std::make_unique<MapAckMessage>(uuid);
+            return res;
+        } break;
+        case message_type::BROKER_JOIN: {
+            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
+            uint64_t uuid;
+            std::string address;
+            uint16_t port;
+            deserializer_.deserialize_numeric(uuid);
+            uint16_t address_len;
+            deserializer_.deserialize_numeric(address_len);
+            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len+sizeof(uint16_t))) return invalidate();
+            std::string addr(address_len, 0);
+            deserializer_.deserialize_indexed(addr, address_len);
+            deserializer_.deserialize_numeric(port);
+            valid_ = has_packet();
+            auto res = std::make_unique<BrokerJoinMessage>(uuid, address, port);
+            return res;
+        } break;
+        case message_type::BROKER_LEAVE: {
+            if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
+            uint64_t uuid;
+            deserializer_.deserialize_numeric(uuid);
+            valid_ = has_packet();
+            auto res = std::make_unique<BrokerLeaveMessage>(uuid);
+            return res;
+        } break;
+        case message_type::END_QUIESCENCE: {
+            if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
+            uint64_t epoch;
+            deserializer_.deserialize_numeric(epoch);
+            valid_ = has_packet();
+            auto res = std::make_unique<EndQuiescenceMessage>(epoch);
+            return res;
+        } break;
+        default: {
+            valid_ = false;
+            return nullptr;
+        }
     }
-
     return nullptr;
 }
 
+std::nullptr_t MessageDeserializer::invalidate() {
+    valid_ = false;
+    return nullptr;
+}
+
+bool MessageDeserializer::has_packet() {
+    return valid_ && deserializer_.available() > 0 ? true : false;
+}
 
 }

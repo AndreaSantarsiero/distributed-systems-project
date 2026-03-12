@@ -5,10 +5,10 @@
 
 namespace chat::broker {
 
-BrokerDescriptor::BrokerDescriptor(std::string uuid, std::string address, uint16_t port)
+BrokerDescriptor::BrokerDescriptor(uint64_t uuid, std::string address, uint16_t port)
 : uuid_(uuid), address_(address), port_(port) {}
 
-const std::string_view BrokerDescriptor::uuid() const {
+uint64_t BrokerDescriptor::uuid() const {
     return uuid_;
 }
 
