@@ -65,7 +65,7 @@ void Network::send_broad(std::span<uint8_t> data, std::move_only_function<void(b
     
 }
 
-void Network::send_pt2pt(std::span<uint8_t> data, std::string remote_addr, uint16_t remote_port, std::move_only_function<void(boost::system::error_code, std::size_t)> handler) {
+void Network::send_pt2pt(std::span<uint8_t> data, const std::string& remote_addr, uint16_t remote_port, std::move_only_function<void(boost::system::error_code, std::size_t)> handler) {
     auto buf = ba::const_buffer(data.data(), data.size());
     auto ep = ba::ip::udp::endpoint(ba::ip::make_address_v4(remote_addr), remote_port);
     ba::dispatch(context_, [this, buf, ep, handler = std::move(handler)] mutable {

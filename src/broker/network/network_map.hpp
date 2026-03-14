@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <unordered_map>
 
 namespace chat::broker {
@@ -13,7 +12,7 @@ class BrokerDescriptor {
         BrokerDescriptor() = default;
         BrokerDescriptor(uint64_t uuid, std::string address, uint16_t port);
         uint64_t uuid() const;
-        const std::string_view address() const;
+        const std::string& address() const;
         uint16_t port() const;
     private:
         uint64_t uuid_;

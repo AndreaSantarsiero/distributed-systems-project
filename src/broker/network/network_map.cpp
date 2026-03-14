@@ -12,7 +12,7 @@ uint64_t BrokerDescriptor::uuid() const {
     return uuid_;
 }
 
-const std::string_view BrokerDescriptor::address() const {
+const std::string& BrokerDescriptor::address() const {
     return address_;
 }
 
@@ -30,7 +30,6 @@ std::optional<BrokerDescriptor> BrokerMap::fetch(const std::string& uuid) const 
 }
 
 void BrokerMap::add(const std::string& uuid, const BrokerDescriptor& bd) {
-    // Use insert_or_assign so we don't require BrokerDescriptor to be default-constructible.
     map_.insert_or_assign(uuid, bd);
 }
 

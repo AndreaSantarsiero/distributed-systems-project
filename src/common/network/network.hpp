@@ -16,6 +16,7 @@
 #include <thread>
 #include <vector>
 
+#define MAX_UDP_PACKET_SIZE 0x1000
 #define NETWORK_WORKERS 4
 
 namespace chat {
@@ -32,7 +33,7 @@ class Network {
         void start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> packet_handler);
         NetworkBufferFactory::Value request_tx_buffer();
         void send_broad(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
-        void send_pt2pt(std::span<uint8_t> data, std::string remote_addr, uint16_t remote_port, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
+        void send_pt2pt(std::span<uint8_t> data, const std::string& remote_addr, uint16_t remote_port, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
         ba::io_context& context();
         ~Network();
     private:
