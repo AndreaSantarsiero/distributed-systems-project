@@ -48,7 +48,7 @@ class BrokerMessage : public Message {
     public:
         virtual void get_handled(MessageHandler& handler) const = 0;
         virtual std::size_t serialize(std::vector<uint8_t>& buf) const = 0;
-        virtual ~BrokerMessage();
+        virtual ~BrokerMessage() = 0;
 };
 
 class NewChatMessage : public BrokerMessage {
