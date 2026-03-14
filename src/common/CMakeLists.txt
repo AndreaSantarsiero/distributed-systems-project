@@ -3,6 +3,7 @@ find_package(Boost REQUIRED)
 add_library(common_lib STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/network/network.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/state/chat_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/utils/serialization.cpp"
 )
 
 # List headers for IDE visibility

@@ -1,6 +1,7 @@
 #include "broker_message.hpp"
 
 #include "message_handler.hpp"
+#include "state/chat_state.hpp"
 #include "utils/serialization.hpp"
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +28,8 @@ ChatMessage Entry::msg() const {
     return msg_;
 }
 
+BrokerMessage::~BrokerMessage(){};
+
 NewChatMessage::NewChatMessage(uint64_t uuid, ChatMessage msg)
 : uuid_(uuid), msg_(msg) {}
 
@@ -42,7 +45,7 @@ std::size_t NewChatMessage::serialize(std::vector<uint8_t>& buf) const {
     uint16_t size = msg_.size();
     serializer.serialize_numeric(size);
     serializer.serialize_indexed(msg_, size);
-    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(decltype(msg_)::value_type)*size;
+    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(ChatMessage::value_type)*size;
 }
 
 uint64_t NewChatMessage::uuid() const {
@@ -52,6 +55,8 @@ uint64_t NewChatMessage::uuid() const {
 ChatMessage NewChatMessage::msg() const {
     return msg_;
 }
+
+NewChatMessage::~NewChatMessage(){};
 
 LogAppendMessage::LogAppendMessage(std::vector<Entry>&& to_append)
 : to_append_(to_append) {}
@@ -82,6 +87,8 @@ const std::vector<Entry>& LogAppendMessage::to_append() const {
     return to_append_;
 }
 
+LogAppendMessage::~LogAppendMessage(){};
+
 LogAckMessage::LogAckMessage(uint64_t uuid, uint64_t epoch, uint64_t index) 
 : uuid_(uuid), epoch_(epoch), index_(index) {}
 
@@ -111,6 +118,8 @@ uint64_t LogAckMessage::index() const {
     return index_;
 }
 
+LogAckMessage::~LogAckMessage(){};
+
 LogCommitMessage::LogCommitMessage(uint64_t epoch, uint64_t index) 
 : epoch_(epoch), index_(index) {}
 
@@ -134,6 +143,8 @@ uint64_t LogCommitMessage::epoch() const {
 uint64_t LogCommitMessage::index() const { 
     return index_;
 }
+
+LogCommitMessage::~LogCommitMessage(){};
 
 RetransmitRequestMessage::RetransmitRequestMessage(uint64_t uuid, uint64_t epoch, uint64_t index)
 : uuid_(uuid), epoch_(epoch), index_(index) {}
@@ -164,6 +175,8 @@ uint64_t RetransmitRequestMessage::index() const {
     return index_;
 }
 
+RetransmitRequestMessage::~RetransmitRequestMessage(){};
+
 RetransmitMessage::RetransmitMessage(std::vector<Entry>&& retransmitted) 
 : retransmitted_(retransmitted) {}
 
@@ -192,6 +205,8 @@ std::size_t RetransmitMessage::serialize(std::vector<uint8_t>& buf) const {
 const std::vector<Entry>& RetransmitMessage::retransmitted() const {
     return retransmitted_;
 };
+
+RetransmitMessage::~RetransmitMessage(){};
 
 RequestVoteMessage::RequestVoteMessage(uint64_t uuid, uint64_t term, uint64_t log_epoch, uint64_t log_index) 
 : uuid_(uuid), term_(term), log_epoch_(log_epoch), log_index_(log_index) {}
@@ -227,6 +242,8 @@ uint64_t RequestVoteMessage::log_index() const {
     return log_index_;
 }
 
+RequestVoteMessage::~RequestVoteMessage(){}
+
 VoteAckMessage::VoteAckMessage(uint64_t uuid, uint64_t term)
 : uuid_(uuid), term_(term) {}
 
@@ -251,6 +268,8 @@ uint64_t VoteAckMessage::term() const {
     return term_;
 }
 
+VoteAckMessage::~VoteAckMessage(){};
+
 void DiscoveryMessage::get_handled(MessageHandler& handler) const {
     handler.on_discovery(*this);
 }
@@ -262,6 +281,7 @@ std::size_t DiscoveryMessage::serialize(std::vector<uint8_t>& buf) const {
     return sizeof(id);
 }
 
+DiscoveryMessage::~DiscoveryMessage(){};
 
 BrokerMapMessage::BrokerMapMessage(uint64_t assigned, uint64_t leader, std::vector<BrokerDescriptor>&& map) 
 : assigned_(assigned), leader_(leader), map_(map) {}
@@ -284,7 +304,7 @@ std::size_t BrokerMapMessage::serialize(std::vector<uint8_t>& buf) const {
         serializer.serialize_numeric(size);
         serializer.serialize_indexed(ref.address(), size);
         serializer.serialize_numeric(ref.port());
-        written += sizeof(ref.uuid()) + sizeof(size) + sizeof(decltype(ref.address())::value_type) * size + sizeof(ref.port());
+        written += sizeof(ref.uuid()) + sizeof(size) + sizeof(std::string::value_type) * size + sizeof(ref.port());
     }
     return sizeof(id) + sizeof(assigned_) + sizeof(leader_) + sizeof(map_size) + written;
 }
@@ -300,6 +320,8 @@ uint64_t BrokerMapMessage::leader() const {
 const std::vector<BrokerDescriptor>& BrokerMapMessage::map() const {
     return map_;
 }
+
+BrokerMapMessage::~BrokerMapMessage(){};
 
 MapAckMessage::MapAckMessage(uint64_t uuid)
 : uuid_(uuid) {}
@@ -320,6 +342,8 @@ uint64_t MapAckMessage::uuid() const {
     return uuid_;
 }
 
+MapAckMessage::~MapAckMessage(){};
+
 BrokerJoinMessage::BrokerJoinMessage(uint64_t uuid, std::string addr, uint16_t port)
 : uuid_(uuid), addr_(addr), port_(port) {}
 
@@ -336,7 +360,7 @@ std::size_t BrokerJoinMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(size);
     serializer.serialize_indexed(addr_, size);
     serializer.serialize_numeric(port_);
-    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(decltype(addr_)::value_type)*size + sizeof(port_);
+    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(ChatMessage::value_type)*size + sizeof(port_);
 }
 
 uint64_t BrokerJoinMessage::uuid() const {
@@ -350,6 +374,8 @@ const std::string& BrokerJoinMessage::addr() const {
 uint16_t BrokerJoinMessage::port() const {
     return port_;
 }
+
+BrokerJoinMessage::~BrokerJoinMessage(){};
 
 BrokerLeaveMessage::BrokerLeaveMessage(uint64_t uuid)
 : uuid_(uuid) {}
@@ -370,6 +396,8 @@ uint64_t BrokerLeaveMessage::uuid() const {
     return uuid_;
 }
 
+BrokerLeaveMessage::~BrokerLeaveMessage(){}
+
 EndQuiescenceMessage::EndQuiescenceMessage(uint64_t epoch)
 : epoch_(epoch) {}
 
@@ -388,5 +416,7 @@ std::size_t EndQuiescenceMessage::serialize(std::vector<uint8_t>& buf) const {
 uint64_t EndQuiescenceMessage::epoch() const {
     return epoch_;
 }
+
+EndQuiescenceMessage::~EndQuiescenceMessage(){}
 
 }

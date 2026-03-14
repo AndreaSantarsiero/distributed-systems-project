@@ -43,8 +43,6 @@ class SerializedOStream {
         std::size_t index_;
 };
 
-#ifdef __LITTLE_ENDIAN__
-
 template<Numeric T>
 SerializedIStream& SerializedIStream::deserialize_numeric(T& x) {
     auto size = sizeof(T);
@@ -76,7 +74,5 @@ SerializedOStream& SerializedOStream::serialize_indexed(const T& x, std::size_t 
     }
     return *this;
 }
-
-#endif //__LITTLE_ENDIAN__
 
 #endif //UTILS_SERIALIZATION_H
