@@ -1,6 +1,4 @@
 #include "network_map.hpp"
-#include <string>
-#include <string_view>
 #include <unordered_map>
 
 namespace chat::broker {
@@ -20,23 +18,27 @@ uint16_t BrokerDescriptor::port() const {
     return port_;
 }
 
-BrokerMap::BrokerMap(std::unordered_map<std::string, BrokerDescriptor>&& map) 
-: map_(map) {}
+BrokerMap::BrokerMap(std::unordered_map<uint64_t, BrokerDescriptor>&& map) 
+: map_(std::move(map)) {}
 
-std::optional<BrokerDescriptor> BrokerMap::fetch(const std::string& uuid) const {
+std::optional<BrokerDescriptor> BrokerMap::fetch(uint64_t uuid) const {
     auto iter = map_.find(uuid);
-    if(iter != map_.end()) return BrokerDescriptor(iter->second);
+    if(iter != map_.end()) return iter->second;
     else return std::nullopt;
 }
 
-void BrokerMap::add(const std::string& uuid, const BrokerDescriptor& bd) {
+void BrokerMap::add(uint64_t uuid, const BrokerDescriptor& bd) {
     map_.insert_or_assign(uuid, bd);
 }
 
-void BrokerMap::remove(const std::string& uuid) {
+void BrokerMap::remove(uint64_t uuid) {
     auto iter = map_.find(uuid);
     if(iter == map_.end()) return;
     map_.erase(iter);
+}
+
+std::size_t BrokerMap::size() const {
+    return map_.size();
 }
 
 }

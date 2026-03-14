@@ -1,0 +1,51 @@
+#ifndef BROKER_WORKER_STATE_H
+#define BROKER_WORKER_STATE_H
+
+#include "state/broker_state.hpp"
+
+#include <boost/asio/steady_timer.hpp>
+#include <chrono>
+#include <cstdint>
+
+namespace chat::broker {
+
+class WorkerState final : public BrokerState {
+    public:
+        static constexpr auto TIMEOUT_MIN = std::chrono::milliseconds(200);
+        static constexpr auto TIMEOUT_MAX = std::chrono::milliseconds(370);
+
+        WorkerState(Broker& broker, uint64_t epoch);
+        WorkerState(const WorkerState& other) = delete;
+        WorkerState &operator=(const WorkerState& other) = delete;
+        ~WorkerState() override;
+
+        // -- Discovery-related: other brokers joining/leaving --
+        void on_join(const BrokerJoinMessage& msg) override;
+        void on_leave(const BrokerLeaveMessage& msg) override;
+        void on_endquiescence(const EndQuiescenceMessage& msg) override;
+
+        // -- Normal operation --
+        void on_logappend(const LogAppendMessage& msg) override;
+        void on_logcommit(const LogCommitMessage& msg) override;
+        void on_retransmit(const RetransmitMessage& msg) override;
+        void on_newmessage(const NewChatMessage& msg) override;
+
+        // -- Elections --
+        void on_requestvote(const RequestVoteMessage& msg) override;
+        void on_voteack(const VoteAckMessage& msg) override;
+
+        // -- Ignore discovery messages (we are already in the network) --
+        void on_discovery(const DiscoveryMessage& msg) override;
+
+    private:
+        void reset_leader_timeout();
+        void on_leader_timeout();
+        void initiate_election();
+
+        uint64_t epoch_;
+        boost::asio::steady_timer leader_timeout_timer_;
+};
+
+}
+
+#endif

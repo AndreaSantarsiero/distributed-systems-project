@@ -6,7 +6,7 @@
 namespace chat::broker {
 
 BrokerState::BrokerState(Broker& broker) 
-: broker_(broker), chat_state_(ChatState(0)), net_map_(BrokerMap(std::unordered_map<std::string, BrokerDescriptor>())) {}
+: broker_(broker), chat_state_(ChatState(0)), net_map_() {}
 
 Broker& BrokerState::broker() {
     return broker_;

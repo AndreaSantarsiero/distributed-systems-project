@@ -36,7 +36,7 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
     std::cout << socket_.local_endpoint() << std::endl;
 }
 
-void Network::start_reading(std::move_only_function<void(NetworkBufferFactory::Value)> finish_handler) {
+void Network::start_reading(PacketHandler finish_handler) {
     read_handler_ = std::move(finish_handler);
     ba::dispatch(context_, [this](){
         for(int i = 0; i < NETWORK_WORKERS; i++) {
@@ -84,10 +84,11 @@ void Network::_read() {
     }
     auto rx_buf = factory_->get_or();
     rx_buf->resize(std::max(udp_rx_buf_size_, available));
-    boost::asio::dispatch(context_, [this, rx_buf = std::move(rx_buf)]() mutable {
+    auto sender_ep = std::make_shared<ba::ip::udp::endpoint>();
+    boost::asio::dispatch(context_, [this, rx_buf = std::move(rx_buf), sender_ep]() mutable {
         auto io_buf = ba::buffer(rx_buf->data(), rx_buf->size());
         
-        socket_.async_receive_from(io_buf, read_ep_, [this, rx_buf = std::move(rx_buf)](
+        socket_.async_receive_from(io_buf, *sender_ep, [this, rx_buf = std::move(rx_buf), sender_ep](
             boost::system::error_code ec,
             std::size_t recv_bytes
         ) mutable {
@@ -96,14 +97,14 @@ void Network::_read() {
             
             if(ec) {
                 std::cerr << "Failed to read with ec: " << ec.value() << " - " << ec.message() << "\n";
+                _read();
                 return;
             }
-            std::cout << read_ep_ << "\n";
 
             if(recv_bytes == 0) {
                 std::cerr << "Received 0 bytes\n";
             } else {
-                read_handler_(std::move(rx_buf));
+                read_handler_(std::move(rx_buf), *sender_ep);
             }
             _read();
         });

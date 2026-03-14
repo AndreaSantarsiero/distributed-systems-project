@@ -13,15 +13,15 @@ int main(int argc, char** argv) {
     std::string multi_addr(argv[3]);
     chat::Network n;
     n.bind(local_addr, local_port, multi_addr, local_port);
-    n.start_reading([](chat::NetworkBufferFactory::Value b) {
-        std::cout << "Received " << b->size() << " bytes!\n";
+    n.start_reading([](chat::NetworkBufferFactory::Value b, boost::asio::ip::udp::endpoint sender) {
+        std::cout << "Received " << b->size() << " bytes from " << sender << "!\n";
     });
     std::cout << "Bound callback\n";
     auto buf = n.request_tx_buffer();
     buf->resize(1024);
     std::cout << "Got buffer\n";
     auto data = std::vector<uint8_t>{0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
-    buf->append_range(data);
+    std::copy(data.begin(), data.end(), buf->begin());
     std::cout << "Prepared packet\n";
     for(;;) {
         n.send_broad(std::span<uint8_t>(buf->data(), data.size()), [](boost::system::error_code, std::size_t sent) {

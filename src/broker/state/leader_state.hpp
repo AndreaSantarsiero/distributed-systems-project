@@ -1,0 +1,50 @@
+#ifndef BROKER_LEADER_STATE_H
+#define BROKER_LEADER_STATE_H
+
+#include "state/broker_state.hpp"
+
+#include <boost/asio/steady_timer.hpp>
+#include <chrono>
+#include <cstdint>
+
+namespace chat::broker {
+
+static constexpr std::size_t MIN_BROKERS_FOR_OPERATION = 3;
+
+class LeaderState final : public BrokerState {
+    public:
+        static constexpr auto APPEND_T = std::chrono::milliseconds(50);
+
+        LeaderState(Broker& broker, uint64_t epoch, bool quiescent);
+        LeaderState(const LeaderState& other) = delete;
+        LeaderState &operator=(const LeaderState& other) = delete;
+        ~LeaderState() override;
+
+        // -- Discovery handlers (advertising side) --
+        void on_discovery(const DiscoveryMessage& msg) override;
+        void on_mapack(const MapAckMessage& msg) override;
+
+        // -- Network maintenance --
+        void on_leave(const BrokerLeaveMessage& msg) override;
+
+        // -- Normal operation --
+        void on_newmessage(const NewChatMessage& msg) override;
+        void on_logack(const LogAckMessage& msg) override;
+        void on_retransmitreq(const RetransmitRequestMessage& msg) override;
+
+    private:
+        uint64_t generate_uuid();
+        void start_append_broadcast();
+        void enter_quiescence();
+        void exit_quiescence_and_start_operation();
+        void check_quorum();
+
+        uint64_t epoch_;
+        bool quiescent_;
+        uint64_t next_uuid_counter_;
+        boost::asio::steady_timer append_timer_;
+};
+
+}
+
+#endif

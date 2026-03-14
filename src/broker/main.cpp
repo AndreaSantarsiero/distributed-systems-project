@@ -1,6 +1,30 @@
-#include <iostream>
+#include "broker.hpp"
 
-int main() {
-    std::cout << "Hello, World!\n";
-    return 0;
+#include <boost/asio/signal_set.hpp>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+int main(int argc, char** argv) {
+    if (argc != 5) {
+        std::cerr << "Usage: " << argv[0]
+                  << " <local_addr> <local_port> <broadcast_addr> <broadcast_port>\n";
+        return EXIT_FAILURE;
+    }
+
+    std::string local_addr = argv[1];
+    uint16_t local_port    = static_cast<uint16_t>(std::atoi(argv[2]));
+    std::string broad_addr = argv[3];
+    uint16_t broad_port    = static_cast<uint16_t>(std::atoi(argv[4]));
+
+    chat::broker::Broker broker(local_addr, local_port, broad_addr, broad_port);
+    broker.start();
+
+    boost::asio::signal_set signals(broker.context(), SIGINT, SIGTERM);
+    signals.async_wait([](boost::system::error_code, int) {
+        std::cout << "\nShutting down...\n";
+    });
+
+    broker.context().run();
+    return EXIT_SUCCESS;
 }

@@ -22,20 +22,18 @@ class BrokerDescriptor {
 
 class BrokerMap {
     public:
-        //New one is blank state.
-        BrokerMap(std::unordered_map<std::string, BrokerDescriptor>&& map);
-        //No copy constructor.
+        BrokerMap() = default;
+        BrokerMap(std::unordered_map<uint64_t, BrokerDescriptor>&& map);
         BrokerMap(const BrokerMap &other) = delete;
         BrokerMap &operator=(BrokerMap& other) = delete;
-        //Only moved.
         BrokerMap(BrokerMap &&) = default;
         BrokerMap &operator=(BrokerMap &&) = default;
-        //Access.
-        std::optional<BrokerDescriptor> fetch(const std::string& uuid) const;
-        void add(const std::string& uuid, const BrokerDescriptor& bd);
-        void remove(const std::string& uuid);
+        std::optional<BrokerDescriptor> fetch(uint64_t uuid) const;
+        void add(uint64_t uuid, const BrokerDescriptor& bd);
+        void remove(uint64_t uuid);
+        std::size_t size() const;
     private:
-        std::unordered_map<std::string, BrokerDescriptor> map_;
+        std::unordered_map<uint64_t, BrokerDescriptor> map_;
 };
 
 }
