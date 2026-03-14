@@ -1,6 +1,8 @@
 #include "broker_message.hpp"
 
 #include "message_handler.hpp"
+#include "utils/serialization.hpp"
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -8,6 +10,10 @@ namespace chat::broker {
 
 Entry::Entry(uint64_t epoch, uint64_t index, ChatMessage msg) 
 : epoch_(epoch), index_(index), msg_(msg) {}
+
+std::size_t Entry::serialized_size() const {
+    return sizeof(epoch_) + sizeof(index_) + sizeof(uint16_t) + msg_.size();
+}
 
 uint64_t Entry::epoch() const {
     return epoch_;
@@ -28,8 +34,15 @@ void NewChatMessage::get_handled(MessageHandler& handler) const {
     handler.on_newmessage(*this);
 }
 
-void NewChatMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO;
+std::size_t NewChatMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::NEW_CHAT;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    uint16_t size = msg_.size();
+    serializer.serialize_numeric(size);
+    serializer.serialize_indexed(msg_, size);
+    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(decltype(msg_)::value_type)*size;
 }
 
 uint64_t NewChatMessage::uuid() const {
@@ -47,8 +60,22 @@ void LogAppendMessage::get_handled(MessageHandler& handler) const {
     handler.on_logappend(*this);
 }
 
-void LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO;
+std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::LOG_APPEND;
+    serializer.serialize_numeric(id);
+    uint16_t entries_size = to_append_.size();
+    serializer.serialize_numeric(entries_size);
+    std::size_t payload_size = 0;
+    for(auto& e : to_append_) {
+        serializer.serialize_numeric(e.epoch());
+        serializer.serialize_numeric(e.index());
+        uint16_t size = e.msg().size();
+        serializer.serialize_numeric(size);
+        serializer.serialize_indexed(e.msg(), size);
+        payload_size += e.serialized_size();
+    }
+    return sizeof(id) + sizeof(entries_size) + payload_size;
 }
 
 const std::vector<Entry>& LogAppendMessage::to_append() const {
@@ -58,7 +85,19 @@ const std::vector<Entry>& LogAppendMessage::to_append() const {
 LogAckMessage::LogAckMessage(uint64_t uuid, uint64_t epoch, uint64_t index) 
 : uuid_(uuid), epoch_(epoch), index_(index) {}
 
+void LogAckMessage::get_handled(MessageHandler& handler) const {
+    handler.on_logack(*this);
+}
 
+std::size_t LogAckMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::LOG_ACK;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    serializer.serialize_numeric(epoch_);
+    serializer.serialize_numeric(index_);    
+    return sizeof(id) + sizeof(uuid_) + sizeof(epoch_) + sizeof(index_);
+}
 
 uint64_t LogAckMessage::uuid() const {
     return uuid_;
@@ -79,8 +118,13 @@ void LogCommitMessage::get_handled(MessageHandler& handler) const {
     handler.on_logcommit(*this);
 }
 
-void LogCommitMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO;
+std::size_t LogCommitMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::LOG_COMMIT;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(epoch_);
+    serializer.serialize_numeric(index_);    
+    return sizeof(id) + sizeof(epoch_) + sizeof(index_);
 }
 
 uint64_t LogCommitMessage::epoch() const {
@@ -91,7 +135,6 @@ uint64_t LogCommitMessage::index() const {
     return index_;
 }
 
-
 RetransmitRequestMessage::RetransmitRequestMessage(uint64_t uuid, uint64_t epoch, uint64_t index)
 : uuid_(uuid), epoch_(epoch), index_(index) {}
 
@@ -99,8 +142,14 @@ void RetransmitRequestMessage::get_handled(MessageHandler& handler) const {
     handler.on_retransmitreq(*this);
 }
 
-void RetransmitRequestMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO;
+std::size_t RetransmitRequestMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::RETRANSMIT_REQ;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    serializer.serialize_numeric(epoch_);
+    serializer.serialize_numeric(index_);    
+    return sizeof(id) + sizeof(uuid_) + sizeof(epoch_) + sizeof(index_);
 }
 
 uint64_t RetransmitRequestMessage::uuid() const {
@@ -122,8 +171,22 @@ void RetransmitMessage::get_handled(MessageHandler& handler) const {
     handler.on_retransmit(*this);
 }
 
-void RetransmitMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO;
+std::size_t RetransmitMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::RETRANSMIT_MSG;
+    serializer.serialize_numeric(id);
+    uint16_t entries_size = retransmitted_.size();
+    serializer.serialize_numeric(entries_size);
+    std::size_t payload_size = 0;
+    for(auto& e : retransmitted_) {
+        serializer.serialize_numeric(e.epoch());
+        serializer.serialize_numeric(e.index());
+        uint16_t size = e.msg().size();
+        serializer.serialize_numeric(size);
+        serializer.serialize_indexed(e.msg(), size);
+        payload_size += e.serialized_size();
+    }
+    return sizeof(id) + sizeof(entries_size) + payload_size;
 }
 
 const std::vector<Entry>& RetransmitMessage::retransmitted() const {
@@ -137,8 +200,15 @@ void RequestVoteMessage::get_handled(MessageHandler& handler) const {
     handler.on_requestvote(*this);
 }
 
-void RequestVoteMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO;
+std::size_t RequestVoteMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::REQUEST_VOTE;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    serializer.serialize_numeric(term_);
+    serializer.serialize_numeric(log_epoch_);
+    serializer.serialize_numeric(log_index_);    
+    return sizeof(id) + sizeof(uuid_) + sizeof(term_) + sizeof(log_epoch_) + sizeof(log_index_);
 }
 
 uint64_t RequestVoteMessage::uuid() const {
@@ -164,8 +234,13 @@ void VoteAckMessage::get_handled(MessageHandler& handler) const {
     handler.on_voteack(*this);
 }
 
-void VoteAckMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t VoteAckMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::VOTE_ACK;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    serializer.serialize_numeric(term_);
+    return sizeof(id) + sizeof(uuid_) + sizeof(term_);
 }
 
 uint64_t VoteAckMessage::uuid() const {
@@ -180,8 +255,11 @@ void DiscoveryMessage::get_handled(MessageHandler& handler) const {
     handler.on_discovery(*this);
 }
 
-void DiscoveryMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t DiscoveryMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::DISCOVERY;
+    serializer.serialize_numeric(id);
+    return sizeof(id);
 }
 
 
@@ -192,8 +270,23 @@ void BrokerMapMessage::get_handled(MessageHandler& handler) const {
     handler.on_map(*this);
 }
 
-void BrokerMapMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t BrokerMapMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::MAP_SEND;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(assigned_);
+    serializer.serialize_numeric(leader_);
+    uint16_t map_size = map_.size();
+    std::size_t written = 0;
+    for(auto& ref : map_) {
+        serializer.serialize_numeric(ref.uuid());
+        uint16_t size = ref.address().size();
+        serializer.serialize_numeric(size);
+        serializer.serialize_indexed(ref.address(), size);
+        serializer.serialize_numeric(ref.port());
+        written += sizeof(ref.uuid()) + sizeof(size) + sizeof(decltype(ref.address())::value_type) * size + sizeof(ref.port());
+    }
+    return sizeof(id) + sizeof(assigned_) + sizeof(leader_) + sizeof(map_size) + written;
 }
 
 uint64_t BrokerMapMessage::assigned() const {
@@ -215,8 +308,12 @@ void MapAckMessage::get_handled(MessageHandler& handler) const {
     handler.on_mapack(*this);
 }
 
-void MapAckMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t MapAckMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::MAP_ACK;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    return sizeof(id) + sizeof(uuid_);
 }
 
 uint64_t MapAckMessage::uuid() const {
@@ -230,8 +327,16 @@ void BrokerJoinMessage::get_handled(MessageHandler& handler) const {
     handler.on_join(*this);
 }
 
-void BrokerJoinMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t BrokerJoinMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::BROKER_JOIN;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    uint16_t size = addr_.size();
+    serializer.serialize_numeric(size);
+    serializer.serialize_indexed(addr_, size);
+    serializer.serialize_numeric(port_);
+    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(decltype(addr_)::value_type)*size + sizeof(port_);
 }
 
 uint64_t BrokerJoinMessage::uuid() const {
@@ -253,8 +358,12 @@ void BrokerLeaveMessage::get_handled(MessageHandler& handler) const {
     handler.on_leave(*this);
 }
 
-void BrokerLeaveMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t BrokerLeaveMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::BROKER_LEAVE;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    return sizeof(id) + sizeof(uuid_);
 }
 
 uint64_t BrokerLeaveMessage::uuid() const {
@@ -268,8 +377,12 @@ void EndQuiescenceMessage::get_handled(MessageHandler& handler) const {
     handler.on_endquiescence(*this);
 }
 
-void EndQuiescenceMessage::serialize(std::vector<uint8_t>& buf) const {
-    //TODO
+std::size_t EndQuiescenceMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::END_QUIESCENCE;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(epoch_);
+    return sizeof(id) + sizeof(epoch_);
 }
 
 uint64_t EndQuiescenceMessage::epoch() const {

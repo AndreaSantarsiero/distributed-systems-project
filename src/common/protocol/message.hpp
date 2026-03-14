@@ -7,7 +7,7 @@ namespace chat {
 
 class Message {
     public:
-        virtual void serialize(std::vector<uint8_t>& buf) const = 0;
+        virtual std::size_t serialize(std::vector<uint8_t>& buf) const = 0;
 };
 
 }

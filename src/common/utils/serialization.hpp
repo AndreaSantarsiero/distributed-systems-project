@@ -35,9 +35,9 @@ class SerializedOStream {
         SerializedOStream(std::span<uint8_t> area);
         std::size_t available() const;
         template<Numeric T>
-        SerializedOStream& serialize_numeric(T& x);
+        SerializedOStream& serialize_numeric(T x);
         template<Container T>
-        SerializedOStream& serialize_indexed(T& x, std::size_t amount);
+        SerializedOStream& serialize_indexed(const T& x, std::size_t amount);
     private:
         std::span<uint8_t> area_;
         std::size_t index_;
@@ -61,14 +61,14 @@ SerializedIStream& SerializedIStream::deserialize_indexed(T& x, std::size_t amou
 }
 
 template<Numeric T>
-SerializedOStream& SerializedOStream::serialize_numeric(T& x) {
+SerializedOStream& SerializedOStream::serialize_numeric(T x) {
     auto size = sizeof(T);
     ::memcpy(area_.data()+index_, &x, size);
     return *this;
 }
 
 template<Container T>
-SerializedOStream& SerializedOStream::serialize_indexed(T& x, std::size_t amount) {
+SerializedOStream& SerializedOStream::serialize_indexed(const T& x, std::size_t amount) {
     uint16_t size = x.size();
     serialize_numeric(size);
     for(std::size_t i = 0; i < amount; ++i) {
