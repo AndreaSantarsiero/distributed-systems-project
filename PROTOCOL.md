@@ -82,7 +82,7 @@ Every message is preceded by a byte indicating its type and id, so any message s
 
 ### NewChatMessage
 W -> L (will be forwarded to leader if needed)
-    - std::string uuid - uuid of worker sending message
+    - uint64_t uuid - uuid of worker sending message
     - std::string message - Message to add to chat
 
 ### LogAppendMessage 
@@ -94,7 +94,7 @@ L -> W broadcast
 ### LogAckMessage
 W -> L point 2 point
 
-    - std::string uuid - id of worker acking
+    - uint64_t uuid - id of worker acking
     /* Log index of entry to ack */
     - uint64_t epoch
     - uint64_t index
@@ -109,7 +109,7 @@ L -> W point 2 point
 ### RetransmitRequestMessage
 W -> L point 2 point
 
-    - std::string uuid - id of worker requesting
+    - uint64_t uuid - id of worker requesting
     /* Log index of first entry to retransmit */
     - uint64_t epoch
     - uint64_t index
@@ -123,7 +123,7 @@ L -> W point 2 point
 ### RequestVoteMessage
 W -> W broadcast
 
-    - std::string uuid - id of worker requesting vote
+    - uint64_t uuid - id of worker requesting vote
     /* Log index of requester */
     - uint64_t epoch
     - uint64_t index
@@ -131,7 +131,7 @@ W -> W broadcast
 ### VoteAckMessage
 W -> W point 2 point
 
-    - std::string uuid - id of worker acking vote
+    - uint64_t uuid - id of worker acking vote
 
 ### DiscoveryMessage
 W -> L broadcast
@@ -141,28 +141,28 @@ W -> L broadcast
 ### BrokerMapMessage
 L -> W point 2 point 
 
-    /* BrokerDescriptor = {std::string uuid, std::string address, uint16_t port} */
-    - std::string uuid - uuid the leader assigned the new broker.
-    - std::string lead - uuid of current leader.
+    /* BrokerDescriptor = {uint64_t uuid, std::string address, uint16_t port} */
+    - uint64_t uuid - uuid the leader assigned the new broker.
+    - uint64_t lead - uuid of current leader.
     - std::vector<BrokerDescriptor> - list of brokers active as of now.
     /* Map built by broker iterating through vec, to simplify serialization */
 
 ### MapAckMessage
 W -> L point 2 point
 
-    - std::string uuid - repeating the new uuid to leader, confirm agreement
+    - uint64_t uuid - repeating the new uuid to leader, confirm agreement
 
 ### BrokerJoinMessage
 L -> W broadcast
 
-    - std::string uuid - uuid the leader assigned the new broker.
+    - uint64_t uuid - uuid the leader assigned the new broker.
     - std::string addr - new broker address.
     - uint16_t port - new broker port.
 
 ### BrokerLeaveMessage
 L -> W point 2 point
 
-    - std::string uuid - broker that left
+    - uint64_t uuid - broker that left
 
 ### EndQuiescenceMessage
 L -> W point 2 point
