@@ -1,17 +1,20 @@
 #include "broker.hpp"
+#include "protocol/broker_deserializer.hpp"
 #include "state/init_state.hpp"
 
-#include <boost/asio/io_context.hpp>
-#include <boost/asio/ip/udp.hpp>
-#include <boost/system/detail/error_code.hpp>
 #include <iostream>
 #include <memory>
 #include <span>
 
+#include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/udp.hpp>
+#include <boost/system/detail/error_code.hpp>
+
+
 namespace chat::broker {
 
 Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port)
-: uuid_(0), state_(std::make_unique<InitBrokerState>(*this)), net_() {
+: running_(false), uuid_(0), state_(std::make_unique<InitBrokerState>(*this)), net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
 }
 
@@ -22,17 +25,31 @@ void Broker::start() {
         while(des.valid()) {
             auto msg = des.get_message();
             if(msg) {
-                receive(*msg);
+                //TODO switch to a queue to guarantee order of messages and avoid race conditions.
+                receive(std::move(msg));
             }
         }
     });
+    running_ = true;
+    while(running_) {
+        auto ref = queue_.pop_front();
+        handle(*ref);
+    }
+}
+
+void Broker::stop() {
+    running_ = false;
 }
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {
     state_ = std::move(new_state);
 }
 
-void Broker::receive(const BrokerMessage& msg) {
+void Broker::receive(std::unique_ptr<BrokerMessage> msg) {
+    queue_.push_back(std::move(msg));
+}
+
+void Broker::handle(const BrokerMessage& msg) {
     msg.get_handled(*state_);
 }
 
