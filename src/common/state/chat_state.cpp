@@ -1,5 +1,6 @@
 #include "chat_state.hpp"
 #include <cstdint>
+#include <stdexcept>
 
 namespace chat {
 
@@ -25,14 +26,15 @@ ChatState::ChatState(uint64_t epoch)
 : created_epoch_(epoch), latest_epoch_(epoch){}
 
 ChatStatus ChatState::append_message(uint64_t epoch, uint64_t index, const ChatMessage& message) {
-    if(epoch != latest_epoch_) return ChatStatus::OUT_OF_SEQUENCE;
+    if(epoch >= latest_epoch_) return ChatStatus::OUT_OF_SEQUENCE;
     auto& chat = epochs_.at(epoch);
     auto status = chat.append(index, message);
     return status;
 }
 
-void ChatState::new_epoch() {
-    latest_epoch_++;
+void ChatState::new_epoch(uint64_t epoch) {
+    if (epoch > latest_epoch_) throw std::logic_error("Cannot go back in epochs.");
+    latest_epoch_ = epoch;
 }
 
 std::optional<ChatMessage> ChatState::get_index(uint64_t epoch, uint64_t index) const {

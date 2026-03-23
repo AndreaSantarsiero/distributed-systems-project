@@ -47,7 +47,7 @@ class ChatState {
         ChatState &operator=(ChatState &&) = default;
         //Access.
         ChatStatus append_message(uint64_t epoch, uint64_t index, const ChatMessage& message);
-        void new_epoch();
+        void new_epoch(uint64_t epoch);
         std::optional<ChatMessage> get_index(uint64_t epoch, uint64_t index) const;
         uint64_t current_epoch() const;
         uint64_t latest_index(uint64_t epoch) const;
