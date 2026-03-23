@@ -30,20 +30,6 @@ enum class message_type : uint8_t {
     END_QUIESCENCE
 };
 
-class Entry {
-    public:
-        Entry() {};
-        Entry(uint64_t epoch, uint64_t index, ChatMessage msg);
-        std::size_t serialized_size() const;
-        uint64_t epoch() const;
-        uint64_t index() const;
-        ChatMessage msg() const;
-    private:
-        uint64_t epoch_;
-        uint64_t index_;
-        ChatMessage msg_;
-};
-
 class BrokerMessage : public Message {
     public:
         virtual void get_handled(MessageHandler& handler) const = 0;
@@ -66,12 +52,14 @@ class NewChatMessage : public BrokerMessage {
 
 class LogAppendMessage : public BrokerMessage {
     public:
-        LogAppendMessage(std::vector<Entry>&& to_append);
+        LogAppendMessage(uint64_t current_epoch, std::vector<Entry>&& to_append);
         void get_handled(MessageHandler& handler) const override;    
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t current_epoch() const;
         const std::vector<Entry>& to_append() const;
         ~LogAppendMessage() override;
     private:
+        uint64_t current_epoch_;
         std::vector<Entry> to_append_;
 };
 

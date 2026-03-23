@@ -5,6 +5,8 @@ add_executable(broker_app
     "${CMAKE_CURRENT_SOURCE_DIR}/state/init_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/state/leader_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/state/worker_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/state/candidate_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/state/voter_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/broker_message.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/message_handler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/broker_deserializer.cpp"

@@ -1,8 +1,28 @@
 #include "chat_state.hpp"
 #include <cstdint>
 #include <stdexcept>
+#include <vector>
 
 namespace chat {
+
+Entry::Entry(uint64_t epoch, uint64_t index, ChatMessage msg) 
+: epoch_(epoch), index_(index), msg_(msg) {}
+
+std::size_t Entry::serialized_size() const {
+    return sizeof(epoch_) + sizeof(index_) + sizeof(uint16_t) + msg_.size();
+}
+
+uint64_t Entry::epoch() const {
+    return epoch_;
+}
+
+uint64_t Entry::index() const {
+    return index_;
+}
+
+ChatMessage Entry::msg() const {
+    return msg_;
+}
 
 EpochChat::EpochChat() : next_(0) {}
 
@@ -18,6 +38,10 @@ std::optional<ChatMessage> EpochChat::get_index(uint64_t index) const {
     else return chat_.at(index);
 }
 
+std::vector<ChatMessage> EpochChat::get_all() const {
+    return std::vector<ChatMessage>(chat_.begin(), chat_.end());
+}
+
 uint64_t EpochChat::latest_index() const {
     return next_ - 1;
 }
@@ -30,6 +54,26 @@ ChatStatus ChatState::append_message(uint64_t epoch, uint64_t index, const ChatM
     auto& chat = epochs_.at(epoch);
     auto status = chat.append(index, message);
     return status;
+}
+
+std::vector<Entry> ChatState::get_all_since(uint64_t epoch, uint64_t index) {
+    std::vector<Entry> res;
+    if(epoch < created_epoch_ || epoch > latest_epoch_) return res;
+    if(latest_index(epoch) > index) return res;
+    uint64_t epoch_i = epoch;
+    for(uint64_t index_i = index; index_i < latest_index(epoch); index_i++) {
+        auto msg = epochs_.at(epoch_i).get_index(index_i).value();
+        res.emplace_back(Entry(epoch_i, index_i, msg));
+    }
+    epoch_i++;
+    while(epoch_i<=latest_epoch_){
+        uint64_t index_i = 0;
+        for(auto& ref : epochs_.at(epoch_i).get_all()) {
+            res.emplace_back(Entry(epoch_i, index_i, ref));
+            index_i++;
+        }
+    }
+    return res;
 }
 
 void ChatState::new_epoch(uint64_t epoch) {

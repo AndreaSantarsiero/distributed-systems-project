@@ -89,6 +89,7 @@ W -> L (will be forwarded to leader if needed)
 L -> W broadcast
 
     /* Entry = {uint64_t epoch, uint64_t index, std::string message}*/
+    - uint64_t current_epoch
     - std::vector<Entry> - vector of uncommited entries
 
 ### LogAckMessage

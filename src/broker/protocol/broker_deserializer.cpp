@@ -39,6 +39,8 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
         } break;
         case message_type::LOG_APPEND: {
             if(deserializer_.available()<(sizeof(uint16_t))) return invalidate();
+            uint64_t current;
+            deserializer_.deserialize_numeric(current);
             uint16_t log_len;
             deserializer_.deserialize_numeric(log_len);
             std::vector<Entry> to_append(log_len);
@@ -55,7 +57,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 ref = Entry(epoch, index, msg);
             }
             valid_ = has_packet();
-            auto res = std::make_unique<LogAppendMessage>(std::move(to_append));
+            auto res = std::make_unique<LogAppendMessage>(current, std::move(to_append));
             return res;
         } break;
         case message_type::LOG_ACK: {

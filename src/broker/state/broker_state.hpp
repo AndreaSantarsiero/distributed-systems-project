@@ -10,6 +10,8 @@ namespace chat::broker {
 
 class Broker;
 
+std::size_t majority(std::size_t how_many);
+
 class BrokerState : public MessageHandler {
     public:
         virtual ~BrokerState() = default; 

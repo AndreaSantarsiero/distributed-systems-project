@@ -1,9 +1,12 @@
 #include "broker_state.hpp"
-#include <unordered_map>
 
 #include "broker.hpp"
 
 namespace chat::broker {
+
+std::size_t majority(std::size_t how_many) {
+    return how_many/2 + 1;
+}
 
 BrokerState::BrokerState(Broker& broker) 
 : broker_(broker), chat_state_(ChatState(0)), net_map_() {}

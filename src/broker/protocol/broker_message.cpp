@@ -9,25 +9,6 @@
 
 namespace chat::broker {
 
-Entry::Entry(uint64_t epoch, uint64_t index, ChatMessage msg) 
-: epoch_(epoch), index_(index), msg_(msg) {}
-
-std::size_t Entry::serialized_size() const {
-    return sizeof(epoch_) + sizeof(index_) + sizeof(uint16_t) + msg_.size();
-}
-
-uint64_t Entry::epoch() const {
-    return epoch_;
-}
-
-uint64_t Entry::index() const {
-    return index_;
-}
-
-ChatMessage Entry::msg() const {
-    return msg_;
-}
-
 BrokerMessage::~BrokerMessage(){};
 
 NewChatMessage::NewChatMessage(uint64_t uuid, ChatMessage msg)
@@ -58,8 +39,8 @@ ChatMessage NewChatMessage::msg() const {
 
 NewChatMessage::~NewChatMessage(){};
 
-LogAppendMessage::LogAppendMessage(std::vector<Entry>&& to_append)
-: to_append_(to_append) {}
+LogAppendMessage::LogAppendMessage(uint64_t current_epoch, std::vector<Entry>&& to_append)
+: current_epoch_(current_epoch), to_append_(to_append) {}
 
 void LogAppendMessage::get_handled(MessageHandler& handler) const {
     handler.on_logappend(*this);
@@ -69,6 +50,7 @@ std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::LOG_APPEND;
     serializer.serialize_numeric(id);
+    serializer.serialize_numeric(current_epoch_);
     uint16_t entries_size = to_append_.size();
     serializer.serialize_numeric(entries_size);
     std::size_t payload_size = 0;
@@ -80,7 +62,11 @@ std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
         serializer.serialize_indexed(e.msg(), size);
         payload_size += e.serialized_size();
     }
-    return sizeof(id) + sizeof(entries_size) + payload_size;
+    return sizeof(id) + sizeof(current_epoch_) + sizeof(entries_size) + payload_size;
+}
+
+uint64_t LogAppendMessage::current_epoch() const {
+    return current_epoch_;
 }
 
 const std::vector<Entry>& LogAppendMessage::to_append() const {
