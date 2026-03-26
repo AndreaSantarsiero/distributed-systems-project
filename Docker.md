@@ -33,11 +33,16 @@ This will create:
 On each PC where you want to run one or more brokers:
 
 ```bash
-docker run --rm --network host --name broker01 replicated-chat-broker:latest
+docker run --rm --network host --name broker01 replicated-chat-broker:latest 0.0.0.0 1234 255.255.255.255 1234
 ```
 
 - `--network host`: the container uses the host’s network
 - `--rm`: removes the container when it stops
+
+- `0.0.0.0`: local address
+- `1234`: local port
+- `255.255.255.255`: broadcast address
+- `1234`: broadcast port
 
 If you need to pass parameters (port, IP, etc.), implement argument parsing in the `broker_app` binary and pass them here (e.g. `... replicated-chat-broker:latest --port 3000`).
 
