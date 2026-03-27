@@ -58,8 +58,8 @@
         <mxCell id="-DiGWpo-AgTh6yyneV39-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;discovers new elections&lt;/font&gt;" vertex="1">
           <mxGeometry height="22" width="181" x="1031" y="196" as="geometry" />
         </mxCell>
-        <mxCell id="-DiGWpo-AgTh6yyneV39-20" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;Leader timeout&lt;/font&gt;" vertex="1">
-          <mxGeometry height="30.5" width="64" x="755.5" y="375" as="geometry" />
+        <mxCell id="-DiGWpo-AgTh6yyneV39-20" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;TimeoutDuration expires&lt;/font&gt;" vertex="1">
+          <mxGeometry height="33.5" width="110.5" x="710" y="374" as="geometry" />
         </mxCell>
         <mxCell id="-DiGWpo-AgTh6yyneV39-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;win elections&lt;/font&gt;" vertex="1">
           <mxGeometry height="22" width="100" x="1071.5" y="555" as="geometry" />
