@@ -92,6 +92,26 @@ void WorkerState::on_discovery(const DiscoveryMessage& msg) {
     // Workers ignore discovery -- only the leader responds
 }
 
+void WorkerState::on_logack(const LogAckMessage& msg) {
+    (void) msg;
+    // Ignored, we are not the leader
+}
+
+void WorkerState::on_retransmitreq(const RetransmitRequestMessage& msg) {
+    (void) msg;
+    // Ignored, we are not the leader
+}
+
+void WorkerState::on_map(const BrokerMapMessage& msg) {
+    (void) msg;
+    // Ignored, we already have a map/are part of network
+}
+
+void WorkerState::on_mapack(const MapAckMessage& msg) {
+    (void) msg;
+    // Ignored, we are not the leader
+}
+
 WorkerState::~WorkerState() {
     leader_timeout_timer_.cancel();
 }

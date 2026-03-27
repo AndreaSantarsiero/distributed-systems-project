@@ -34,8 +34,12 @@ class WorkerState final : public BrokerState {
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
 
-        // -- Ignore discovery messages (we are already in the network) --
+        // -- Ignore leader and init messages --
         void on_discovery(const DiscoveryMessage& msg) override;
+        void on_logack(const LogAckMessage& msg) override;
+        void on_retransmitreq(const RetransmitRequestMessage& msg) override;
+        void on_map(const BrokerMapMessage& msg) override;
+        void on_mapack(const MapAckMessage& msg) override;
 
     private:
         void reset_leader_timeout();
