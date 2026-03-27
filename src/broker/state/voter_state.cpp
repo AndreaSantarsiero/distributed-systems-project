@@ -1,37 +1,70 @@
 #include "voter_state.hpp"
+#include "candidate_state.hpp"
 #include "protocol/broker_message.hpp"
 #include "state/broker_state.hpp"
 #include "state/worker_state.hpp"
 
 #include "broker.hpp"
 
+#include <iostream>
+#include <random>
+
 namespace chat::broker {
 
-VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index) 
-: BrokerState(std::move(base)), voted_(voted), term_(term), voted_epoch_(voted_epoch), voted_index_(voted_index) {
-    BrokerState::chat().new_epoch(term);
+VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index)
+: BrokerState(std::move(base))
+, voted_(voted)
+, term_(term)
+, voted_epoch_(voted_epoch)
+, voted_index_(voted_index)
+, election_timer_(broker().context())
+{
+    reset_election_timer();
 }
 
-VoterState::~VoterState() {}
+VoterState::~VoterState() {
+    election_timer_.cancel();
+}
 
-void VoterState::on_logappend(const LogAppendMessage& msg) {
-    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.current_epoch());
-    //FIXME handle not knowing leader, and request handling for clients.
-    auto leader = broker_map().fetch(voted_).value();
-    this->broker().transition(std::move(newstate));
-    for(auto& ref : queue_) {
-        broker().send_to(leader, ref);
+void VoterState::reset_election_timer() {
+    static thread_local std::mt19937 rng{std::random_device{}()};
+    std::uniform_int_distribution<long> dist(
+        ELECTION_TIMEOUT_MIN.count(), ELECTION_TIMEOUT_MAX.count());
+
+    election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
+    election_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        on_election_timeout();
+    });
+}
+
+void VoterState::on_election_timeout() {
+    // the candidate we voted for never won -> start our own election
+    std::cerr << "[Voter] Election timeout, becoming candidate (term=" << term_ + 1 << ")\n";
+    auto& b = broker();
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
+    b.transition(std::move(new_state));
+}
+
+void VoterState::step_down_to_worker(uint64_t epoch) {
+    auto queued = std::move(queue_);
+    auto& b = broker();
+
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), epoch);
+    b.transition(std::move(new_state));
+
+    if (!queued.empty()) {
+        std::cerr << "[Voter] Stepped down, dropped " << queued.size() << " queued client messages\n";
     }
+}
+
+// the election winner is now leading -> step down to worker
+void VoterState::on_logappend(const LogAppendMessage& msg) {
+    step_down_to_worker(msg.current_epoch());
 }
 
 void VoterState::on_logcommit(const LogCommitMessage& msg) {
-    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
-    //FIXME handle not knowing leader and request handling for clients.
-    auto leader = broker_map().fetch(voted_).value();
-    this->broker().transition(std::move(newstate));
-    for(auto& ref : queue_) {
-        broker().send_to(leader, ref);
-    }
+    step_down_to_worker(msg.epoch());
 }
 
 void VoterState::on_retransmit(const RetransmitMessage& msg) {
@@ -51,10 +84,14 @@ void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.log_epoch() < voted_epoch_) return;
     if(msg.log_index() < voted_index_) return;
     if(msg.uuid() < voted_) return;
+
     voted_ = msg.uuid();
     term_ = msg.term();
     voted_epoch_ = msg.log_epoch();
     voted_index_ = msg.log_index();
+
+    broker().send_broadcast(VoteAckMessage{broker().uuid(), term_});
+    reset_election_timer();
 }
 
 void VoterState::on_voteack(const VoteAckMessage& msg) {
@@ -88,6 +125,14 @@ void VoterState::on_discovery(const DiscoveryMessage& msg) {
 }
 
 void VoterState::on_endquiescence(const EndQuiescenceMessage& msg) {
+    (void) msg;
+    //Discovery/Leaving/Quiescence is turned off during elections.
+}
+void VoterState::on_mapack(const MapAckMessage& msg) {
+    (void) msg;
+    //I'm a voter, I have no authority to reply to this, maybe I was the old leader.
+}
+void VoterState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
     //Discovery/Leaving/Quiescence is turned off during elections.
 }
