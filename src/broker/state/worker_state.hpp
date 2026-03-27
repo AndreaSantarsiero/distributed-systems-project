@@ -6,6 +6,8 @@
 #include <boost/asio/steady_timer.hpp>
 #include <chrono>
 #include <cstdint>
+#include <optional>
+#include <boost/asio/ip/udp.hpp>
 
 namespace chat::broker {
 
@@ -48,6 +50,7 @@ class WorkerState final : public BrokerState {
 
         uint64_t epoch_;
         boost::asio::steady_timer leader_timeout_timer_;
+        std::optional<boost::asio::ip::udp::endpoint> leader_ep_;
 };
 
 }

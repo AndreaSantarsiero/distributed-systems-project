@@ -1,9 +1,12 @@
 #include "worker_state.hpp"
 
 #include <boost/asio/error.hpp>
+#include <iostream>
 #include <random>
 
 #include "broker.hpp"
+#include "state/candidate_state.hpp"
+#include "state/voter_state.hpp"
 
 namespace chat::broker {
 
@@ -32,21 +35,23 @@ void WorkerState::on_leader_timeout() {
 }
 
 void WorkerState::initiate_election() {
-    //TODO: broadcast RequestVoteMessage{broker().uuid(), epoch_+1, last_log_epoch, last_log_index}
-    //TODO: transition to an ElectionState or handle election within WorkerState
+    auto last_epoch = chat().current_epoch();
+    auto last_index = chat().latest_index(last_epoch);
+    broker().send_broadcast(RequestVoteMessage{broker().uuid(), epoch_ + 1, last_epoch, last_index});
+    
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), epoch_ + 1);
+    broker().transition(std::move(new_state));
 }
 
 void WorkerState::on_join(const BrokerJoinMessage& msg) {
-    //TODO: add new broker to broker_map()
-    //TODO: increment epoch_
-    (void) msg;
+    broker_map().add(msg.uuid(), BrokerDescriptor{msg.uuid(), msg.addr(), msg.port()});
+    //TODO: increment epoch_ (?)
 }
 
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
-    //TODO: remove broker from broker_map()
-    //TODO: increment epoch_
+    broker_map().remove(msg.uuid());
+    //TODO: increment epoch_ (?)
     //TODO: if broker_map().size() < MIN_BROKERS_FOR_OPERATION -> handle quiescence
-    (void) msg;
 }
 
 void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
@@ -56,9 +61,25 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
 
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
     reset_leader_timeout();
-    //TODO: append new entries to local log
-    //TODO: send LogAckMessage for each new entry
-    (void) msg;
+    epoch_ = msg.current_epoch();
+    leader_ep_ = broker().last_sender();
+
+    bool out_of_sync = false;
+    for (const auto& entry : msg.to_append()) {
+        auto status = chat().append_message(entry.epoch(), entry.index(), entry.msg());
+        if (status == ChatStatus::OUT_OF_SEQUENCE) {
+            out_of_sync = true;
+            break;
+        } else {
+            broker().send_to(*leader_ep_, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
+        }
+    }
+
+    if (out_of_sync) {
+        auto ep = chat().current_epoch();
+        auto idx = chat().latest_index(ep);
+        broker().send_to(*leader_ep_, RetransmitRequestMessage{broker().uuid(), ep, idx});
+    }
 }
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
@@ -68,28 +89,58 @@ void WorkerState::on_logcommit(const LogCommitMessage& msg) {
 }
 
 void WorkerState::on_retransmit(const RetransmitMessage& msg) {
-    //TODO: append retransmitted entries to local log
-    (void) msg;
+    for (const auto& entry : msg.retransmitted()) {
+        auto status = chat().append_message(entry.epoch(), entry.index(), entry.msg());
+        if (status == ChatStatus::OK && leader_ep_.has_value()) {
+            broker().send_to(*leader_ep_, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
+        }
+    }
 }
 
 void WorkerState::on_newmessage(const NewChatMessage& msg) {
-    //TODO: forward to leader using send_to
-    (void) msg;
+    if (leader_ep_.has_value()) {
+        broker().send_to(*leader_ep_, msg);
+    } else {
+        std::cerr << "[Worker] Dropped new message, leader unknown\n";
+    }
 }
 
 void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
-    //TODO: compare log index, decide whether to vote or start own election
-    (void) msg;
+    if (msg.term() <= epoch_) return;
+
+    auto my_epoch = chat().current_epoch();
+    auto my_index = chat().latest_index(my_epoch);
+    bool vote = false;
+
+    if (msg.log_epoch() > my_epoch) {
+        vote = true;
+    } else if (msg.log_epoch() == my_epoch) {
+        if (msg.log_index() > my_index) {
+            vote = true;
+        } else if (msg.log_index() == my_index) {
+            if (msg.uuid() > broker().uuid()) {
+                vote = true;
+            }
+        }
+    }
+
+    if (vote) {
+        broker().send_broadcast(VoteAckMessage{broker().uuid(), msg.term()});
+        auto new_state = std::make_unique<VoterState>(
+            std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
+        );
+        broker().transition(std::move(new_state));
+    }
 }
 
 void WorkerState::on_voteack(const VoteAckMessage& msg) {
-    //TODO: count votes, if majority -> transition to LeaderState
     (void) msg;
+    // Ignored, worker is not a candidate
 }
 
 void WorkerState::on_discovery(const DiscoveryMessage& msg) {
     (void) msg;
-    // Workers ignore discovery -- only the leader responds
+    // Workers ignore discovery, only the leader responds
 }
 
 void WorkerState::on_logack(const LogAckMessage& msg) {
