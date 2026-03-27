@@ -6,14 +6,15 @@
 
 namespace chat::broker {
 
-LeaderState::LeaderState(Broker& broker, uint64_t epoch, bool quiescent)
-: BrokerState(broker)
+LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
+: BrokerState(std::move(base))
 , epoch_(epoch)
 , quiescent_(quiescent)
-, next_uuid_counter_(1)
-, append_timer_(broker.context())
+, next_uuid_counter_(broker().uuid() + 1)
+, append_timer_(broker().context())
 {
-    broker_map().add(broker.uuid(), BrokerDescriptor(broker.uuid(), /*address=*/"", /*port=*/0));
+    // Ensure leader is in its own broker map
+    broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), /*address=*/"", /*port=*/0));
 
     if (!quiescent_) {
         start_append_broadcast();

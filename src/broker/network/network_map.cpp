@@ -37,8 +37,16 @@ void BrokerMap::remove(uint64_t uuid) {
     map_.erase(iter);
 }
 
+void BrokerMap::clear() {
+    map_.clear();
+}
+
 std::size_t BrokerMap::size() const {
     return map_.size();
+}
+
+const std::unordered_map<uint64_t, BrokerDescriptor>& BrokerMap::entries() const {
+    return map_;
 }
 
 }

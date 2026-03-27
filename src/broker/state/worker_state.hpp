@@ -14,7 +14,7 @@ class WorkerState final : public BrokerState {
         static constexpr auto TIMEOUT_MIN = std::chrono::milliseconds(200);
         static constexpr auto TIMEOUT_MAX = std::chrono::milliseconds(370);
 
-        WorkerState(Broker& broker, uint64_t epoch);
+        WorkerState(BrokerState&& base, uint64_t epoch);
         WorkerState(const WorkerState& other) = delete;
         WorkerState &operator=(const WorkerState& other) = delete;
         ~WorkerState() override;

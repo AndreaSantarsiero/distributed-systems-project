@@ -7,10 +7,10 @@
 
 namespace chat::broker {
 
-WorkerState::WorkerState(Broker& broker, uint64_t epoch)
-: BrokerState(broker)
+WorkerState::WorkerState(BrokerState&& base, uint64_t epoch)
+: BrokerState(std::move(base))
 , epoch_(epoch)
-, leader_timeout_timer_(broker.context())
+, leader_timeout_timer_(broker().context())
 {
     reset_leader_timeout();
 }

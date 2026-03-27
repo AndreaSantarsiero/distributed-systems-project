@@ -31,7 +31,9 @@ class BrokerMap {
         std::optional<BrokerDescriptor> fetch(uint64_t uuid) const;
         void add(uint64_t uuid, const BrokerDescriptor& bd);
         void remove(uint64_t uuid);
+        void clear();
         std::size_t size() const;
+        const std::unordered_map<uint64_t, BrokerDescriptor>& entries() const;
     private:
         std::unordered_map<uint64_t, BrokerDescriptor> map_;
 };

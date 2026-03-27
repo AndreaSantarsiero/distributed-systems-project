@@ -8,6 +8,8 @@ using ChatState = chat::ChatState;
 
 namespace chat::broker {
 
+static constexpr std::size_t MIN_BROKERS_FOR_OPERATION = 3;
+
 class Broker;
 
 std::size_t majority(std::size_t how_many);

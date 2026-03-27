@@ -18,7 +18,7 @@ CandidateState::~CandidateState(){}
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() <= term_) return;
     auto& queue = queue_;
-    auto newstate = std::make_unique<WorkerState>(this->broker(), msg.current_epoch());
+    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.current_epoch());
     //FIXME find leader
     assert(false /*We have no way to discern uuid of leader yet.*/);
     auto leader = broker_map().fetch(0).value();
@@ -32,7 +32,7 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
 void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     if(msg.epoch() <= term_) return;
     auto& queue = queue_;
-    auto newstate = std::make_unique<WorkerState>(this->broker(), msg.epoch());
+    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
     //FIXME find leader
     assert(false /*We have no way to discern uuid of leader yet.*/);
     auto leader = broker_map().fetch(0).value();
@@ -71,7 +71,7 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     votes_.insert(msg.uuid());
     if(votes_.size() < majority(broker_map().size())) return;
     //TODO transition to leader state.
-    auto new_state = std::make_unique<LeaderState>(broker(), term_+1, false);
+    auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1, false);
 }
 
 void CandidateState::on_retransmit(const RetransmitMessage& msg) {

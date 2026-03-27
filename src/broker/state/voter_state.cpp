@@ -15,7 +15,7 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
 VoterState::~VoterState() {}
 
 void VoterState::on_logappend(const LogAppendMessage& msg) {
-    auto newstate = std::make_unique<WorkerState>(this->broker(), msg.current_epoch());
+    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.current_epoch());
     //FIXME handle not knowing leader, and request handling for clients.
     auto leader = broker_map().fetch(voted_).value();
     this->broker().transition(std::move(newstate));
@@ -25,7 +25,7 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
 }
 
 void VoterState::on_logcommit(const LogCommitMessage& msg) {
-    auto newstate = std::make_unique<WorkerState>(this->broker(), msg.epoch());
+    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
     //FIXME handle not knowing leader and request handling for clients.
     auto leader = broker_map().fetch(voted_).value();
     this->broker().transition(std::move(newstate));

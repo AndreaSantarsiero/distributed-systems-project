@@ -9,13 +9,11 @@
 
 namespace chat::broker {
 
-static constexpr std::size_t MIN_BROKERS_FOR_OPERATION = 3;
-
 class LeaderState final : public BrokerState {
     public:
         static constexpr auto APPEND_T = std::chrono::milliseconds(50);
 
-        LeaderState(Broker& broker, uint64_t epoch, bool quiescent);
+        LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent);
         LeaderState(const LeaderState& other) = delete;
         LeaderState &operator=(const LeaderState& other) = delete;
         ~LeaderState() override;
