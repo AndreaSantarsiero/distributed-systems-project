@@ -53,9 +53,6 @@ ChatState::ChatState(uint64_t epoch)
 
 ChatStatus ChatState::append_message(uint64_t epoch, uint64_t index, const ChatMessage& message) {
     if(epoch >= latest_epoch_) return ChatStatus::OUT_OF_SEQUENCE;
-    if(epochs_.find(epoch) == epochs_.end()) {
-        epochs_.emplace(epoch, EpochChat());
-    }
     auto& chat = epochs_.at(epoch);
     auto status = chat.append(index, message);
     return status;
@@ -90,11 +87,11 @@ std::vector<Entry> ChatState::get_all_since(uint64_t epoch, uint64_t index) {
 }
 
 void ChatState::new_epoch(uint64_t epoch) {
-    if (epoch < latest_epoch_) throw std::logic_error("Cannot go back in epochs."); // FIX: reversed condition
-    latest_epoch_ = epoch;
-    if(epochs_.find(epoch) == epochs_.end()) {
-        epochs_.emplace(epoch, EpochChat());
+    if (epoch <= latest_epoch_) throw std::logic_error("Cannot go back in epochs."); // FIX: reversed condition
+    for(std::size_t e = latest_epoch_ + 1; e <= epoch; e++) {
+        epochs_.emplace(e, EpochChat());
     }
+    latest_epoch_ = epoch;
 }
 
 std::optional<ChatMessage> ChatState::get_index(uint64_t epoch, uint64_t index) const {
