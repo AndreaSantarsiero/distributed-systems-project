@@ -4,8 +4,11 @@
 #include "state/broker_state.hpp"
 
 #include <boost/asio/steady_timer.hpp>
+#include <boost/asio/ip/udp.hpp>
 #include <chrono>
 #include <cstdint>
+#include <optional>
+#include <unordered_map>
 
 namespace chat::broker {
 
@@ -41,6 +44,10 @@ class LeaderState final : public BrokerState {
         bool quiescent_;
         uint64_t next_uuid_counter_;
         boost::asio::steady_timer append_timer_;
+        
+        std::optional<uint64_t> current_commit_index_;
+        std::unordered_map<uint64_t, uint64_t> match_index_;
+        std::unordered_map<uint64_t, boost::asio::ip::udp::endpoint> pending_joins_;
 };
 
 }
