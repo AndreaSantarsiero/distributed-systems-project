@@ -52,7 +52,7 @@ ChatState::ChatState(uint64_t epoch)
 }
 
 ChatStatus ChatState::append_message(uint64_t epoch, uint64_t index, const ChatMessage& message) {
-    if(epoch >= latest_epoch_) return ChatStatus::OUT_OF_SEQUENCE;
+    if(epoch < created_epoch_ || epoch > latest_epoch_) return ChatStatus::OUT_OF_SEQUENCE;
     auto& chat = epochs_.at(epoch);
     auto status = chat.append(index, message);
     return status;
