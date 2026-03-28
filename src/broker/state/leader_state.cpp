@@ -148,7 +148,7 @@ void LeaderState::exit_quiescence_and_start_operation() {
     quiescent_ = false;
     epoch_++;
 
-    //TODO: broadcast EndQuiescenceMessage{epoch_} to all workers
+    broker().send_broadcast(EndQuiescenceMessage{epoch_});
     start_append_broadcast();
 }
 

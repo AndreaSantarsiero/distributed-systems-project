@@ -31,6 +31,7 @@ void WorkerState::reset_leader_timeout() {
 }
 
 void WorkerState::on_leader_timeout() {
+    if (quiescent_) return;
     initiate_election();
 }
 
@@ -45,16 +46,25 @@ void WorkerState::initiate_election() {
 
 void WorkerState::on_join(const BrokerJoinMessage& msg) {
     broker_map().add(msg.uuid(), BrokerDescriptor{msg.uuid(), msg.addr(), msg.port()});
-    //TODO: increment epoch_ (?)
+    epoch_++;
 }
 
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
     broker_map().remove(msg.uuid());
-    //TODO: increment epoch_ (?)
-    //TODO: if broker_map().size() < MIN_BROKERS_FOR_OPERATION -> handle quiescence
+    epoch_++;
+    if (broker_map().size() < MIN_BROKERS_FOR_OPERATION) {
+        enter_quiescence();
+    }
+}
+
+void WorkerState::enter_quiescence() {
+    quiescent_ = true;
+    leader_uuid_ = std::nullopt;
+    leader_timeout_timer_.cancel();
 }
 
 void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
+    quiescent_ = false;
     epoch_ = msg.epoch();
     reset_leader_timeout();
 }
@@ -103,6 +113,7 @@ void WorkerState::on_retransmit(const RetransmitMessage& msg) {
 }
 
 void WorkerState::on_newmessage(const NewChatMessage& msg) {
+    if (quiescent_) return;
     if (leader_uuid_.has_value()) {
         auto dest = broker_map().fetch(*leader_uuid_);
         if (dest) broker().send_to(*dest, msg);
@@ -112,6 +123,7 @@ void WorkerState::on_newmessage(const NewChatMessage& msg) {
 }
 
 void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
+    if (quiescent_) return;
     if (msg.term() <= epoch_) return;
 
     auto my_epoch = chat().current_epoch();

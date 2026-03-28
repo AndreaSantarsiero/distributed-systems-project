@@ -45,8 +45,10 @@ class WorkerState final : public BrokerState {
         void reset_leader_timeout();
         void on_leader_timeout();
         void initiate_election();
+        void enter_quiescence();
 
         uint64_t epoch_;
+        bool quiescent_{false};
         boost::asio::steady_timer leader_timeout_timer_;
         std::optional<uint64_t> leader_uuid_;
 };

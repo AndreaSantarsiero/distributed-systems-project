@@ -16,7 +16,7 @@ std::size_t majority(std::size_t how_many);
 
 class BrokerState : public MessageHandler {
     public:
-        virtual ~BrokerState() = default; 
+        virtual ~BrokerState() = default;
     protected:
         BrokerState(Broker& broker);
         BrokerState(BrokerState&& other) = default;
