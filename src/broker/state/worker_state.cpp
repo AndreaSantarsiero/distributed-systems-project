@@ -62,7 +62,7 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
     reset_leader_timeout();
     epoch_ = msg.current_epoch();
-    leader_ep_ = broker().last_sender();
+    leader_uuid_ = msg.leader_uuid();
 
     bool out_of_sync = false;
     for (const auto& entry : msg.to_append()) {
@@ -71,35 +71,41 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
             out_of_sync = true;
             break;
         } else {
-            broker().send_to(*leader_ep_, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
+            auto dest = broker_map().fetch(*leader_uuid_);
+            if (dest) broker().send_to(*dest, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
         }
     }
 
     if (out_of_sync) {
         auto ep = chat().current_epoch();
         auto idx = chat().latest_index(ep);
-        broker().send_to(*leader_ep_, RetransmitRequestMessage{broker().uuid(), ep, idx});
+        auto dest = broker_map().fetch(*leader_uuid_);
+        if (dest) broker().send_to(*dest, RetransmitRequestMessage{broker().uuid(), ep, idx});
     }
 }
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
+    leader_uuid_ = msg.leader_uuid();
     //TODO: commit entry at (epoch, index) -- apply to chat state
     //TODO: if missing previous entries, send RetransmitRequestMessage
     (void) msg;
 }
 
 void WorkerState::on_retransmit(const RetransmitMessage& msg) {
+    leader_uuid_ = msg.leader_uuid();
     for (const auto& entry : msg.retransmitted()) {
         auto status = chat().append_message(entry.epoch(), entry.index(), entry.msg());
-        if (status == ChatStatus::OK && leader_ep_.has_value()) {
-            broker().send_to(*leader_ep_, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
+        if (status == ChatStatus::OK && leader_uuid_.has_value()) {
+            auto dest = broker_map().fetch(*leader_uuid_);
+            if (dest) broker().send_to(*dest, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
         }
     }
 }
 
 void WorkerState::on_newmessage(const NewChatMessage& msg) {
-    if (leader_ep_.has_value()) {
-        broker().send_to(*leader_ep_, msg);
+    if (leader_uuid_.has_value()) {
+        auto dest = broker_map().fetch(*leader_uuid_);
+        if (dest) broker().send_to(*dest, msg);
     } else {
         std::cerr << "[Worker] Dropped new message, leader unknown\n";
     }

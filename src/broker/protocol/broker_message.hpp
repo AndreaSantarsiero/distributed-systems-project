@@ -52,13 +52,15 @@ class NewChatMessage : public BrokerMessage {
 
 class LogAppendMessage : public BrokerMessage {
     public:
-        LogAppendMessage(uint64_t current_epoch, std::vector<Entry>&& to_append);
+        LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append);
         void get_handled(MessageHandler& handler) const override;    
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t leader_uuid() const;
         uint64_t current_epoch() const;
         const std::vector<Entry>& to_append() const;
         ~LogAppendMessage() override;
     private:
+        uint64_t leader_uuid_;
         uint64_t current_epoch_;
         std::vector<Entry> to_append_;
 };
@@ -80,13 +82,15 @@ class LogAckMessage : public BrokerMessage {
 
 class LogCommitMessage : public BrokerMessage {
     public:
-        LogCommitMessage(uint64_t epoch, uint64_t index);
+        LogCommitMessage(uint64_t leader_uuid, uint64_t epoch, uint64_t index);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t leader_uuid() const;
         uint64_t epoch() const;
         uint64_t index() const;
         ~LogCommitMessage() override;
     private:
+        uint64_t leader_uuid_;
         uint64_t epoch_;
         uint64_t index_;
 };
@@ -108,12 +112,14 @@ class RetransmitRequestMessage : public BrokerMessage {
 
 class RetransmitMessage : public BrokerMessage {
     public:
-        RetransmitMessage(std::vector<Entry>&& retransmitted);
+        RetransmitMessage(uint64_t leader_uuid, std::vector<Entry>&& retransmitted);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t leader_uuid() const;
         const std::vector<Entry>& retransmitted() const;
         ~RetransmitMessage() override;
     private:
+        uint64_t leader_uuid_;
         std::vector<Entry> retransmitted_;
 };
 

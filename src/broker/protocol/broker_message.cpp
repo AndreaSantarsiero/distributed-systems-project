@@ -39,8 +39,8 @@ ChatMessage NewChatMessage::msg() const {
 
 NewChatMessage::~NewChatMessage(){};
 
-LogAppendMessage::LogAppendMessage(uint64_t current_epoch, std::vector<Entry>&& to_append)
-: current_epoch_(current_epoch), to_append_(to_append) {}
+LogAppendMessage::LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append)
+: leader_uuid_(leader_uuid), current_epoch_(current_epoch), to_append_(std::move(to_append)) {}
 
 void LogAppendMessage::get_handled(MessageHandler& handler) const {
     handler.on_logappend(*this);
@@ -50,6 +50,7 @@ std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::LOG_APPEND;
     serializer.serialize_numeric(id);
+    serializer.serialize_numeric(leader_uuid_);
     serializer.serialize_numeric(current_epoch_);
     uint16_t entries_size = to_append_.size();
     serializer.serialize_numeric(entries_size);
@@ -62,7 +63,11 @@ std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
         serializer.serialize_indexed(e.msg(), size);
         payload_size += e.serialized_size();
     }
-    return sizeof(id) + sizeof(current_epoch_) + sizeof(entries_size) + payload_size;
+    return sizeof(id) + sizeof(leader_uuid_) + sizeof(current_epoch_) + sizeof(entries_size) + payload_size;
+}
+
+uint64_t LogAppendMessage::leader_uuid() const {
+    return leader_uuid_;
 }
 
 uint64_t LogAppendMessage::current_epoch() const {
@@ -106,8 +111,8 @@ uint64_t LogAckMessage::index() const {
 
 LogAckMessage::~LogAckMessage(){};
 
-LogCommitMessage::LogCommitMessage(uint64_t epoch, uint64_t index) 
-: epoch_(epoch), index_(index) {}
+LogCommitMessage::LogCommitMessage(uint64_t leader_uuid, uint64_t epoch, uint64_t index) 
+: leader_uuid_(leader_uuid), epoch_(epoch), index_(index) {}
 
 void LogCommitMessage::get_handled(MessageHandler& handler) const {
     handler.on_logcommit(*this);
@@ -117,9 +122,14 @@ std::size_t LogCommitMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::LOG_COMMIT;
     serializer.serialize_numeric(id);
+    serializer.serialize_numeric(leader_uuid_);
     serializer.serialize_numeric(epoch_);
     serializer.serialize_numeric(index_);    
-    return sizeof(id) + sizeof(epoch_) + sizeof(index_);
+    return sizeof(id) + sizeof(leader_uuid_) + sizeof(epoch_) + sizeof(index_);
+}
+
+uint64_t LogCommitMessage::leader_uuid() const {
+    return leader_uuid_;
 }
 
 uint64_t LogCommitMessage::epoch() const {
@@ -163,8 +173,8 @@ uint64_t RetransmitRequestMessage::index() const {
 
 RetransmitRequestMessage::~RetransmitRequestMessage(){};
 
-RetransmitMessage::RetransmitMessage(std::vector<Entry>&& retransmitted) 
-: retransmitted_(retransmitted) {}
+RetransmitMessage::RetransmitMessage(uint64_t leader_uuid, std::vector<Entry>&& retransmitted) 
+: leader_uuid_(leader_uuid), retransmitted_(retransmitted) {}
 
 void RetransmitMessage::get_handled(MessageHandler& handler) const {
     handler.on_retransmit(*this);
@@ -174,6 +184,7 @@ std::size_t RetransmitMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::RETRANSMIT_MSG;
     serializer.serialize_numeric(id);
+    serializer.serialize_numeric(leader_uuid_);
     uint16_t entries_size = retransmitted_.size();
     serializer.serialize_numeric(entries_size);
     std::size_t payload_size = 0;
@@ -185,7 +196,11 @@ std::size_t RetransmitMessage::serialize(std::vector<uint8_t>& buf) const {
         serializer.serialize_indexed(e.msg(), size);
         payload_size += e.serialized_size();
     }
-    return sizeof(id) + sizeof(entries_size) + payload_size;
+    return sizeof(id) + sizeof(leader_uuid_) + sizeof(entries_size) + payload_size;
+}
+
+uint64_t RetransmitMessage::leader_uuid() const {
+    return leader_uuid_;
 }
 
 const std::vector<Entry>& RetransmitMessage::retransmitted() const {

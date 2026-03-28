@@ -109,12 +109,12 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
             for (const auto& pair : match_index_) {
                 if (pair.second >= new_commit) {
                     auto dest = broker_map().fetch(pair.first);
-                    if (dest) broker().send_to(*dest, LogCommitMessage{epoch_, new_commit});
+                    if (dest) broker().send_to(*dest, LogCommitMessage{broker().uuid(), epoch_, new_commit});
                 }
             }
         } else if (current_commit_index_ && msg.index() <= *current_commit_index_) {
             auto dest = broker_map().fetch(msg.uuid());
-            if (dest) broker().send_to(*dest, LogCommitMessage{epoch_, *current_commit_index_});
+            if (dest) broker().send_to(*dest, LogCommitMessage{broker().uuid(), epoch_, *current_commit_index_});
         }
     }
 }
@@ -123,14 +123,14 @@ void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     auto dest = broker_map().fetch(msg.uuid());
     if (dest) {
         auto entries = chat().get_all_since(msg.epoch(), msg.index());
-        broker().send_to(*dest, RetransmitMessage{std::move(entries)});
+        broker().send_to(*dest, RetransmitMessage{broker().uuid(), std::move(entries)});
     }
 }
 
 void LeaderState::start_append_broadcast() {
     uint64_t start_idx = current_commit_index_ ? (*current_commit_index_ + 1) : 0;
     auto entries = chat().get_all_since(epoch_, start_idx);
-    broker().send_broadcast(LogAppendMessage{epoch_, std::move(entries)});
+    broker().send_broadcast(LogAppendMessage{broker().uuid(), epoch_, std::move(entries)});
 
     append_timer_.expires_after(APPEND_T);
     append_timer_.async_wait([this](boost::system::error_code ec) {

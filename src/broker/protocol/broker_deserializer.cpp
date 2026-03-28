@@ -38,7 +38,9 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             return res;
         } break;
         case message_type::LOG_APPEND: {
-            if(deserializer_.available()<(sizeof(uint16_t))) return invalidate();
+            if(deserializer_.available()<(sizeof(uint64_t)*2 + sizeof(uint16_t))) return invalidate();
+            uint64_t leader_uuid;
+            deserializer_.deserialize_numeric(leader_uuid);
             uint64_t current;
             deserializer_.deserialize_numeric(current);
             uint16_t log_len;
@@ -57,7 +59,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 ref = Entry(epoch, index, msg);
             }
             valid_ = has_packet();
-            auto res = std::make_unique<LogAppendMessage>(current, std::move(to_append));
+            auto res = std::make_unique<LogAppendMessage>(leader_uuid, current, std::move(to_append));
             return res;
         } break;
         case message_type::LOG_ACK: {
@@ -71,12 +73,13 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             return res;
         } break;
         case message_type::LOG_COMMIT: {
-            if(deserializer_.available()<(sizeof(uint64_t)*2)) return invalidate();
-            uint64_t epoch, index;
+            if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
+            uint64_t leader_uuid, epoch, index;
+            deserializer_.deserialize_numeric(leader_uuid);
             deserializer_.deserialize_numeric(epoch);
             deserializer_.deserialize_numeric(index);
             valid_ = has_packet();
-            auto res = std::make_unique<LogCommitMessage>(epoch, index);
+            auto res = std::make_unique<LogCommitMessage>(leader_uuid, epoch, index);
             return res;
         } break;
         case message_type::RETRANSMIT_REQ: {
@@ -90,7 +93,9 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             return res;
         } break;
         case message_type::RETRANSMIT_MSG: {
-            if(deserializer_.available()<(sizeof(uint16_t))) return invalidate();
+            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
+            uint64_t leader_uuid;
+            deserializer_.deserialize_numeric(leader_uuid);
             uint16_t vec_len;
             deserializer_.deserialize_numeric(vec_len);
             std::vector<Entry> retransmitted(vec_len);
@@ -107,7 +112,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 ref = Entry(epoch, index, msg);
             }
             valid_ = has_packet();
-            auto res = std::make_unique<RetransmitMessage>(std::move(retransmitted));
+            auto res = std::make_unique<RetransmitMessage>(leader_uuid, std::move(retransmitted));
             return res;
         } break;
         case message_type::REQUEST_VOTE: {
