@@ -1,0 +1,40 @@
+@startuml
+title Concurrent discovery — No leader yet
+
+participant "Broker A\n(discovering)" as A
+participant "LAN\n(UDP broadcast)" as LAN
+participant "Broker B\n(discovering)" as B
+
+== Phase 1: no leader, broadcast only ==
+loop every DiscoveryT (100ms)
+  A -> LAN : DiscoveryMessage (broadcast)
+  B -> LAN : DiscoveryMessage (broadcast)
+end
+
+note over A,B
+  No BrokerMapMessage:
+  no node is yet an "active leader"
+  that can answer with the map.
+  (Non-leaders must not send a map.)
+end note
+
+== Phase 2: discovery timeout ==
+note right of A
+  DiscoveryExpireDuration
+  randomized [3s, 5s]
+end note
+
+A -> A : timer expires first\n(Case 2: becomes leader)
+activate A
+
+== Phase 3: Broker A becomes leader ==
+note left of B
+  Broker B continues 
+  to make discoveries
+end note
+B -> LAN : DiscoveryMessage (broadcast)
+LAN -> A : DiscoveryMessage\n(source endpoint = B)
+A -> B : BrokerMapMessage (p2p to B's UDP endpoint)
+
+deactivate A
+@enduml

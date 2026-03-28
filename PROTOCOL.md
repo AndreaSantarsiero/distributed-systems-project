@@ -188,4 +188,25 @@ Randomized per-broker timeout duration such that upon no [AppendLogMessage](#App
 Period for network discovery requests. Example value: 100ms.
 
 ### DiscoveryExpireDuration
-Duration upon which, if no discovery has happened, a broker will assume to be a leader and wait in a quiescent state until enough brokers have joined to establish a reliable network.
+The maximum time a broker waits during discovery before concluding that no leader is present (Case 2), or the duration that is restarted while the join handshake is in progress (Case 1). Implementations use a randomized duration per broker within a fixed interval, so concurrent starts are less likely to expire together.
+
+
+###Concurrent Discovery
+If there is no active leader, multiple brokers can broadcast discoveries simultaneously. Non-leader brokers do not have to respond to another broker's discovery; only the leader who responds with BrokerMapMessage will do so.
+To prevent two brokers from expiring the discovery timer at the same time and claiming the role of leader, a time is drawn from a randomized interval.
+If exactly two brokers are present during cluster formation and both time out discovery without receiving BrokerMapMessage in an overlapping window, they may both assume leadership 
+Implementations MAY resolve this by a coordinated rediscovery: upon detecting conflicting leadership on the LAN (for example, two distinct periodic LogAppendMessage sources, or another implementation-defined signal), both brokers abandon the leader role, clear any provisional cluster identity state, and return to the startup behaviour in Broker discovery: periodic DiscoveryMessage broadcasts and a fresh DiscoveryExpireDuration draw.
+
+
+###Broker UUID
+Until the new broker receives the BrokerMapMessage, it doesn't have a leader-assigned broker ID to use in the protocol. After receiving it, its LAN ID is the UUID the leader put in that message; the broker confirms this with MapAckMessage, repeating the same value.
+
+###MapAck Routing
+
+After accepting the map, the incoming broker sends a MapAckMessage to the current leader using the address and port of the BrokerDescriptor whose UUID matches the lead field of the BrokerMapMessage.
+
+###EndQuiescence Delivery
+
+The EndQuiescenceMessage is sent by the leader to all brokers on the LAN (same pattern as other "network-wide" broker signals), not as a single private message to a single worker. Recipients adopt the indicated starting epoch and exit quiescence.
+
+
