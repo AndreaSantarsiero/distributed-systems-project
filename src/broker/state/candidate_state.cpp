@@ -49,7 +49,7 @@ void CandidateState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     auto dest = broker_map().fetch(msg.uuid());
     if(!dest.has_value()) return;
     auto to_send = chat().get_all_since(msg.epoch(), msg.index());
-    auto retransmit = RetransmitMessage(std::move(to_send));
+    auto retransmit = RetransmitMessage(broker().uuid(), std::move(to_send));
     broker().send_to(dest.value(), retransmit);
 }
 
