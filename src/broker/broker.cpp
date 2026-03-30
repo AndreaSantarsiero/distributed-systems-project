@@ -119,6 +119,10 @@ const boost::asio::ip::udp::endpoint& Broker::last_sender() const {
     return last_sender_;
 }
 
+boost::asio::ip::udp::endpoint Broker::local_endpoint() const {
+    return net_.local_endpoint();
+}
+
 boost::asio::io_context& Broker::context() {
     return net_.context();
 }

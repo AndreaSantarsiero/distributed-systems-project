@@ -35,6 +35,7 @@ class Broker {
         void set_uuid(uint64_t uuid);
         uint64_t uuid() const;
         const boost::asio::ip::udp::endpoint& last_sender() const;
+        boost::asio::ip::udp::endpoint local_endpoint() const;
         boost::asio::io_context& context();
 
         Broker(Broker&& other) = delete;

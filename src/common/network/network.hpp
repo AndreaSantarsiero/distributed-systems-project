@@ -37,6 +37,7 @@ class Network {
         void send_broad(std::span<uint8_t> data, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
         void send_pt2pt(std::span<uint8_t> data, const std::string& remote_addr, uint16_t remote_port, std::move_only_function<void(boost::system::error_code, std::size_t)> handler);
         ba::io_context& context();
+        ba::ip::udp::endpoint local_endpoint() const;
         ~Network();
     private:
         void _read();

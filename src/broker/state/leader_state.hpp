@@ -15,6 +15,7 @@ namespace chat::broker {
 class LeaderState final : public BrokerState {
     public:
         static constexpr auto APPEND_T = std::chrono::milliseconds(50);
+        static constexpr auto QUIESCENT_DISCOVERY_T = std::chrono::milliseconds(100);
 
         LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent);
         LeaderState(const LeaderState& other) = delete;
@@ -23,10 +24,13 @@ class LeaderState final : public BrokerState {
 
         // -- Discovery handlers (advertising side) --
         void on_discovery(const DiscoveryMessage& msg) override;
+        void on_map(const BrokerMapMessage& msg) override;
         void on_mapack(const MapAckMessage& msg) override;
 
         // -- Network maintenance --
         void on_leave(const BrokerLeaveMessage& msg) override;
+
+        void on_logappend(const LogAppendMessage& msg) override;
 
         // -- Normal operation --
         void on_newmessage(const NewChatMessage& msg) override;
@@ -36,15 +40,19 @@ class LeaderState final : public BrokerState {
     private:
         uint64_t generate_uuid();
         void start_append_broadcast();
+        void start_quiescent_discovery();
         void enter_quiescence();
         void exit_quiescence_and_start_operation();
         void check_quorum();
+        bool should_yield_to(const boost::asio::ip::udp::endpoint& other) const;
+        void restart_as_init();
 
         uint64_t epoch_;
         bool quiescent_;
         uint64_t next_uuid_counter_;
         boost::asio::steady_timer append_timer_;
-        
+        boost::asio::steady_timer quiescent_discovery_timer_;
+
         std::optional<uint64_t> current_commit_index_;
         std::unordered_map<uint64_t, uint64_t> match_index_;
         std::unordered_map<uint64_t, boost::asio::ip::udp::endpoint> pending_joins_;

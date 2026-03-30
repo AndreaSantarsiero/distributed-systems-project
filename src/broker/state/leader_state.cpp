@@ -1,10 +1,12 @@
 #include "leader_state.hpp"
 
 #include <boost/asio/error.hpp>
+#include <boost/asio/ip/address_v4.hpp>
 #include <iostream>
 #include <vector>
 
 #include "broker.hpp"
+#include "state/init_state.hpp"
 
 namespace chat::broker {
 
@@ -14,12 +16,15 @@ LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 , quiescent_(quiescent)
 , next_uuid_counter_(broker().uuid() + 1)
 , append_timer_(broker().context())
+, quiescent_discovery_timer_(broker().context())
 {
     // Ensure leader is in its own broker map
     broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), "", 0));
 
     if (!quiescent_) {
         start_append_broadcast();
+    } else {
+        start_quiescent_discovery();
     }
 }
 
@@ -127,6 +132,49 @@ void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     }
 }
 
+void LeaderState::start_quiescent_discovery() {
+    broker().send_broadcast(DiscoveryMessage{});
+
+    quiescent_discovery_timer_.expires_after(QUIESCENT_DISCOVERY_T);
+    quiescent_discovery_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        start_quiescent_discovery();
+    });
+}
+
+void LeaderState::on_map(const BrokerMapMessage& msg) {
+    (void) msg;
+    auto sender = broker().last_sender();
+    if (should_yield_to(sender)) {
+        restart_as_init();
+    }
+}
+
+void LeaderState::on_logappend(const LogAppendMessage& msg) {
+    (void) msg;
+    auto sender = broker().last_sender();
+    if (sender == broker().local_endpoint()) return;
+    if (should_yield_to(sender)) {
+        restart_as_init();
+    }
+}
+
+bool LeaderState::should_yield_to(const boost::asio::ip::udp::endpoint& other) const {
+    auto mine = broker().local_endpoint();
+    uint32_t mine_ip = mine.address().to_v4().to_uint();
+    uint32_t other_ip = other.address().to_v4().to_uint();
+    if (other_ip != mine_ip) return other_ip > mine_ip;
+    return other.port() > mine.port();
+}
+
+void LeaderState::restart_as_init() {
+    append_timer_.cancel();
+    quiescent_discovery_timer_.cancel();
+    broker().set_uuid(0);
+    auto& b = broker();
+    b.transition(std::make_unique<InitBrokerState>(b));
+}
+
 void LeaderState::start_append_broadcast() {
     uint64_t start_idx = current_commit_index_ ? (*current_commit_index_ + 1) : 0;
     auto entries = chat().get_all_since(epoch_, start_idx);
@@ -142,12 +190,13 @@ void LeaderState::start_append_broadcast() {
 void LeaderState::enter_quiescence() {
     quiescent_ = true;
     append_timer_.cancel();
+    start_quiescent_discovery();
 }
 
 void LeaderState::exit_quiescence_and_start_operation() {
     quiescent_ = false;
     epoch_++;
-
+    quiescent_discovery_timer_.cancel();
     broker().send_broadcast(EndQuiescenceMessage{epoch_});
     start_append_broadcast();
 }
@@ -160,6 +209,7 @@ void LeaderState::check_quorum() {
 
 LeaderState::~LeaderState() {
     append_timer_.cancel();
+    quiescent_discovery_timer_.cancel();
 }
 
 }

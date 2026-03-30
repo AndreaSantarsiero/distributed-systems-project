@@ -115,6 +115,10 @@ ba::io_context& Network::context() {
     return context_;
 }
 
+ba::ip::udp::endpoint Network::local_endpoint() const {
+    return socket_.local_endpoint();
+}
+
 Network::~Network() {
     if(socket_.is_open()) {
         try {
