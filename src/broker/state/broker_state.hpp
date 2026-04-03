@@ -24,6 +24,7 @@ class BrokerState : public MessageHandler {
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
         Broker& broker();
+        const Broker& broker() const;
         ChatState& chat();
         BrokerMap& broker_map();
     private:

@@ -41,7 +41,7 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     for(const auto& pair : broker_map().entries()) {
         descriptors.push_back(pair.second);
     }
-    broker().send_to(sender, BrokerMapMessage{new_uuid, broker().uuid(), std::move(descriptors)});
+    broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), std::move(descriptors)});
     pending_joins_[new_uuid] = sender;
 }
 

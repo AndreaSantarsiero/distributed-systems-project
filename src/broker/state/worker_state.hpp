@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <boost/asio/steady_timer.hpp>
 
 namespace chat::broker {
 

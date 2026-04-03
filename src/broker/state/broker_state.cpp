@@ -15,6 +15,10 @@ Broker& BrokerState::broker() {
     return broker_;
 }
 
+const Broker& BrokerState::broker() const {
+    return broker_;
+}
+
 ChatState& BrokerState::chat() {
     return chat_state_;
 }
