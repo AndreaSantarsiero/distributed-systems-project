@@ -18,13 +18,12 @@ int main(int argc, char** argv) {
     uint16_t broad_port    = static_cast<uint16_t>(std::atoi(argv[4]));
 
     chat::broker::Broker broker(local_addr, local_port, broad_addr, broad_port);
-    broker.start();
-
     boost::asio::signal_set signals(broker.context(), SIGINT, SIGTERM);
-    signals.async_wait([](boost::system::error_code, int) {
-        std::cout << "\nShutting down...\n";
+    signals.async_wait([&broker](boost::system::error_code, int) {
+        std::cout << "\nShutting down broker...\n";
+        broker.stop();
     });
 
-    broker.context().run();
+    broker.start();
     return EXIT_SUCCESS;
 }

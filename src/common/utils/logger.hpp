@@ -3,6 +3,8 @@
 
 #include <fstream>
 #include <mutex>
+#include <string>
+#include <string_view>
 
 namespace chat {
 
@@ -26,10 +28,19 @@ class LogLevel
             FATAL
         };
         LogLevel() = default;
-        constexpr LogLevel(Level lvl);
-        constexpr operator Level();
+        constexpr LogLevel(Level lvl) : lvl_(lvl) {}
+        constexpr operator Level() const { return lvl_; }
         explicit operator bool() const = delete;        
-        constexpr operator std::string() const;
+        operator std::string() const {
+            switch(lvl_) {
+                case DEBUG: return "[DEBUG] ";
+                case INFO: return "[INFO] ";
+                case WARN: return "[WARN] ";
+                case ERROR: return "[ERROR] ";
+                case FATAL: return "[FATAL] ";
+            }
+            return "";
+        }
 
     private:
         Level lvl_;

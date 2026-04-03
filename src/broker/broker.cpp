@@ -1,6 +1,8 @@
 #include "broker.hpp"
 #include "protocol/broker_deserializer.hpp"
+#include "protocol/broker_deserializer.hpp"
 #include "state/init_state.hpp"
+#include "utils/logger.hpp"
 
 #include <iostream>
 #include <memory>
@@ -14,11 +16,14 @@
 namespace chat::broker {
 
 Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port)
-: running_(false), uuid_(0), state_(std::make_unique<InitBrokerState>(*this)), net_() {
+: running_(false), uuid_(0), state_(nullptr), net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
+    state_ = std::make_unique<InitBrokerState>(*this);
+    Logger::get_or().log(LogLevel::INFO, "Broker initialized.");
 }
 
 void Broker::start() {
+    Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...");
     net_.start_reading([this](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint sender) {
         last_sender_ = sender;
         MessageDeserializer des(std::span<uint8_t>(buf->data(), buf->size()));
@@ -31,14 +36,18 @@ void Broker::start() {
         }
     });
     running_ = true;
+    Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.");
     while(running_) {
         auto ref = queue_.pop_front();
-        handle(*ref);
+        if(ref) {
+            handle(*ref);
+        }
     }
 }
 
 void Broker::stop() {
     running_ = false;
+    queue_.push_back(nullptr);
 }
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {

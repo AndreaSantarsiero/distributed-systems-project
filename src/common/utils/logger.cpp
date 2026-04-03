@@ -6,22 +6,7 @@
 
 namespace chat {
 
-constexpr LogLevel::LogLevel(Level lvl) 
-: lvl_(lvl) {}
-
-constexpr LogLevel::operator Level() {
-    return lvl_;
-}
-
-constexpr LogLevel::operator std::string() const {
-    switch(lvl_) {
-        case DEBUG: return "[DEBUG] ";
-        case INFO: return "[INFO] ";
-        case WARN: return "[WARN] ";
-        case ERROR: return "[ERROR] ";
-        case FATAL: return "[FATAL] ";
-    }
-}
+Logger* Logger::instance_ = nullptr;
 
 Logger::Logger(LogLevel lvl) 
 : lvl_(lvl) {}
@@ -38,11 +23,13 @@ void Logger::log(LogLevel lvl, std::string_view msg){
     if(lvl < lvl_) return;
     std::lock_guard<std::mutex> lck(mx_);
     std::stringstream output;
-    output << lvl;
-    output << msg;
-    std::cout << output.rdbuf();
+    output << lvl << msg << "\n";
+    std::string final_message = output.str();
+    std::cout << final_message;
+    std::cout.flush();
     if(log_file_.is_open()) {
-        log_file_ << output.rdbuf();
+        log_file_ << final_message;
+        log_file_.flush();
     }
 }
 
