@@ -71,10 +71,10 @@ void Broker::send_to(BrokerDescriptor to, const BrokerMessage& msg) {
         span, to.address(), to.port(), 
         [msg_size, tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t size) mutable {
             if(ec) { 
-                std::cerr << "Send p2p failed with ec: " << ec.message() << "\n";
+                Logger::get_or().log(LogLevel::ERROR, "Send p2p failed with error: " + ec.message());
             }
             if(size != msg_size) {
-                std::cerr << "Failed to send p2p message fully, only sent: " << size << " out of " << msg_size << "\n";
+                Logger::get_or().log(LogLevel::ERROR, "Failed to send p2p message fully, only sent: " + std::to_string(size) + " out of " + std::to_string(msg_size));
             }
             tx_buf->clear();
     });
@@ -89,10 +89,10 @@ void Broker::send_to_endpoint(const boost::asio::ip::udp::endpoint& ep, const Br
         span, ep.address().to_string(), ep.port(),
         [msg_size, tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t size) mutable {
             if(ec) {
-                std::cerr << "Send p2p failed with ec: " << ec.message() << "\n";
+                Logger::get_or().log(LogLevel::ERROR, "Send p2p failed with error: " + ec.message());
             }
             if(size != msg_size) {
-                std::cerr << "Failed to send p2p message fully, only sent: " << size << " out of " << msg_size << "\n";
+                Logger::get_or().log(LogLevel::ERROR, "Failed to send p2p message fully, only sent: " + std::to_string(size) + " out of " + std::to_string(msg_size));
             }
             tx_buf->clear();
     });
@@ -107,10 +107,10 @@ void Broker::send_broadcast(const BrokerMessage& msg) {
         span, 
         [msg_size, tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t size) mutable {
         if(ec) { 
-            std::cerr << "Send broadcast failed with ec: " << ec.message() << "\n";
+            Logger::get_or().log(LogLevel::ERROR, "Send broadcast failed with error: " + ec.message());
         }
         if(size != msg_size) {
-            std::cerr << "Failed to send broadcast message fully, only sent: " << size << " out of " << msg_size << "\n";
+            Logger::get_or().log(LogLevel::ERROR, "Failed to send broadcast message fully, only sent: " + std::to_string(size) + " out of " + std::to_string(msg_size));
         }
         tx_buf->clear();
     });

@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "utils/logger.hpp"
 
 #include <boost/asio/dispatch.hpp>
 #include <boost/asio/buffer.hpp>
@@ -23,7 +24,7 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
         try {
             socket_.close();
         } catch (boost::system::system_error& e) {
-            std::cerr << "close() completed with exception: " << e.code() << " - " << e.what() << "\n";
+            Logger::get_or().log(LogLevel::ERROR, "Failed to close existing socket: " + e.code().message());
         }
     }
     auto local_ad = ba::ip::make_address_v4(local_addr);
@@ -33,7 +34,7 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
     socket_.bind(local_ep);
     broadcast_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(broad_addr), broad_port);
     socket_.set_option(ba::socket_base::broadcast(true));
-    std::cout << socket_.local_endpoint() << std::endl;
+    Logger::get_or().log(LogLevel::INFO, "Socket bound to " + socket_.local_endpoint().address().to_string() + ":" + std::to_string(socket_.local_endpoint().port()));
 }
 
 void Network::start_reading(PacketHandler finish_handler) {
@@ -79,7 +80,7 @@ void Network::_read() {
     boost::system::error_code ec;
     const auto available = socket_.available(ec);
     if (ec) {
-        std::cerr << "Could not fetch available size in socket\n";
+        Logger::get_or().log(LogLevel::ERROR, "Failed to check available bytes in socket: " + ec.message());
         return;
     }
     auto rx_buf = factory_->get_or();
@@ -96,13 +97,13 @@ void Network::_read() {
             udp_rx_buf_size_ = std::max(udp_rx_buf_size_, recv_bytes);
             
             if(ec) {
-                std::cerr << "Failed to read with ec: " << ec.value() << " - " << ec.message() << "\n";
+                Logger::get_or().log(LogLevel::ERROR, "Failed to receive data: " + ec.message());
                 _read();
                 return;
             }
 
             if(recv_bytes == 0) {
-                std::cerr << "Received 0 bytes\n";
+                Logger::get_or().log(LogLevel::ERROR, "Received 0 bytes");
             } else {
                 read_handler_(std::move(rx_buf), *sender_ep);
             }
@@ -125,7 +126,7 @@ Network::~Network() {
             socket_.set_option(ba::socket_base::broadcast(false));
             socket_.close();
         } catch (boost::system::system_error& e) {
-            std::cerr << "close() completed with exception: " << e.code() << " - " << e.what() << "\n";
+            Logger::get_or().log(LogLevel::ERROR, "Failed to close socket: " + e.code().message());
         }
     }
     if(!context_.stopped()){

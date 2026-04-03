@@ -1,4 +1,5 @@
 #include "broker.hpp"
+#include "utils/logger.hpp"
 
 #include <boost/asio/signal_set.hpp>
 #include <cstdlib>
@@ -7,8 +8,9 @@
 
 int main(int argc, char** argv) {
     if (argc != 5) {
-        std::cerr << "Usage: " << argv[0]
-                  << " <local_addr> <local_port> <broadcast_addr> <broadcast_port>\n";
+        chat::Logger::get_or().log(chat::LogLevel::ERROR, 
+                        "Invalid arguments. Usage: " + std::string(argv[0]) + 
+                            " <local_addr> <local_port> <broadcast_addr> <broadcast_port>");
         return EXIT_FAILURE;
     }
 
@@ -20,7 +22,7 @@ int main(int argc, char** argv) {
     chat::broker::Broker broker(local_addr, local_port, broad_addr, broad_port);
     boost::asio::signal_set signals(broker.context(), SIGINT, SIGTERM);
     signals.async_wait([&broker](boost::system::error_code, int) {
-        std::cout << "\nShutting down broker...\n";
+        chat::Logger::get_or().log(chat::LogLevel::INFO, "Shutting down...");
         broker.stop();
     });
 

@@ -5,6 +5,7 @@
 #include <random>
 
 #include "broker.hpp"
+#include "utils/logger.hpp"
 #include "state/leader_state.hpp"
 #include "state/worker_state.hpp"
 
@@ -49,7 +50,7 @@ void InitBrokerState::on_discovery_expired() {
         handle_first_node();
     } else {
         // leader crashed during handshake -> restart discovery from scratch
-        std::cerr << "[Init] Leader appears crashed during join handshake, restarting discovery\n";
+        Logger::get_or().log(LogLevel::WARN, "Leader appears crashed during join handshake, restarting discovery");
         map_received_ = false;
         quiescent_wait_ = false;
         assigned_uuid_ = 0;
@@ -63,7 +64,7 @@ void InitBrokerState::handle_first_node() {
     // case 2: no broker present, become leader of epoch 0 (quiescent)
     auto& b = broker();
     b.set_uuid(1);
-    std::cerr << "[Init] No brokers found, becoming quiescent leader (uuid=1, epoch=0)\n";
+    Logger::get_or().log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=0)");
     auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/0, /*quiescent=*/true);
     b.transition(std::move(new_state));
 }
@@ -88,9 +89,10 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
         broker_map().add(desc.uuid(), desc);
     }
 
-    std::cerr << "[Init] Received BrokerMap: assigned uuid=" << assigned_uuid_
-              << ", leader=" << leader_uuid_
-              << ", map size=" << broker_map().size() << "\n";
+    Logger::get_or().log(LogLevel::INFO, 
+                    "Received BrokerMap: assigned uuid=" + std::to_string(assigned_uuid_) +
+                        ", leader=" + std::to_string(leader_uuid_) +
+                        ", map size=" + std::to_string(broker_map().size()));
 
     // acknowledge the map to the leader using last_sender() since the leader's own descriptor may lack its address
     broker().send_to_endpoint(broker().last_sender(), MapAckMessage{assigned_uuid_});
@@ -120,8 +122,9 @@ void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
     expire_timer_.cancel();
     discovery_timer_.cancel();
 
-    std::cerr << "[Init] Join confirmed (uuid=" << assigned_uuid_
-              << "), map size=" << broker_map().size() << "\n";
+    Logger::get_or().log(LogLevel::INFO, 
+                    "Join confirmed by leader, assigned uuid=" + std::to_string(assigned_uuid_) +
+                        ", map size=" + std::to_string(broker_map().size()));
 
     if (broker_map().size() >= MIN_BROKERS_FOR_OPERATION) {
         // case 1: enough brokers for fault tolerance -> become worker
@@ -130,8 +133,9 @@ void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
         b.transition(std::move(new_state));
     } else {
         // case 3: not enough brokers yet -> wait for EndQuiescenceMessage
-        std::cerr << "[Init] Waiting for quorum (need " << MIN_BROKERS_FOR_OPERATION
-                  << ", have " << broker_map().size() << ")\n";
+        Logger::get_or().log(LogLevel::INFO, 
+            "Not enough brokers for operation yet (need " + std::to_string(MIN_BROKERS_FOR_OPERATION) +
+            ", have " + std::to_string(broker_map().size()) + "), waiting for more to join");
         quiescent_wait_ = true;
     }
 }
@@ -147,7 +151,7 @@ void InitBrokerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     expire_timer_.cancel();
     discovery_timer_.cancel();
 
-    std::cerr << "[Init] EndQuiescence received, starting as worker (epoch=" << msg.epoch() << ")\n";
+    Logger::get_or().log(LogLevel::INFO, "Received EndQuiescence: starting as worker (epoch=" + std::to_string(msg.epoch()) + ")");
 
     auto& b = broker();
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.epoch());

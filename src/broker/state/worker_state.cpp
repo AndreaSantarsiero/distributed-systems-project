@@ -5,6 +5,7 @@
 #include <random>
 
 #include "broker.hpp"
+#include "utils/logger.hpp"
 #include "state/candidate_state.hpp"
 #include "state/voter_state.hpp"
 
@@ -118,7 +119,7 @@ void WorkerState::on_newmessage(const NewChatMessage& msg) {
         auto dest = broker_map().fetch(*leader_uuid_);
         if (dest) broker().send_to(*dest, msg);
     } else {
-        std::cerr << "[Worker] Dropped new message, leader unknown\n";
+        Logger::get_or().log(LogLevel::WARN, "Dropped new message, leader unknown");
     }
 }
 

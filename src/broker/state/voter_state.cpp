@@ -1,5 +1,6 @@
 #include "voter_state.hpp"
 #include "candidate_state.hpp"
+#include "utils/logger.hpp"
 #include "protocol/broker_message.hpp"
 #include "state/broker_state.hpp"
 #include "state/worker_state.hpp"
@@ -40,7 +41,7 @@ void VoterState::reset_election_timer() {
 
 void VoterState::on_election_timeout() {
     // the candidate we voted for never won -> start our own election
-    std::cerr << "[Voter] Election timeout, becoming candidate (term=" << term_ + 1 << ")\n";
+    Logger::get_or().log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
     b.transition(std::move(new_state));
@@ -54,7 +55,7 @@ void VoterState::step_down_to_worker(uint64_t epoch) {
     b.transition(std::move(new_state));
 
     if (!queued.empty()) {
-        std::cerr << "[Voter] Stepped down, dropped " << queued.size() << " queued client messages\n";
+        Logger::get_or().log(LogLevel::WARN, "Stepped down to worker, dropped " + std::to_string(queued.size()) + " queued client messages");
     }
 }
 
