@@ -47,6 +47,7 @@ template<Numeric T>
 SerializedIStream& SerializedIStream::deserialize_numeric(T& x) {
     auto size = sizeof(T);
     ::memcpy(&x, area_.data()+index_, size);
+    index_ += size;
     return *this;
 }
 
@@ -62,13 +63,12 @@ template<Numeric T>
 SerializedOStream& SerializedOStream::serialize_numeric(T x) {
     auto size = sizeof(T);
     ::memcpy(area_.data()+index_, &x, size);
+    index_ += size;
     return *this;
 }
 
 template<Container T>
 SerializedOStream& SerializedOStream::serialize_indexed(const T& x, std::size_t amount) {
-    uint16_t size = x.size();
-    serialize_numeric(size);
     for(std::size_t i = 0; i < amount; ++i) {
         serialize_numeric(x[i]);
     }

@@ -158,7 +158,6 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len+sizeof(uint16_t))) return invalidate();
                 std::string addr(address_len, 0);
                 deserializer_.deserialize_indexed(addr, address_len);
-                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len)+sizeof(uint16_t)) return invalidate();
                 deserializer_.deserialize_numeric(port);
                 ref = BrokerDescriptor(uuid, addr, port);
             }
@@ -187,7 +186,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             deserializer_.deserialize_indexed(addr, address_len);
             deserializer_.deserialize_numeric(port);
             valid_ = has_packet();
-            auto res = std::make_unique<BrokerJoinMessage>(uuid, address, port);
+            auto res = std::make_unique<BrokerJoinMessage>(uuid, addr, port);
             return res;
         } break;
         case message_type::BROKER_LEAVE: {

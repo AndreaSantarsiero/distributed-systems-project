@@ -65,7 +65,7 @@ std::vector<Entry> ChatState::get_all_since(uint64_t epoch, uint64_t index) {
     uint64_t epoch_i = epoch;
     if(epochs_.find(epoch_i) != epochs_.end()) {
         auto& chat = epochs_.at(epoch_i);
-        for(uint64_t index_i = index; index_i < chat.latest_index(); index_i++) {
+        for(uint64_t index_i = index; index_i <= chat.latest_index(); index_i++) {
             if(auto msg = chat.get_index(index_i)) {
                 res.emplace_back(Entry(epoch_i, index_i, *msg));
             }

@@ -298,6 +298,7 @@ std::size_t BrokerMapMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(assigned_);
     serializer.serialize_numeric(leader_);
     uint16_t map_size = map_.size();
+    serializer.serialize_numeric(map_size);
     std::size_t written = 0;
     for(auto& ref : map_) {
         serializer.serialize_numeric(ref.uuid());
