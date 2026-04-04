@@ -68,12 +68,8 @@ TEST(EpochChat, LatestIndexAfterAppends) {
 }
 
 TEST(EpochChat, LatestIndexEmptyUnderflow) {
-    // BUG: latest_index() returns next_-1 but next_ starts at 0
-    // so this is uint64_t(0) - 1 = UINT64_MAX
     EpochChat ec;
     auto idx = ec.latest_index();
-    // This test documents the current (buggy) behavior.
-    // If the bug is fixed (e.g. returning 0 or std::optional), update this test.
     EXPECT_EQ(idx, std::numeric_limits<uint64_t>::max())
         << "Empty EpochChat::latest_index() underflows to UINT64_MAX";
 }
@@ -128,11 +124,8 @@ TEST(ChatState, NewEpochSameThrows) {
 
 TEST(ChatState, LatestIndexEmptyEpoch) {
     ChatState cs(0);
-    // No messages appended — should this be 0 or underflow?
     auto idx = cs.latest_index(0);
-    // Documents current behavior: delegates to EpochChat::latest_index()
-    // which underflows when empty
-    (void)idx; // We just ensure it doesn't crash
+    (void)idx;
 }
 
 TEST(ChatState, GetAllSinceBasic) {
