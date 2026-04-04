@@ -37,6 +37,7 @@ COPY . .
 RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 # RUN cmake --build build --target client_demo_ui -- -j$(nproc)
 RUN cmake --build build --target broker_app -- -j$(nproc)
+RUN cmake --build build --target unit_tests -- -j$(nproc)
 
 
 # --- Runtime stage: client ---
@@ -65,3 +66,16 @@ RUN apt-get update && \
 COPY --from=builder /src/build/bin/broker_app /usr/local/bin/broker_app
 
 ENTRYPOINT ["/usr/local/bin/broker_app"]
+
+
+# --- Runtime stage: test runner ---
+FROM ubuntu:24.04 AS test
+
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /src/build/bin/unit_tests /usr/local/bin/unit_tests
+
+ENTRYPOINT ["/usr/local/bin/unit_tests", "--gtest_color=yes"]

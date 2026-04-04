@@ -1,0 +1,243 @@
+#include <gtest/gtest.h>
+#include "protocol/broker_message.hpp"
+#include "protocol/broker_deserializer.hpp"
+#include "state/chat_state.hpp"
+#include "network/network_map.hpp"
+
+#include <cstdint>
+#include <memory>
+#include <span>
+#include <vector>
+
+using namespace chat::broker;
+using namespace chat;
+
+
+// Serialize a message into a buffer, then deserialize and return the result
+static std::unique_ptr<BrokerMessage> round_trip(const BrokerMessage& msg) {
+    std::vector<uint8_t> buf(4096, 0);
+    auto written = msg.serialize(buf);
+    EXPECT_GT(written, 0u) << "Serialization should write at least 1 byte (type id)";
+    
+    auto span = std::span<uint8_t>(buf.data(), written);
+    MessageDeserializer des(span);
+    EXPECT_TRUE(des.valid()) << "Deserializer should recognize the message";
+    return des.get_message();
+}
+
+
+// Simplest message (just a type byte)
+TEST(MessageRoundTrip, DiscoveryMessage) {
+    DiscoveryMessage original;
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    // The only check is that deserialization succeeds — no fields to verify
+    auto* casted = dynamic_cast<DiscoveryMessage*>(result.get());
+    EXPECT_NE(casted, nullptr) << "Should deserialize as DiscoveryMessage";
+}
+
+
+// Messages with a single uint64_t field
+TEST(MessageRoundTrip, MapAckMessage) {
+    MapAckMessage original(12345);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<MapAckMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 12345u);
+}
+
+TEST(MessageRoundTrip, BrokerLeaveMessage) {
+    BrokerLeaveMessage original(99);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<BrokerLeaveMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 99u);
+}
+
+TEST(MessageRoundTrip, EndQuiescenceMessage) {
+    EndQuiescenceMessage original(42);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<EndQuiescenceMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->epoch(), 42u);
+}
+
+
+// Messages with multiple numeric fields
+TEST(MessageRoundTrip, VoteAckMessage) {
+    VoteAckMessage original(10, 20);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<VoteAckMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 10u);
+    EXPECT_EQ(casted->term(), 20u) << "Second field corrupted — serialization offset bug?";
+}
+
+TEST(MessageRoundTrip, LogAckMessage) {
+    LogAckMessage original(100, 200, 300);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<LogAckMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 100u);
+    EXPECT_EQ(casted->epoch(), 200u);
+    EXPECT_EQ(casted->index(), 300u);
+}
+
+TEST(MessageRoundTrip, LogCommitMessage) {
+    LogCommitMessage original(1, 2, 3);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<LogCommitMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->leader_uuid(), 1u);
+    EXPECT_EQ(casted->epoch(), 2u);
+    EXPECT_EQ(casted->index(), 3u);
+}
+
+TEST(MessageRoundTrip, RetransmitRequestMessage) {
+    RetransmitRequestMessage original(11, 22, 33);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<RetransmitRequestMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 11u);
+    EXPECT_EQ(casted->epoch(), 22u);
+    EXPECT_EQ(casted->index(), 33u);
+}
+
+TEST(MessageRoundTrip, RequestVoteMessage) {
+    RequestVoteMessage original(5, 10, 15, 20);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<RequestVoteMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 5u);
+    EXPECT_EQ(casted->term(), 10u);
+    EXPECT_EQ(casted->log_epoch(), 15u);
+    EXPECT_EQ(casted->log_index(), 20u);
+}
+
+
+// Messages with string fields
+TEST(MessageRoundTrip, NewChatMessage) {
+    NewChatMessage original(42, "Hello, distributed world!");
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<NewChatMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 42u);
+    EXPECT_EQ(casted->msg(), "Hello, distributed world!");
+}
+
+TEST(MessageRoundTrip, BrokerJoinMessage) {
+    BrokerJoinMessage original(7, "192.168.1.50", 9090);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<BrokerJoinMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 7u);
+    EXPECT_EQ(casted->addr(), "192.168.1.50")
+        << "Address should survive round-trip (check deserializer variable names)";
+    EXPECT_EQ(casted->port(), 9090);
+}
+
+
+// Messages with vector<Entry> payload
+TEST(MessageRoundTrip, LogAppendMessageEmpty) {
+    std::vector<Entry> empty;
+    LogAppendMessage original(1, 5, std::move(empty));
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->leader_uuid(), 1u);
+    EXPECT_EQ(casted->current_epoch(), 5u);
+    EXPECT_TRUE(casted->to_append().empty());
+}
+
+TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
+    std::vector<Entry> entries;
+    entries.emplace_back(0, 0, "first");
+    entries.emplace_back(0, 1, "second");
+    entries.emplace_back(1, 0, "third");
+
+    LogAppendMessage original(99, 1, std::move(entries));
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->leader_uuid(), 99u);
+    EXPECT_EQ(casted->current_epoch(), 1u);
+
+    const auto& re = casted->to_append();
+    ASSERT_EQ(re.size(), 3u);
+    EXPECT_EQ(re[0].epoch(), 0u);
+    EXPECT_EQ(re[0].index(), 0u);
+    EXPECT_EQ(re[0].msg(), "first");
+    EXPECT_EQ(re[1].epoch(), 0u);
+    EXPECT_EQ(re[1].index(), 1u);
+    EXPECT_EQ(re[1].msg(), "second");
+    EXPECT_EQ(re[2].epoch(), 1u);
+    EXPECT_EQ(re[2].index(), 0u);
+    EXPECT_EQ(re[2].msg(), "third");
+}
+
+TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
+    std::vector<Entry> entries;
+    entries.emplace_back(2, 5, "retransmitted");
+
+    RetransmitMessage original(77, std::move(entries));
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<RetransmitMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->leader_uuid(), 77u);
+
+    const auto& re = casted->retransmitted();
+    ASSERT_EQ(re.size(), 1u);
+    EXPECT_EQ(re[0].epoch(), 2u);
+    EXPECT_EQ(re[0].index(), 5u);
+    EXPECT_EQ(re[0].msg(), "retransmitted");
+}
+
+
+// Messages with vector<BrokerDescriptor> payload
+TEST(MessageRoundTrip, BrokerMapMessage) {
+    std::vector<BrokerDescriptor> descriptors;
+    descriptors.emplace_back(1, "10.0.0.1", 5000);
+    descriptors.emplace_back(2, "10.0.0.2", 5001);
+
+    BrokerMapMessage original(99, 1, std::move(descriptors));
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<BrokerMapMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->assigned(), 99u);
+    EXPECT_EQ(casted->leader(), 1u);
+
+    const auto& map = casted->map();
+    ASSERT_EQ(map.size(), 2u);
+    EXPECT_EQ(map[0].uuid(), 1u);
+    EXPECT_EQ(map[0].address(), "10.0.0.1");
+    EXPECT_EQ(map[0].port(), 5000);
+    EXPECT_EQ(map[1].uuid(), 2u);
+    EXPECT_EQ(map[1].address(), "10.0.0.2");
+    EXPECT_EQ(map[1].port(), 5001);
+}
+
+
+// Edge case: empty string
+TEST(MessageRoundTrip, NewChatMessageEmptyString) {
+    NewChatMessage original(1, "");
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<NewChatMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 1u);
+    EXPECT_EQ(casted->msg(), "");
+}

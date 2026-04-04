@@ -42,6 +42,17 @@ include(FetchContent)
 # )
 # FetchContent_MakeAvailable(ftxui)
 
+# Google Test for unit testing
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG v1.15.2
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+enable_testing()
+
 
 # --- Project subdirectories ---
 add_subdirectory(src/common)

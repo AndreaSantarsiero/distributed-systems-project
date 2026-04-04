@@ -1,18 +1,21 @@
-add_executable(test 
-    
+# --- Unit test executable ---
+add_executable(unit_tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_serialization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_chat_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_broker_map.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_message_roundtrip.cpp"
 )
 
-target_sources(test PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp"
-)
-
-target_include_directories(test PUBLIC
+target_include_directories(unit_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-target_link_libraries(test
-    common_lib)
-
-install(
-    TARGETS test
+target_link_libraries(unit_tests
+    PRIVATE
+        broker_lib
+        common_lib
+        GTest::gtest_main
 )
+
+include(GoogleTest)
+gtest_discover_tests(unit_tests)
