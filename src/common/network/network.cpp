@@ -27,9 +27,9 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
             Logger::get_or().log(LogLevel::ERROR, "Failed to close existing socket: " + e.code().message());
         }
     }
-    auto local_ad = ba::ip::make_address_v4(local_addr);
-    auto local_ep = ba::ip::udp::endpoint(local_ad, local_port);
-    socket_.open(local_ep.protocol());
+    auto any_ad = ba::ip::address_v4::any();
+    auto local_ep = ba::ip::udp::endpoint(any_ad, local_port);
+    socket_.open(ba::ip::udp::v4());
     socket_.set_option(ba::socket_base::reuse_address(true));
     socket_.bind(local_ep);
     broadcast_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(broad_addr), broad_port);

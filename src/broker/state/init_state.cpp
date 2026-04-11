@@ -75,6 +75,7 @@ void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
 }
 
 void InitBrokerState::on_map(const BrokerMapMessage& msg) {
+    if (map_received_) return;
     // case 1: leader responded with broker map and assigned UUID
     discovery_timer_.cancel();
     expire_timer_.cancel();

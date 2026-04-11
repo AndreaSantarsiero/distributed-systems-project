@@ -50,6 +50,7 @@ class Broker {
         LockQueue<std::unique_ptr<BrokerMessage>> queue_;
         Network net_;
         boost::asio::ip::udp::endpoint last_sender_;
+        boost::asio::ip::udp::endpoint my_endpoint_;
 };
 
 }

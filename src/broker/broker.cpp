@@ -18,6 +18,7 @@ namespace chat::broker {
 Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port)
 : running_(false), uuid_(0), state_(nullptr), net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
+    my_endpoint_ = boost::asio::ip::udp::endpoint(boost::asio::ip::make_address_v4(local_addr), local_port);
     state_ = std::make_unique<InitBrokerState>(*this);
     Logger::get_or().log(LogLevel::INFO, "Broker initialized.");
 }
@@ -26,6 +27,7 @@ void Broker::start() {
     Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...");
     net_.start_reading([this](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint sender) {
         last_sender_ = sender;
+        if (sender == my_endpoint_) return;
         MessageDeserializer des(std::span<uint8_t>(buf->data(), buf->size()));
         while(des.valid()) {
             auto msg = des.get_message();
@@ -129,7 +131,7 @@ const boost::asio::ip::udp::endpoint& Broker::last_sender() const {
 }
 
 boost::asio::ip::udp::endpoint Broker::local_endpoint() const {
-    return net_.local_endpoint();
+    return my_endpoint_;
 }
 
 boost::asio::io_context& Broker::context() {

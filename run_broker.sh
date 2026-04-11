@@ -24,4 +24,4 @@ docker run --rm -it \
   --ip "$IP" \
   --name "$NAME" \
   replicated-chat-broker:latest \
-  0.0.0.0 "$PORT" "$BROADCAST" "$PORT"
+  "$IP" "$PORT" "$BROADCAST" "$PORT"
