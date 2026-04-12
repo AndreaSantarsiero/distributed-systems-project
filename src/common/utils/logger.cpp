@@ -12,10 +12,9 @@ Logger::Logger(LogLevel lvl)
 : lvl_(lvl) {}
 
 Logger& Logger::get_or(LogLevel lvl) {
-    if(instance_) {
-        if(instance_->lvl_ != lvl) instance_->set_lvl(lvl);
+    if(!instance_) {
+        instance_ = new Logger(lvl);
     }
-    else instance_ = new Logger(lvl);
     return *instance_;
 }
 
@@ -70,11 +69,5 @@ void Logger::set_log_file(std::string file_path) {
 void Logger::set_lvl(LogLevel lvl) {
     lvl_ = lvl;
 }
-
-int fun() {
-    Logger::get_or().log(LogLevel::ERROR, "Aa", "");
-    return -1;
-}
-
 
 } //namespace chat

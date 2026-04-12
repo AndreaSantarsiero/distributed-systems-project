@@ -27,10 +27,10 @@ void Broker::start() {
     Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...", "CORE");
     net_.start_reading([this](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint sender) {
         if (sender == my_endpoint_) {
-            Logger::get_or().log(LogLevel::INFO, "Silently dropped hardware loopback from self (" + sender.address().to_string() + ":" + std::to_string(sender.port()) + ")", "NETWORK");
+            Logger::get_or().log(LogLevel::DEBUG, "Silently dropped hardware loopback from self (" + sender.address().to_string() + ":" + std::to_string(sender.port()) + ")", "NETWORK");
             return;
         } else {
-            Logger::get_or().log(LogLevel::INFO, "Received raw packet from remote " + sender.address().to_string() + ":" + std::to_string(sender.port()), "NETWORK");
+            Logger::get_or().log(LogLevel::DEBUG, "Received raw packet from remote " + sender.address().to_string() + ":" + std::to_string(sender.port()), "NETWORK");
         }
         MessageDeserializer des(std::span<uint8_t>(buf->data(), buf->size()));
         while(des.valid()) {

@@ -24,7 +24,7 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
         try {
             socket_.close();
         } catch (boost::system::system_error& e) {
-            Logger::get_or().log(LogLevel::ERROR, "Failed to close existing socket: " + e.code().message());
+            Logger::get_or().log(LogLevel::ERROR, "Failed to close existing socket: " + e.code().message(), "NETWORK");
         }
     }
     auto any_ad = ba::ip::address_v4::any();
@@ -34,7 +34,7 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
     socket_.bind(local_ep);
     broadcast_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(broad_addr), broad_port);
     socket_.set_option(ba::socket_base::broadcast(true));
-    Logger::get_or().log(LogLevel::INFO, "Socket bound to " + socket_.local_endpoint().address().to_string() + ":" + std::to_string(socket_.local_endpoint().port()));
+    Logger::get_or().log(LogLevel::INFO, "Socket bound to " + socket_.local_endpoint().address().to_string() + ":" + std::to_string(socket_.local_endpoint().port()), "NETWORK");
 }
 
 void Network::start_reading(PacketHandler finish_handler) {
@@ -80,7 +80,7 @@ void Network::_read() {
     boost::system::error_code ec;
     const auto available = socket_.available(ec);
     if (ec) {
-        Logger::get_or().log(LogLevel::ERROR, "Failed to check available bytes in socket: " + ec.message());
+        Logger::get_or().log(LogLevel::ERROR, "Failed to check available bytes in socket: " + ec.message(), "NETWORK");
         return;
     }
     auto rx_buf = factory_->get_or();
@@ -98,14 +98,14 @@ void Network::_read() {
             
             if(ec) {
                 if (ec != boost::asio::error::operation_aborted && ec != boost::asio::error::bad_descriptor) {
-                    Logger::get_or().log(LogLevel::ERROR, "Failed to receive data: " + ec.message());
+                    Logger::get_or().log(LogLevel::ERROR, "Failed to receive data: " + ec.message(), "NETWORK");
                     _read();
                 }
                 return;
             }
 
             if(recv_bytes == 0) {
-                Logger::get_or().log(LogLevel::ERROR, "Received 0 bytes");
+                Logger::get_or().log(LogLevel::ERROR, "Received 0 bytes", "NETWORK");
             } else {
                 read_handler_(std::move(rx_buf), *sender_ep);
             }
@@ -128,7 +128,7 @@ Network::~Network() {
             socket_.set_option(ba::socket_base::broadcast(false));
             socket_.close();
         } catch (boost::system::system_error& e) {
-            Logger::get_or().log(LogLevel::ERROR, "Failed to close socket: " + e.code().message());
+            Logger::get_or().log(LogLevel::ERROR, "Failed to close socket: " + e.code().message(), "NETWORK");
         }
     }
     if(!context_.stopped()){

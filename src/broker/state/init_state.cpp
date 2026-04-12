@@ -127,7 +127,7 @@ void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
     expire_timer_.cancel();
     discovery_timer_.cancel();
 
-    Logger::get_or().log(LogLevel::INFO, 
+    this->log(LogLevel::INFO, 
                     "Join confirmed by leader, assigned uuid=" + std::to_string(assigned_uuid_) +
                         ", map size=" + std::to_string(broker_map().size()));
 

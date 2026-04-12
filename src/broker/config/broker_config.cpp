@@ -21,6 +21,9 @@ namespace {
         const char* val = std::getenv(name);
         if (val) {
             std::string s(val);
+            s.erase(s.find_last_not_of(" \n\r\t\"'") + 1);
+            s.erase(0, s.find_first_not_of(" \n\r\t\"'"));
+            
             if (s == "DEBUG") return LogLevel::DEBUG;
             if (s == "INFO") return LogLevel::INFO;
             if (s == "WARN") return LogLevel::WARN;
