@@ -10,7 +10,7 @@
 namespace chat::broker {
 
 MessageDeserializer::MessageDeserializer(std::span<uint8_t> data)
-: deserializer_(data) {
+: deserializer_(data), valid_(true) {
     valid_ = has_packet();
 }
 

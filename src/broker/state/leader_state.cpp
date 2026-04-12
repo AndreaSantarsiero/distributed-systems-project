@@ -36,16 +36,15 @@ uint64_t LeaderState::generate_uuid() {
 }
 
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
-    (void) msg;
     uint64_t new_uuid = generate_uuid();
-    auto sender = broker().last_sender();
+    auto sender = msg.sender();
 
     std::vector<BrokerDescriptor> descriptors;
     for(const auto& pair : broker_map().entries()) {
         descriptors.push_back(pair.second);
     }
     
-    this->log(LogLevel::DEBUG, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
+    this->log(LogLevel::INFO, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
     broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), std::move(descriptors)});
     pending_joins_[new_uuid] = sender;
 }
@@ -150,8 +149,7 @@ void LeaderState::start_quiescent_discovery() {
 }
 
 void LeaderState::on_map(const BrokerMapMessage& msg) {
-    (void) msg;
-    auto sender = broker().last_sender();
+    auto sender = msg.sender();
     if (should_yield_to(sender)) {
         this->log(LogLevel::INFO, "Yielding leadership to another leader responding to discovery from " + sender.address().to_string());
         restart_as_init();
@@ -161,8 +159,7 @@ void LeaderState::on_map(const BrokerMapMessage& msg) {
 }
 
 void LeaderState::on_logappend(const LogAppendMessage& msg) {
-    (void) msg;
-    auto sender = broker().last_sender();
+    auto sender = msg.sender();
     if (sender == broker().local_endpoint()) return;
     if (should_yield_to(sender)) {
         this->log(LogLevel::INFO, "Yielding leadership to another operating leader from " + sender.address().to_string());

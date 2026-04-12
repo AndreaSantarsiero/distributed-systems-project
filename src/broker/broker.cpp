@@ -26,13 +26,18 @@ Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_ad
 void Broker::start() {
     Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...", "CORE");
     net_.start_reading([this](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint sender) {
-        last_sender_ = sender;
-        if (sender == my_endpoint_) return;
+        if (sender == my_endpoint_) {
+            Logger::get_or().log(LogLevel::INFO, "Silently dropped hardware loopback from self (" + sender.address().to_string() + ":" + std::to_string(sender.port()) + ")", "NETWORK");
+            return;
+        } else {
+            Logger::get_or().log(LogLevel::INFO, "Received raw packet from remote " + sender.address().to_string() + ":" + std::to_string(sender.port()), "NETWORK");
+        }
         MessageDeserializer des(std::span<uint8_t>(buf->data(), buf->size()));
         while(des.valid()) {
             auto msg = des.get_message();
             if(msg) {
                 //TODO switch to a queue to guarantee order of messages and avoid race conditions.
+                msg->set_sender(sender);
                 receive(std::move(msg));
             }
         }
@@ -124,10 +129,6 @@ void Broker::set_uuid(uint64_t uuid) {
 
 uint64_t Broker::uuid() const {
     return uuid_;
-}
-
-const boost::asio::ip::udp::endpoint& Broker::last_sender() const {
-    return last_sender_;
 }
 
 boost::asio::ip::udp::endpoint Broker::local_endpoint() const {

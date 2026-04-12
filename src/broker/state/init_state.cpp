@@ -99,8 +99,8 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
                         ", leader=" + std::to_string(leader_uuid_) +
                         ", map size=" + std::to_string(broker_map().size()));
 
-    // acknowledge the map to the leader using last_sender() since the leader's own descriptor may lack its address
-    broker().send_to_endpoint(broker().last_sender(), MapAckMessage{assigned_uuid_});
+    // acknowledge the map to the leader using sender() 
+    broker().send_to_endpoint(msg.sender(), MapAckMessage{assigned_uuid_});
 
     map_received_ = true;
     // start expire timer. If no BrokerJoinMessage arrives, leader may have crashed

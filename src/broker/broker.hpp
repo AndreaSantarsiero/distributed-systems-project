@@ -34,7 +34,6 @@ class Broker {
 
         void set_uuid(uint64_t uuid);
         uint64_t uuid() const;
-        const boost::asio::ip::udp::endpoint& last_sender() const;
         boost::asio::ip::udp::endpoint local_endpoint() const;
         boost::asio::io_context& context();
 
@@ -49,7 +48,6 @@ class Broker {
         std::unique_ptr<BrokerState> state_;
         LockQueue<std::unique_ptr<BrokerMessage>> queue_;
         Network net_;
-        boost::asio::ip::udp::endpoint last_sender_;
         boost::asio::ip::udp::endpoint my_endpoint_;
 };
 

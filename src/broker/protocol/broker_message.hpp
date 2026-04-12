@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <boost/asio/ip/udp.hpp>
 
 namespace chat::broker {
 
@@ -31,10 +32,15 @@ enum class message_type : uint8_t {
 };
 
 class BrokerMessage : public Message {
+    protected:
+        boost::asio::ip::udp::endpoint sender_ep_;
     public:
         virtual void get_handled(MessageHandler& handler) const = 0;
         virtual std::size_t serialize(std::vector<uint8_t>& buf) const = 0;
         virtual ~BrokerMessage() = 0;
+
+        void set_sender(const boost::asio::ip::udp::endpoint& ep) { sender_ep_ = ep; }
+        boost::asio::ip::udp::endpoint sender() const { return sender_ep_; }
 };
 
 class NewChatMessage : public BrokerMessage {
