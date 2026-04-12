@@ -20,6 +20,7 @@ public:
     
     std::chrono::milliseconds leader_append_t() const { return append_t_; }
     std::chrono::milliseconds leader_quiescent_discovery_t() const { return quiescent_discovery_t_; }
+    std::chrono::milliseconds worker_liveness_timeout() const { return worker_liveness_timeout_; }
     
     std::chrono::milliseconds election_timeout_min() const { return election_timeout_min_; }
     std::chrono::milliseconds election_timeout_max() const { return election_timeout_max_; }
@@ -35,6 +36,7 @@ private:
     
     std::chrono::milliseconds append_t_;
     std::chrono::milliseconds quiescent_discovery_t_;
+    std::chrono::milliseconds worker_liveness_timeout_;
     
     std::chrono::milliseconds election_timeout_min_;
     std::chrono::milliseconds election_timeout_max_;

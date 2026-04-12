@@ -80,6 +80,19 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
     epoch_ = msg.current_epoch();
     leader_uuid_ = msg.leader_uuid();
 
+    if (msg.to_append().empty()) {
+        // Heartbeat ack: no entries to append, but confirm liveness to leader
+        if (leader_uuid_.has_value()) {
+            auto dest = broker_map().fetch(*leader_uuid_);
+            if (dest) {
+                auto ep = chat().current_epoch();
+                auto idx = chat().latest_index(ep);
+                broker().send_to(*dest, LogAckMessage{broker().uuid(), ep, idx});
+            }
+        }
+        return;
+    }
+
     bool out_of_sync = false;
     for (const auto& entry : msg.to_append()) {
         auto status = chat().append_message(entry.epoch(), entry.index(), entry.msg());

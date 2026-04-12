@@ -44,6 +44,7 @@ BrokerConfig::BrokerConfig() {
     
     append_t_ = std::chrono::milliseconds(get_env_int("LEADER_APPEND_T_MS", 50));
     quiescent_discovery_t_ = std::chrono::milliseconds(get_env_int("LEADER_QUIESCENT_DISCOVERY_T_MS", 100));
+    worker_liveness_timeout_ = std::chrono::milliseconds(get_env_int("WORKER_LIVENESS_TIMEOUT_MS", 5000));
     
     election_timeout_min_ = std::chrono::milliseconds(get_env_int("ELECTION_TIMEOUT_MIN_MS", 200));
     election_timeout_max_ = std::chrono::milliseconds(get_env_int("ELECTION_TIMEOUT_MAX_MS", 370));

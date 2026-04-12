@@ -18,6 +18,7 @@ LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 , next_uuid_counter_(broker().uuid() + 1)
 , append_timer_(broker().context())
 , quiescent_discovery_timer_(broker().context())
+, liveness_timer_(broker().context())
 {
     // Ensure leader is in its own broker map
     broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), "", 0));
@@ -26,6 +27,7 @@ LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 
     if (!quiescent_) {
         start_append_broadcast();
+        start_liveness_check();
     } else {
         start_quiescent_discovery();
     }
@@ -46,13 +48,13 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     
     this->log(LogLevel::INFO, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
     broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), std::move(descriptors)});
-    pending_joins_[new_uuid] = sender;
+    pending_joins_[new_uuid] = PendingJoin{sender, std::chrono::steady_clock::now()};
 }
 
 void LeaderState::on_mapack(const MapAckMessage& msg) {
     auto it = pending_joins_.find(msg.uuid());
     if (it != pending_joins_.end()) {
-        auto sender = it->second;
+        auto sender = it->second.endpoint;
         pending_joins_.erase(it);
 
         epoch_++;
@@ -61,6 +63,7 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
         
         BrokerDescriptor new_bd{msg.uuid(), sender.address().to_string(), sender.port()};
         broker_map().add(msg.uuid(), new_bd);
+        last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
         
         this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(msg.uuid()) + " from " + sender.address().to_string());
         broker().send_broadcast(BrokerJoinMessage{msg.uuid(), sender.address().to_string(), sender.port()});
@@ -69,16 +72,8 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
 }
 
 void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
-    broker_map().remove(msg.uuid());
-    match_index_.erase(msg.uuid());
-    epoch_++;
-    current_commit_index_ = std::nullopt;
-    
-    this->log(LogLevel::INFO, "Broker left map: uuid=" + std::to_string(msg.uuid()));
+    remove_broker(msg.uuid(), "graceful leave");
     broker().send_broadcast(msg);
-    if (broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
-        enter_quiescence();
-    }
 }
 
 void LeaderState::on_newmessage(const NewChatMessage& msg) {
@@ -90,6 +85,9 @@ void LeaderState::on_newmessage(const NewChatMessage& msg) {
 
 void LeaderState::on_logack(const LogAckMessage& msg) {
     if (quiescent_) return;
+    
+    // Update liveness tracking
+    last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
     
     if (msg.epoch() == epoch_) {
         match_index_[msg.uuid()] = msg.index();
@@ -148,6 +146,62 @@ void LeaderState::start_quiescent_discovery() {
     });
 }
 
+void LeaderState::start_liveness_check() {
+    auto timeout = BrokerConfig::get().worker_liveness_timeout();
+    // Check at half the timeout interval for responsiveness
+    liveness_timer_.expires_after(timeout / 2);
+    liveness_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        check_liveness();
+        start_liveness_check();
+    });
+}
+
+void LeaderState::check_liveness() {
+    auto now = std::chrono::steady_clock::now();
+    auto timeout = BrokerConfig::get().worker_liveness_timeout();
+    
+    // Check workers
+    std::vector<uint64_t> dead_workers;
+    for (const auto& [uuid, last_ack] : last_ack_time_) {
+        if (uuid == broker().uuid()) continue; // skip self
+        if (now - last_ack > timeout) {
+            dead_workers.push_back(uuid);
+        }
+    }
+    for (uint64_t uuid : dead_workers) {
+        this->log(LogLevel::WARN, "Worker uuid=" + std::to_string(uuid) + " timed out (no ack for " 
+            + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(timeout).count()) + "ms), removing from map");
+        remove_broker(uuid, "liveness timeout");
+        broker().send_broadcast(BrokerLeaveMessage{uuid});
+    }
+    
+    // Clean up stale pending joins
+    std::vector<uint64_t> stale_pending;
+    for (const auto& [uuid, pending] : pending_joins_) {
+        if (now - pending.created_at > timeout) {
+            stale_pending.push_back(uuid);
+        }
+    }
+    for (uint64_t uuid : stale_pending) {
+        this->log(LogLevel::DEBUG, "Cleaning stale pending join for uuid=" + std::to_string(uuid));
+        pending_joins_.erase(uuid);
+    }
+}
+
+void LeaderState::remove_broker(uint64_t uuid, const std::string& reason) {
+    broker_map().remove(uuid);
+    match_index_.erase(uuid);
+    last_ack_time_.erase(uuid);
+    epoch_++;
+    current_commit_index_ = std::nullopt;
+    
+    this->log(LogLevel::INFO, "Broker uuid=" + std::to_string(uuid) + " removed from map (" + reason + ")");
+    if (broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
+        enter_quiescence();
+    }
+}
+
 void LeaderState::on_map(const BrokerMapMessage& msg) {
     auto sender = msg.sender();
     if (should_yield_to(sender)) {
@@ -180,6 +234,7 @@ bool LeaderState::should_yield_to(const boost::asio::ip::udp::endpoint& other) c
 void LeaderState::restart_as_init() {
     append_timer_.cancel();
     quiescent_discovery_timer_.cancel();
+    liveness_timer_.cancel();
     broker().set_uuid(0);
     auto& b = broker();
     b.transition(std::make_unique<InitBrokerState>(b));
@@ -201,6 +256,7 @@ void LeaderState::enter_quiescence() {
     this->log(LogLevel::INFO, "Quorum lost. Entering quiescence.");
     quiescent_ = true;
     append_timer_.cancel();
+    liveness_timer_.cancel();
     start_quiescent_discovery();
 }
 
@@ -211,6 +267,7 @@ void LeaderState::exit_quiescence_and_start_operation() {
     quiescent_discovery_timer_.cancel();
     broker().send_broadcast(EndQuiescenceMessage{epoch_});
     start_append_broadcast();
+    start_liveness_check();
 }
 
 void LeaderState::check_quorum() {
@@ -222,6 +279,7 @@ void LeaderState::check_quorum() {
 LeaderState::~LeaderState() {
     append_timer_.cancel();
     quiescent_discovery_timer_.cancel();
+    liveness_timer_.cancel();
 }
 
 }

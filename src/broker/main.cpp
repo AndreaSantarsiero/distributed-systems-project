@@ -1,6 +1,7 @@
 #include "broker.hpp"
 #include "utils/logger.hpp"
 #include "config/broker_config.hpp"
+#include "protocol/broker_message.hpp"
 
 #include <boost/asio/signal_set.hpp>
 #include <cstdlib>
@@ -25,6 +26,11 @@ int main(int argc, char** argv) {
     boost::asio::signal_set signals(broker.context(), SIGINT, SIGTERM);
     signals.async_wait([&broker](boost::system::error_code, int) {
         chat::Logger::get_or().log(chat::LogLevel::INFO, "Shutting down...", "CORE");
+        if (broker.uuid() != 0) {
+            chat::Logger::get_or().log(chat::LogLevel::INFO, 
+                "Broadcasting leave message (uuid=" + std::to_string(broker.uuid()) + ")", "CORE");
+            broker.send_broadcast(chat::broker::BrokerLeaveMessage{broker.uuid()});
+        }
         broker.stop();
     });
 

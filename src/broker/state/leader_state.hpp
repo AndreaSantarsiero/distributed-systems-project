@@ -40,6 +40,9 @@ class LeaderState final : public BrokerState {
         uint64_t generate_uuid();
         void start_append_broadcast();
         void start_quiescent_discovery();
+        void start_liveness_check();
+        void check_liveness();
+        void remove_broker(uint64_t uuid, const std::string& reason);
         void enter_quiescence();
         void exit_quiescence_and_start_operation();
         void check_quorum();
@@ -51,10 +54,20 @@ class LeaderState final : public BrokerState {
         uint64_t next_uuid_counter_;
         boost::asio::steady_timer append_timer_;
         boost::asio::steady_timer quiescent_discovery_timer_;
+        boost::asio::steady_timer liveness_timer_;
 
         std::optional<uint64_t> current_commit_index_;
         std::unordered_map<uint64_t, uint64_t> match_index_;
-        std::unordered_map<uint64_t, boost::asio::ip::udp::endpoint> pending_joins_;
+
+        // Liveness tracking
+        std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
+
+        // Pending joins with timestamps for cleanup
+        struct PendingJoin {
+            boost::asio::ip::udp::endpoint endpoint;
+            std::chrono::steady_clock::time_point created_at;
+        };
+        std::unordered_map<uint64_t, PendingJoin> pending_joins_;
 };
 
 }
