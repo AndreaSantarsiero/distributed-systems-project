@@ -97,8 +97,10 @@ void Network::_read() {
             udp_rx_buf_size_ = std::max(udp_rx_buf_size_, recv_bytes);
             
             if(ec) {
-                Logger::get_or().log(LogLevel::ERROR, "Failed to receive data: " + ec.message());
-                _read();
+                if (ec != boost::asio::error::operation_aborted && ec != boost::asio::error::bad_descriptor) {
+                    Logger::get_or().log(LogLevel::ERROR, "Failed to receive data: " + ec.message());
+                    _read();
+                }
                 return;
             }
 
@@ -131,6 +133,11 @@ Network::~Network() {
     }
     if(!context_.stopped()){
         context_.stop();
+    }
+    for (auto& t : thread_pool_) {
+        if (t.joinable()) {
+            t.join();
+        }
     }
 }
 
