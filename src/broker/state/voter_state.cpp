@@ -6,6 +6,7 @@
 #include "state/worker_state.hpp"
 
 #include "broker.hpp"
+#include "config/broker_config.hpp"
 
 #include <iostream>
 #include <random>
@@ -30,7 +31,7 @@ VoterState::~VoterState() {
 void VoterState::reset_election_timer() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(
-        ELECTION_TIMEOUT_MIN.count(), ELECTION_TIMEOUT_MAX.count());
+        BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
 
     election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     election_timer_.async_wait([this](boost::system::error_code ec) {

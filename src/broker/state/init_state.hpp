@@ -10,10 +10,6 @@ namespace chat::broker {
 
 class InitBrokerState final : public BrokerState {
     public:
-        static constexpr auto DISCOVERY_T = std::chrono::milliseconds(100);
-        static constexpr auto DISCOVERY_EXPIRE_MIN = std::chrono::milliseconds(3000);
-        static constexpr auto DISCOVERY_EXPIRE_MAX = std::chrono::milliseconds(5000);
-
         InitBrokerState(Broker& broker);
         InitBrokerState(InitBrokerState&& other) = default;
         InitBrokerState(const InitBrokerState& other) = delete;

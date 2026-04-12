@@ -19,7 +19,13 @@ NETWORK="chat_macvlan"
 echo "Starting broker '$NAME' on IP $IP..."
 echo "Broadcasting to $BROADCAST:$PORT on network $NETWORK"
 
+ENV_ARG=""
+if [ -f ".env" ]; then
+  ENV_ARG="--env-file .env"
+fi
+
 docker run --rm -it \
+  $ENV_ARG \
   --network "$NETWORK" \
   --ip "$IP" \
   --name "$NAME" \

@@ -14,9 +14,6 @@ namespace chat::broker {
 
 class LeaderState final : public BrokerState {
     public:
-        static constexpr auto APPEND_T = std::chrono::milliseconds(50);
-        static constexpr auto QUIESCENT_DISCOVERY_T = std::chrono::milliseconds(100);
-
         LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent);
         LeaderState(const LeaderState& other) = delete;
         LeaderState &operator=(const LeaderState& other) = delete;

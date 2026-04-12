@@ -7,6 +7,7 @@
 
 #include "broker.hpp"
 #include "state/init_state.hpp"
+#include "config/broker_config.hpp"
 
 namespace chat::broker {
 
@@ -70,7 +71,7 @@ void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
     current_commit_index_ = std::nullopt;
     
     broker().send_broadcast(msg);
-    if (broker_map().size() < MIN_BROKERS_FOR_OPERATION) {
+    if (broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         enter_quiescence();
     }
 }
@@ -135,7 +136,7 @@ void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
 void LeaderState::start_quiescent_discovery() {
     broker().send_broadcast(DiscoveryMessage{});
 
-    quiescent_discovery_timer_.expires_after(QUIESCENT_DISCOVERY_T);
+    quiescent_discovery_timer_.expires_after(BrokerConfig::get().leader_quiescent_discovery_t());
     quiescent_discovery_timer_.async_wait([this](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
         start_quiescent_discovery();
@@ -180,7 +181,7 @@ void LeaderState::start_append_broadcast() {
     auto entries = chat().get_all_since(epoch_, start_idx);
     broker().send_broadcast(LogAppendMessage{broker().uuid(), epoch_, std::move(entries)});
 
-    append_timer_.expires_after(APPEND_T);
+    append_timer_.expires_after(BrokerConfig::get().leader_append_t());
     append_timer_.async_wait([this](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
         start_append_broadcast();
@@ -202,7 +203,7 @@ void LeaderState::exit_quiescence_and_start_operation() {
 }
 
 void LeaderState::check_quorum() {
-    if (quiescent_ && broker_map().size() >= MIN_BROKERS_FOR_OPERATION) {
+    if (quiescent_ && broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
         exit_quiescence_and_start_operation();
     }
 }

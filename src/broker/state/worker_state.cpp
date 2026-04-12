@@ -8,6 +8,7 @@
 #include "utils/logger.hpp"
 #include "state/candidate_state.hpp"
 #include "state/voter_state.hpp"
+#include "config/broker_config.hpp"
 
 namespace chat::broker {
 
@@ -22,7 +23,7 @@ WorkerState::WorkerState(BrokerState&& base, uint64_t epoch)
 void WorkerState::reset_leader_timeout() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(
-        TIMEOUT_MIN.count(), TIMEOUT_MAX.count());
+        BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
 
     leader_timeout_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     leader_timeout_timer_.async_wait([this](boost::system::error_code ec) {
@@ -53,7 +54,7 @@ void WorkerState::on_join(const BrokerJoinMessage& msg) {
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
     broker_map().remove(msg.uuid());
     epoch_++;
-    if (broker_map().size() < MIN_BROKERS_FOR_OPERATION) {
+    if (broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         enter_quiescence();
     }
 }

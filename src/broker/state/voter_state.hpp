@@ -10,9 +10,6 @@ namespace chat::broker {
 
 class VoterState : public BrokerState {
     public:
-        static constexpr auto ELECTION_TIMEOUT_MIN = std::chrono::milliseconds(200);
-        static constexpr auto ELECTION_TIMEOUT_MAX = std::chrono::milliseconds(370);
-
         VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index);
         VoterState(const VoterState& other) = delete;
         VoterState &operator=(const VoterState& other) = delete;

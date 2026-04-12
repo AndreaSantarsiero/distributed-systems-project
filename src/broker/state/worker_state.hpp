@@ -12,9 +12,6 @@ namespace chat::broker {
 
 class WorkerState final : public BrokerState {
     public:
-        static constexpr auto TIMEOUT_MIN = std::chrono::milliseconds(200);
-        static constexpr auto TIMEOUT_MAX = std::chrono::milliseconds(370);
-
         WorkerState(BrokerState&& base, uint64_t epoch);
         WorkerState(const WorkerState& other) = delete;
         WorkerState &operator=(const WorkerState& other) = delete;

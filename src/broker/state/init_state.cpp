@@ -8,6 +8,7 @@
 #include "utils/logger.hpp"
 #include "state/leader_state.hpp"
 #include "state/worker_state.hpp"
+#include "config/broker_config.hpp"
 
 namespace chat::broker {
 
@@ -23,7 +24,7 @@ InitBrokerState::InitBrokerState(Broker& broker)
 void InitBrokerState::start_discovery_broadcast() {
     broker().send_broadcast(DiscoveryMessage{});
 
-    discovery_timer_.expires_after(DISCOVERY_T);
+    discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
     discovery_timer_.async_wait([this](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
         start_discovery_broadcast();
@@ -33,7 +34,7 @@ void InitBrokerState::start_discovery_broadcast() {
 void InitBrokerState::reset_expire_timer() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(
-        DISCOVERY_EXPIRE_MIN.count(), DISCOVERY_EXPIRE_MAX.count());
+        BrokerConfig::get().init_discovery_expire_min().count(), BrokerConfig::get().init_discovery_expire_max().count());
 
     expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     expire_timer_.async_wait([this](boost::system::error_code ec) {
@@ -127,7 +128,7 @@ void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
                     "Join confirmed by leader, assigned uuid=" + std::to_string(assigned_uuid_) +
                         ", map size=" + std::to_string(broker_map().size()));
 
-    if (broker_map().size() >= MIN_BROKERS_FOR_OPERATION) {
+    if (broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
         // case 1: enough brokers for fault tolerance -> become worker
         auto& b = broker();
         auto new_state = std::make_unique<WorkerState>(std::move(*this), /*epoch=*/0);
@@ -135,7 +136,7 @@ void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
     } else {
         // case 3: not enough brokers yet -> wait for EndQuiescenceMessage
         Logger::get_or().log(LogLevel::INFO, 
-            "Not enough brokers for operation yet (need " + std::to_string(MIN_BROKERS_FOR_OPERATION) +
+            "Not enough brokers for operation yet (need " + std::to_string(BrokerConfig::get().min_brokers_for_operation()) +
             ", have " + std::to_string(broker_map().size()) + "), waiting for more to join");
         quiescent_wait_ = true;
     }

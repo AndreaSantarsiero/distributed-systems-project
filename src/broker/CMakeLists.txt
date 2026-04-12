@@ -11,6 +11,7 @@ add_library(broker_lib STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/message_handler.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/broker_deserializer.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/network/network_map.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/config/broker_config.cpp"
 )
 
 target_include_directories(broker_lib PUBLIC
