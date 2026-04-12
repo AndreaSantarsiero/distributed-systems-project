@@ -22,6 +22,8 @@ LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
     // Ensure leader is in its own broker map
     broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), "", 0));
 
+    this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(epoch_) + ", quiescent=" + std::to_string(quiescent_) + ")");
+
     if (!quiescent_) {
         start_append_broadcast();
     } else {
@@ -42,6 +44,8 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     for(const auto& pair : broker_map().entries()) {
         descriptors.push_back(pair.second);
     }
+    
+    this->log(LogLevel::DEBUG, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
     broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), std::move(descriptors)});
     pending_joins_[new_uuid] = sender;
 }
@@ -59,6 +63,7 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
         BrokerDescriptor new_bd{msg.uuid(), sender.address().to_string(), sender.port()};
         broker_map().add(msg.uuid(), new_bd);
         
+        this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(msg.uuid()) + " from " + sender.address().to_string());
         broker().send_broadcast(BrokerJoinMessage{msg.uuid(), sender.address().to_string(), sender.port()});
         check_quorum();
     }
@@ -70,6 +75,7 @@ void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
     epoch_++;
     current_commit_index_ = std::nullopt;
     
+    this->log(LogLevel::INFO, "Broker left map: uuid=" + std::to_string(msg.uuid()));
     broker().send_broadcast(msg);
     if (broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         enter_quiescence();
@@ -147,7 +153,10 @@ void LeaderState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
     auto sender = broker().last_sender();
     if (should_yield_to(sender)) {
+        this->log(LogLevel::INFO, "Yielding leadership to another leader responding to discovery from " + sender.address().to_string());
         restart_as_init();
+    } else {
+        this->log(LogLevel::DEBUG, "Ignored BrokerMapMessage from inferior leader: " + sender.address().to_string());
     }
 }
 
@@ -156,7 +165,10 @@ void LeaderState::on_logappend(const LogAppendMessage& msg) {
     auto sender = broker().last_sender();
     if (sender == broker().local_endpoint()) return;
     if (should_yield_to(sender)) {
+        this->log(LogLevel::INFO, "Yielding leadership to another operating leader from " + sender.address().to_string());
         restart_as_init();
+    } else {
+        this->log(LogLevel::DEBUG, "Ignored LogAppendMessage from inferior leader: " + sender.address().to_string());
     }
 }
 
@@ -189,12 +201,14 @@ void LeaderState::start_append_broadcast() {
 }
 
 void LeaderState::enter_quiescence() {
+    this->log(LogLevel::INFO, "Quorum lost. Entering quiescence.");
     quiescent_ = true;
     append_timer_.cancel();
     start_quiescent_discovery();
 }
 
 void LeaderState::exit_quiescence_and_start_operation() {
+    this->log(LogLevel::INFO, "Quorum achieved. Exiting quiescence and increasing epoch to " + std::to_string(epoch_ + 1));
     quiescent_ = false;
     epoch_++;
     quiescent_discovery_timer_.cancel();

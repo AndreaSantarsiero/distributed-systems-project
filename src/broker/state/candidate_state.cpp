@@ -62,16 +62,20 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.log_epoch() < chat().current_epoch()) return;
     if(msg.log_index() < chat().latest_index(chat().current_epoch())) return;
     if(msg.uuid() <= broker().uuid()) return;
+    this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
     auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index());
+    broker().transition(std::move(new_state));
 }
 
 void CandidateState::on_voteack(const VoteAckMessage& msg) {
     if(msg.term()!=term_) return;
     if(votes_.contains(msg.uuid())) return;
     votes_.insert(msg.uuid());
+    this->log(LogLevel::DEBUG, "Received vote ack from " + std::to_string(msg.uuid()) + ", total block=" + std::to_string(votes_.size()));
     if(votes_.size() < majority(broker_map().size())) return;
-    //TODO transition to leader state.
+    this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
     auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1, false);
+    broker().transition(std::move(new_state));
 }
 
 void CandidateState::on_retransmit(const RetransmitMessage& msg) {

@@ -1,6 +1,6 @@
 #include "broker_state.hpp"
-
 #include "broker.hpp"
+#include "utils/logger.hpp"
 
 namespace chat::broker {
 
@@ -25,6 +25,10 @@ ChatState& BrokerState::chat() {
 
 BrokerMap& BrokerState::broker_map() {
     return net_map_;
+}
+
+void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
+    Logger::get_or().log(lvl, msg, name());
 }
 
 }

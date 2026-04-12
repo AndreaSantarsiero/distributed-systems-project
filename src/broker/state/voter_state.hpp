@@ -15,6 +15,8 @@ class VoterState : public BrokerState {
         VoterState &operator=(const VoterState& other) = delete;
         ~VoterState() override;
 
+        std::string name() const override { return "VOTER"; }
+
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;

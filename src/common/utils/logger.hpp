@@ -31,16 +31,7 @@ class LogLevel
         constexpr LogLevel(Level lvl) : lvl_(lvl) {}
         constexpr operator Level() const { return lvl_; }
         explicit operator bool() const = delete;        
-        operator std::string() const {
-            switch(lvl_) {
-                case DEBUG: return "[DEBUG] ";
-                case INFO: return "[INFO] ";
-                case WARN: return "[WARN] ";
-                case ERROR: return "[ERROR] ";
-                case FATAL: return "[FATAL] ";
-            }
-            return "";
-        }
+        operator std::string() const { return ""; }
 
     private:
         Level lvl_;
@@ -49,7 +40,7 @@ class LogLevel
 class Logger {
     public:
         static Logger& get_or(LogLevel lvl = LogLevel::INFO);
-        void log(LogLevel lvl, std::string_view msg);
+        void log(LogLevel lvl, std::string_view msg, std::string_view context = "");
         void set_log_file(std::string file_path);
         void set_lvl(LogLevel lvl);
         ~Logger();

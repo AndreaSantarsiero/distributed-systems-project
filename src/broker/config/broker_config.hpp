@@ -3,12 +3,15 @@
 
 #include <chrono>
 #include <cstddef>
+#include "utils/logger.hpp"
 
 namespace chat::broker {
 
 class BrokerConfig {
 public:
     static const BrokerConfig& get();
+
+    LogLevel::Level log_level() const { return log_level_; }
 
     std::size_t min_brokers_for_operation() const { return min_brokers_; }
     std::chrono::milliseconds init_discovery_t() const { return discovery_t_; }
@@ -24,6 +27,7 @@ public:
 private:
     BrokerConfig();
     
+    LogLevel::Level log_level_;
     std::size_t min_brokers_;
     std::chrono::milliseconds discovery_t_;
     std::chrono::milliseconds discovery_expire_min_;

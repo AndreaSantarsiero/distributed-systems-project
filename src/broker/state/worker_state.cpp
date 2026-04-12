@@ -38,6 +38,7 @@ void WorkerState::on_leader_timeout() {
 }
 
 void WorkerState::initiate_election() {
+    this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(epoch_ + 1));
     auto last_epoch = chat().current_epoch();
     auto last_index = chat().latest_index(last_epoch);
     broker().send_broadcast(RequestVoteMessage{broker().uuid(), epoch_ + 1, last_epoch, last_index});
@@ -47,11 +48,13 @@ void WorkerState::initiate_election() {
 }
 
 void WorkerState::on_join(const BrokerJoinMessage& msg) {
+    this->log(LogLevel::INFO, "Broker " + std::to_string(msg.uuid()) + " joined map");
     broker_map().add(msg.uuid(), BrokerDescriptor{msg.uuid(), msg.addr(), msg.port()});
     epoch_++;
 }
 
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
+    this->log(LogLevel::INFO, "Broker " + std::to_string(msg.uuid()) + " left map");
     broker_map().remove(msg.uuid());
     epoch_++;
     if (broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
@@ -60,6 +63,7 @@ void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
 }
 
 void WorkerState::enter_quiescence() {
+    this->log(LogLevel::INFO, "Lost quorum. Entering quiescence");
     quiescent_ = true;
     leader_uuid_ = std::nullopt;
     leader_timeout_timer_.cancel();
@@ -120,7 +124,7 @@ void WorkerState::on_newmessage(const NewChatMessage& msg) {
         auto dest = broker_map().fetch(*leader_uuid_);
         if (dest) broker().send_to(*dest, msg);
     } else {
-        Logger::get_or().log(LogLevel::WARN, "Dropped new message, leader unknown");
+        this->log(LogLevel::WARN, "Dropped new message, leader unknown");
     }
 }
 
@@ -145,6 +149,7 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
     }
 
     if (vote) {
+        this->log(LogLevel::INFO, "Voting for candidate " + std::to_string(msg.uuid()) + " in term " + std::to_string(msg.term()));
         broker().send_broadcast(VoteAckMessage{broker().uuid(), msg.term()});
         auto new_state = std::make_unique<VoterState>(
             std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
@@ -175,6 +180,7 @@ void WorkerState::on_retransmitreq(const RetransmitRequestMessage& msg) {
 
 void WorkerState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
+    this->log(LogLevel::DEBUG, "Ignored BrokerMapMessage (we are already a worker)");
     // Ignored, we already have a map/are part of network
 }
 

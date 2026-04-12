@@ -42,7 +42,7 @@ void VoterState::reset_election_timer() {
 
 void VoterState::on_election_timeout() {
     // the candidate we voted for never won -> start our own election
-    Logger::get_or().log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
+    this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
     b.transition(std::move(new_state));
@@ -56,7 +56,7 @@ void VoterState::step_down_to_worker(uint64_t epoch) {
     b.transition(std::move(new_state));
 
     if (!queued.empty()) {
-        Logger::get_or().log(LogLevel::WARN, "Stepped down to worker, dropped " + std::to_string(queued.size()) + " queued client messages");
+        this->log(LogLevel::WARN, "Stepped down to worker, dropped " + std::to_string(queued.size()) + " queued client messages");
     }
 }
 

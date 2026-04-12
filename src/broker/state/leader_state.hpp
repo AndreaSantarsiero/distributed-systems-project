@@ -19,6 +19,8 @@ class LeaderState final : public BrokerState {
         LeaderState &operator=(const LeaderState& other) = delete;
         ~LeaderState() override;
 
+        std::string name() const override { return "LEADER"; }
+
         // -- Discovery handlers (advertising side) --
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;

@@ -1,5 +1,6 @@
 #include "broker.hpp"
 #include "utils/logger.hpp"
+#include "config/broker_config.hpp"
 
 #include <boost/asio/signal_set.hpp>
 #include <cstdlib>
@@ -19,6 +20,7 @@ int main(int argc, char** argv) {
     std::string broad_addr = argv[3];
     uint16_t broad_port    = static_cast<uint16_t>(std::atoi(argv[4]));
 
+    chat::Logger::get_or(chat::broker::BrokerConfig::get().log_level());
     chat::broker::Broker broker(local_addr, local_port, broad_addr, broad_port);
     boost::asio::signal_set signals(broker.context(), SIGINT, SIGTERM);
     signals.async_wait([&broker](boost::system::error_code, int) {

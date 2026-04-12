@@ -19,11 +19,25 @@ Logger& Logger::get_or(LogLevel lvl) {
     return *instance_;
 }
 
-void Logger::log(LogLevel lvl, std::string_view msg){
+void Logger::log(LogLevel lvl, std::string_view msg, std::string_view context){
     if(lvl < lvl_) return;
     std::lock_guard<std::mutex> lck(mx_);
     std::stringstream output;
-    output << lvl << msg << "\n";
+    
+    std::string level_str;
+    switch(lvl) {
+        case LogLevel::DEBUG: level_str = "DEBUG"; break;
+        case LogLevel::INFO:  level_str = "INFO"; break;
+        case LogLevel::WARN:  level_str = "WARN"; break;
+        case LogLevel::ERROR: level_str = "ERROR"; break;
+        case LogLevel::FATAL: level_str = "FATAL"; break;
+    }
+
+    if(context.empty()){
+        output << "[" << level_str << "] " << msg << "\n";
+    } else {
+        output << "[" << level_str << " - " << context << "] " << msg << "\n";
+    }
     std::string final_message = output.str();
     std::cout << final_message;
     std::cout.flush();
@@ -58,7 +72,7 @@ void Logger::set_lvl(LogLevel lvl) {
 }
 
 int fun() {
-    Logger::get_or().log(LogLevel::ERROR, "Aa");
+    Logger::get_or().log(LogLevel::ERROR, "Aa", "");
     return -1;
 }
 

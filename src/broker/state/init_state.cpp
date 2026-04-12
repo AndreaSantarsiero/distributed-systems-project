@@ -22,6 +22,7 @@ InitBrokerState::InitBrokerState(Broker& broker)
 }
 
 void InitBrokerState::start_discovery_broadcast() {
+    this->log(LogLevel::DEBUG, "Broadcasting DiscoveryMessage...");
     broker().send_broadcast(DiscoveryMessage{});
 
     discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
@@ -44,6 +45,7 @@ void InitBrokerState::reset_expire_timer() {
 }
 
 void InitBrokerState::on_discovery_expired() {
+    this->log(LogLevel::DEBUG, "Expire timer fired. Assessing handshake state.");
     discovery_timer_.cancel();
 
     if (!map_received_) {
@@ -51,7 +53,7 @@ void InitBrokerState::on_discovery_expired() {
         handle_first_node();
     } else {
         // leader crashed during handshake -> restart discovery from scratch
-        Logger::get_or().log(LogLevel::WARN, "Leader appears crashed during join handshake, restarting discovery");
+        this->log(LogLevel::WARN, "Leader appears crashed during join handshake, restarting discovery");
         map_received_ = false;
         quiescent_wait_ = false;
         assigned_uuid_ = 0;
@@ -65,13 +67,14 @@ void InitBrokerState::handle_first_node() {
     // case 2: no broker present, become leader of epoch 0 (quiescent)
     auto& b = broker();
     b.set_uuid(1);
-    Logger::get_or().log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=0)");
+    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=0)");
     auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/0, /*quiescent=*/true);
     b.transition(std::move(new_state));
 }
 
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
     (void) msg;
+    this->log(LogLevel::DEBUG, "Ignored DiscoveryMessage from starting broker (we are evaluating leader as well)");
     // we are not a leader, ignore discovery messages from other initializing brokers
 }
 
@@ -91,7 +94,7 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
         broker_map().add(desc.uuid(), desc);
     }
 
-    Logger::get_or().log(LogLevel::INFO, 
+    this->log(LogLevel::INFO, 
                     "Received BrokerMap: assigned uuid=" + std::to_string(assigned_uuid_) +
                         ", leader=" + std::to_string(leader_uuid_) +
                         ", map size=" + std::to_string(broker_map().size()));
@@ -135,7 +138,7 @@ void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
         b.transition(std::move(new_state));
     } else {
         // case 3: not enough brokers yet -> wait for EndQuiescenceMessage
-        Logger::get_or().log(LogLevel::INFO, 
+        this->log(LogLevel::INFO, 
             "Not enough brokers for operation yet (need " + std::to_string(BrokerConfig::get().min_brokers_for_operation()) +
             ", have " + std::to_string(broker_map().size()) + "), waiting for more to join");
         quiescent_wait_ = true;
@@ -153,7 +156,7 @@ void InitBrokerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     expire_timer_.cancel();
     discovery_timer_.cancel();
 
-    Logger::get_or().log(LogLevel::INFO, "Received EndQuiescence: starting as worker (epoch=" + std::to_string(msg.epoch()) + ")");
+    this->log(LogLevel::INFO, "Received EndQuiescence: starting as worker (epoch=" + std::to_string(msg.epoch()) + ")");
 
     auto& b = broker();
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
@@ -162,6 +165,7 @@ void InitBrokerState::on_endquiescence(const EndQuiescenceMessage& msg) {
 
 void InitBrokerState::on_requestvote(const RequestVoteMessage& msg) {
     (void) msg;
+    this->log(LogLevel::DEBUG, "Ignored RequestVoteMessage (canceling expire timer to prevent false quorum)");
     // an election is in progress, but we cannot vote (no uuid, no log)
     // cancel expire timer in order to prevent false case 2
     expire_timer_.cancel();
@@ -173,6 +177,7 @@ void InitBrokerState::on_voteack(const VoteAckMessage& msg) {
 
 void InitBrokerState::on_logappend(const LogAppendMessage& msg) {
     (void) msg;
+    this->log(LogLevel::DEBUG, "Ignored LogAppendMessage (canceling expire timer since leader is alive)");
     // leader is alive and broadcasting -> our discovery will be answered
     // cancel expire timer in order to prevent false case 2
     expire_timer_.cancel();
@@ -196,6 +201,7 @@ void InitBrokerState::on_retransmit(const RetransmitMessage& msg) {
 
 void InitBrokerState::on_newmessage(const NewChatMessage& msg) {
     (void) msg;
+    this->log(LogLevel::DEBUG, "Dropped NewChatMessage (node is not operational yet)");
     // client sent us a message but we're not operational yet -> drop silently
 }
 

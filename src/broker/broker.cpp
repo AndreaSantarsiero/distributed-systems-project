@@ -20,11 +20,11 @@ Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_ad
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
     my_endpoint_ = boost::asio::ip::udp::endpoint(boost::asio::ip::make_address_v4(local_addr), local_port);
     state_ = std::make_unique<InitBrokerState>(*this);
-    Logger::get_or().log(LogLevel::INFO, "Broker initialized.");
+    Logger::get_or().log(LogLevel::INFO, "Broker initialized.", "CORE");
 }
 
 void Broker::start() {
-    Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...");
+    Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...", "CORE");
     net_.start_reading([this](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint sender) {
         last_sender_ = sender;
         if (sender == my_endpoint_) return;
@@ -38,7 +38,7 @@ void Broker::start() {
         }
     });
     running_ = true;
-    Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.");
+    Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
     while(running_) {
         auto ref = queue_.pop_front();
         if(ref) {
@@ -73,10 +73,10 @@ void Broker::send_to(BrokerDescriptor to, const BrokerMessage& msg) {
         span, to.address(), to.port(), 
         [msg_size, tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t size) mutable {
             if(ec) { 
-                Logger::get_or().log(LogLevel::ERROR, "Send p2p failed with error: " + ec.message());
+                Logger::get_or().log(LogLevel::ERROR, "Send p2p failed with error: " + ec.message(), "NETWORK");
             }
             if(size != msg_size) {
-                Logger::get_or().log(LogLevel::ERROR, "Failed to send p2p message fully, only sent: " + std::to_string(size) + " out of " + std::to_string(msg_size));
+                Logger::get_or().log(LogLevel::ERROR, "Failed to send p2p message fully", "NETWORK");
             }
             tx_buf->clear();
     });
@@ -91,10 +91,10 @@ void Broker::send_to_endpoint(const boost::asio::ip::udp::endpoint& ep, const Br
         span, ep.address().to_string(), ep.port(),
         [msg_size, tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t size) mutable {
             if(ec) {
-                Logger::get_or().log(LogLevel::ERROR, "Send p2p failed with error: " + ec.message());
+                Logger::get_or().log(LogLevel::ERROR, "Send p2p failed with error: " + ec.message(), "NETWORK");
             }
             if(size != msg_size) {
-                Logger::get_or().log(LogLevel::ERROR, "Failed to send p2p message fully, only sent: " + std::to_string(size) + " out of " + std::to_string(msg_size));
+                Logger::get_or().log(LogLevel::ERROR, "Failed to send p2p message fully", "NETWORK");
             }
             tx_buf->clear();
     });
@@ -109,10 +109,10 @@ void Broker::send_broadcast(const BrokerMessage& msg) {
         span, 
         [msg_size, tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t size) mutable {
         if(ec) { 
-            Logger::get_or().log(LogLevel::ERROR, "Send broadcast failed with error: " + ec.message());
+            Logger::get_or().log(LogLevel::ERROR, "Send broadcast failed with error: " + ec.message(), "NETWORK");
         }
         if(size != msg_size) {
-            Logger::get_or().log(LogLevel::ERROR, "Failed to send broadcast message fully, only sent: " + std::to_string(size) + " out of " + std::to_string(msg_size));
+            Logger::get_or().log(LogLevel::ERROR, "Failed to send broadcast message fully", "NETWORK");
         }
         tx_buf->clear();
     });
