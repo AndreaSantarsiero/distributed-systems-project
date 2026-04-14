@@ -97,6 +97,15 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
         return;
     }
 
+    for(auto& ref : msg.to_append()) {
+        broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), ref.epoch(), ref.index()));
+        if(to_commit_.find(ref.epoch()) != to_commit_.end() && to_commit_[ref.epoch()].find(ref.index()) != to_commit_[ref.epoch()].end()) {
+            continue;
+        }
+        log(LogLevel::INFO, "Appended message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
+        to_commit_[ref.epoch()][ref.index()] = ref;
+    }
+
     //FIXME
     // bool out_of_sync = false;
     // for (const auto& entry : msg.to_append()) {
