@@ -58,6 +58,7 @@ void Broker::stop() {
 void Broker::reset() {
     auto new_state = std::make_unique<InitBrokerState>(*this);
     transition(std::move(new_state));
+    set_uuid(0);
 }
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {

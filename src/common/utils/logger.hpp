@@ -8,14 +8,6 @@
 
 namespace chat {
 
-// enum class LogLevel : uint8_t {
-//     DEBUG,
-//     INFO,
-//     WARN,
-//     ERROR,
-//     FATAL
-// };
-
 class LogLevel
 {
     public:
