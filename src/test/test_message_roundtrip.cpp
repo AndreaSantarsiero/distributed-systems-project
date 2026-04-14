@@ -134,19 +134,6 @@ TEST(MessageRoundTrip, NewChatMessage) {
     EXPECT_EQ(casted->msg(), "Hello, distributed world!");
 }
 
-TEST(MessageRoundTrip, BrokerJoinMessage) {
-    BrokerJoinMessage original(7, "192.168.1.50", 9090);
-    auto result = round_trip(original);
-    ASSERT_NE(result, nullptr);
-    auto* casted = dynamic_cast<BrokerJoinMessage*>(result.get());
-    ASSERT_NE(casted, nullptr);
-    EXPECT_EQ(casted->uuid(), 7u);
-    EXPECT_EQ(casted->addr(), "192.168.1.50")
-        << "Address should survive round-trip (check deserializer variable names)";
-    EXPECT_EQ(casted->port(), 9090);
-}
-
-
 // Messages with vector<Entry> payload
 TEST(MessageRoundTrip, LogAppendMessageEmpty) {
     std::vector<Entry> empty;

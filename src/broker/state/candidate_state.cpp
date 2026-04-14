@@ -18,7 +18,6 @@ CandidateState::~CandidateState(){}
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() <= term_) return;
     auto& queue = queue_;
-    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.current_epoch());
     auto leader = msg.leader_uuid();
     auto leader_desc = broker_map().fetch(leader);
     if(!leader_desc.has_value()) {
@@ -26,6 +25,7 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
         broker().reset();
         return;
     }
+    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue) {
         broker().send_to(leader_desc.value(), ref);
@@ -35,7 +35,6 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
 void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     if(msg.epoch() <= term_) return;
     auto& queue = queue_;
-    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
     auto leader = msg.leader_uuid();
     auto leader_desc = broker_map().fetch(leader);
     if(!leader_desc.has_value()) {
@@ -43,6 +42,7 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
         broker().reset();
         return;
     }
+    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue) {
         broker().send_to(leader_desc.value(), ref);
@@ -92,11 +92,6 @@ void CandidateState::on_retransmit(const RetransmitMessage& msg) {
 void CandidateState::on_logack(const LogAckMessage& msg) {
     (void) msg;
     //I'm a candidate, I'm getting acks either obsolete or misdirected.
-}
-
-void CandidateState::on_join(const BrokerJoinMessage& msg) {
-    (void) msg;
-    //Discovery/Leaving/Quiescence is turned off during elections.
 }
 
 void CandidateState::on_leave(const BrokerLeaveMessage& msg) {

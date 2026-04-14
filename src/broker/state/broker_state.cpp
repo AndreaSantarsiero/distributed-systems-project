@@ -27,6 +27,28 @@ BrokerMap& BrokerState::broker_map() {
     return net_map_;
 }
 
+void BrokerState::apply_entry(Entry& entry) {
+    switch(entry.type()){
+        case Entry::Type::MSG: {
+            auto str = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
+            log(LogLevel::INFO, "Message: "+str);
+            break;
+        }
+        case Entry::Type::JOIN: {
+            auto bd = std::get<static_cast<uint8_t>(Entry::Type::JOIN)>(entry.data());
+            log(LogLevel::INFO, "UUID: "+std::to_string(bd.uuid())+"Joined with addr/port: "+bd.address()+"/"+std::to_string(bd.port()));
+            broker_map().remove(bd.uuid());
+            break;
+        }
+        case Entry::Type::LEAVE: {
+            auto uuid = std::get<static_cast<uint8_t>(Entry::Type::LEAVE)>(entry.data());
+            log(LogLevel::INFO, "UUID: "+std::to_string(uuid)+" Left");
+            broker_map().remove(uuid);
+            break;
+        }
+    }
+}
+
 void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
     Logger::get_or().log(lvl, msg, name());
 }

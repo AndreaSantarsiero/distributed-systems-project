@@ -37,10 +37,6 @@ class VoterState : public BrokerState {
         /**
          * @brief Handling of this message is to be dropped during this state.
          */
-        void on_join(const BrokerJoinMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_leave(const BrokerLeaveMessage& msg) override;
         /**
          * @brief Handling of this message is to be dropped during this state.

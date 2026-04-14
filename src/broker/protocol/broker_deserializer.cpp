@@ -198,22 +198,6 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             auto res = std::make_unique<MapAckMessage>(uuid);
             return res;
         } break;
-        case message_type::BROKER_JOIN: {
-            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
-            uint64_t uuid;
-            std::string address;
-            uint16_t port;
-            deserializer_.deserialize_numeric(uuid);
-            uint16_t address_len;
-            deserializer_.deserialize_numeric(address_len);
-            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len+sizeof(uint16_t))) return invalidate();
-            std::string addr(address_len, 0);
-            deserializer_.deserialize_indexed(addr, address_len);
-            deserializer_.deserialize_numeric(port);
-            valid_ = has_packet();
-            auto res = std::make_unique<BrokerJoinMessage>(uuid, addr, port);
-            return res;
-        } break;
         case message_type::BROKER_LEAVE: {
             if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
             uint64_t uuid;

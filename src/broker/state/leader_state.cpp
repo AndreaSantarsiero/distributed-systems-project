@@ -62,7 +62,6 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
     
     this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(msg.uuid()) + " from " + sender.address().to_string());
     //FIXME appendtolog with new log.
-    broker().send_broadcast(BrokerJoinMessage{msg.uuid(), sender.address().to_string(), sender.port()});
     check_quorum();
 }
 
@@ -173,11 +172,6 @@ void LeaderState::on_map(const BrokerMapMessage& msg) {
     //If this happens it means that eventually we'll get a logappend that will invalidate either him or us.
 }
 
-void LeaderState::on_join(const BrokerJoinMessage& msg) {
-    (void) msg;
-    //Only way we receive this is if it's stagnant.
-}
-
 void LeaderState::on_endquiescence(const EndQuiescenceMessage& msg) {
     (void) msg;
     //Only way we receive this is if it's stagnant.
@@ -191,7 +185,7 @@ void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
     append_timer_.cancel();
     quiescent_discovery_timer_.cancel();
     liveness_timer_.cancel();
-    auto next_state = std::make_unique<WorkerState>(std::move(*this), epoch);
+    auto next_state = std::make_unique<WorkerState>(std::move(*this), uuid, epoch);
     broker().transition(std::move(next_state));
 }
 

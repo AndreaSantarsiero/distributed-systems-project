@@ -6,7 +6,6 @@
 #include "log/log_state.hpp"
 
 #include <cstdint>
-#include <string>
 #include <vector>
 #include <boost/asio/ip/udp.hpp>
 
@@ -26,7 +25,6 @@ enum class message_type : uint8_t {
     DISCOVERY,
     MAP_SEND,
     MAP_ACK,
-    BROKER_JOIN,
     BROKER_LEAVE,
     END_QUIESCENCE
 };
@@ -191,21 +189,6 @@ class MapAckMessage : public BrokerMessage {
         ~MapAckMessage() override;
     private:
         uint64_t uuid_;
-};
-
-class BrokerJoinMessage : public BrokerMessage {
-    public:
-        BrokerJoinMessage(uint64_t uuid, std::string addr, uint16_t port);
-        void get_handled(MessageHandler& handler) const override;
-        std::size_t serialize(std::vector<uint8_t>& buf) const override;
-        uint64_t uuid() const;
-        const std::string& addr() const;
-        uint16_t port() const;
-        ~BrokerJoinMessage() override;
-    private:
-        uint64_t uuid_;
-        std::string addr_;
-        uint16_t port_;
 };
 
 class BrokerLeaveMessage : public BrokerMessage {

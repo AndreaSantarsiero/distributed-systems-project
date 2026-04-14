@@ -79,10 +79,14 @@ class LogState {
         std::optional<EntryData> get_index(uint64_t epoch, uint64_t index) const;
         uint64_t current_epoch() const;
         uint64_t latest_index(uint64_t epoch) const;
+        uint64_t latest_log_epoch() const;
+        uint64_t latest_log_index() const;
     private:
         std::unordered_map<uint64_t, EpochLog> epochs_;
         uint64_t created_epoch_;
         uint64_t latest_epoch_;
+        uint64_t latest_log_epoch_;
+        uint64_t latest_log_index_;
 };
 
 }
