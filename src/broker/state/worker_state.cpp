@@ -105,26 +105,7 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
         log(LogLevel::INFO, "Appended message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
         to_commit_[ref.epoch()][ref.index()] = ref;
     }
-
-    //FIXME
-    // bool out_of_sync = false;
-    // for (const auto& entry : msg.to_append()) {
-    //     auto status = log().append_message(entry);
-    //     if (status == LogStatus::OUT_OF_SEQUENCE) {
-    //         out_of_sync = true;
-    //         break;
-    //     } else {
-    //         auto dest = broker_map().fetch(*leader_uuid_);
-    //         if (dest) broker().send_to(*dest, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
-    //     }
-    // }
-
-    // if (out_of_sync) {
-    //     auto ep = log().current_epoch();
-    //     auto idx = log().latest_index(ep);
-    //     auto dest = broker_map().fetch(*leader_uuid_);
-    //     if (dest) broker().send_to(*dest, RetransmitRequestMessage{broker().uuid(), ep, idx});
-    // }
+    
 }
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
