@@ -1,13 +1,56 @@
 #include "broker_deserializer.hpp"
 #include "network/network_map.hpp"
 #include "protocol/broker_message.hpp"
-#include "state/chat_state.hpp"
+#include "log/log_state.hpp"
 #include "utils/serialization.hpp"
+
 #include <cstddef>
 #include <string>
 
-
 namespace chat::broker {
+
+bool MessageDeserializer::deserialize_entry(Entry& e) {
+    if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint8_t))) return false;
+    uint64_t epoch, index;                
+    deserializer_.deserialize_numeric(epoch);
+    deserializer_.deserialize_numeric(index);
+    uint8_t type;
+    deserializer_.deserialize_numeric(type);
+    switch(static_cast<Entry::Type>(type)){
+        case Entry::Type::MSG: {
+            if(deserializer_.available()<(sizeof(uint16_t))) return false;
+            uint16_t msg_len;
+            deserializer_.deserialize_numeric(msg_len);
+            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return false;
+            ChatMessage msg(msg_len, 0);
+            deserializer_.deserialize_indexed(msg, msg_len);
+            e = Entry(epoch, index, msg);
+            break;
+        }
+        case Entry::Type::JOIN: {
+            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return false;
+            uint64_t uuid;
+            uint16_t addr_len;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(addr_len);
+            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*addr_len+sizeof(uint16_t))) return false;
+            std::string addr(addr_len, 0);
+            deserializer_.deserialize_indexed(addr, addr_len);
+            uint16_t port;
+            deserializer_.deserialize_numeric(port);
+            e = Entry(epoch, index, BrokerDescriptor(uuid, addr, port));
+            break;
+        }
+        case Entry::Type::LEAVE: { 
+            if(deserializer_.available()<(sizeof(uint64_t))) return false;
+            uint64_t uuid;
+            deserializer_.deserialize_numeric(uuid);
+            e = Entry(epoch, index, uuid);
+            break;
+        }
+    }
+    return true;
+}
 
 MessageDeserializer::MessageDeserializer(std::span<uint8_t> data)
 : deserializer_(data), valid_(true) {
@@ -47,16 +90,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             deserializer_.deserialize_numeric(log_len);
             std::vector<Entry> to_append(log_len);
             for(auto& ref : to_append) {
-                if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return invalidate();
-                uint64_t epoch, index;                
-                deserializer_.deserialize_numeric(epoch);
-                deserializer_.deserialize_numeric(index);
-                uint16_t msg_len;
-                deserializer_.deserialize_numeric(msg_len);
-                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
-                ChatMessage msg(msg_len, 0);
-                deserializer_.deserialize_indexed(msg, msg_len);
-                ref = Entry(epoch, index, msg);
+                if(!deserialize_entry(ref)) return invalidate();
             }
             valid_ = has_packet();
             auto res = std::make_unique<LogAppendMessage>(leader_uuid, current, std::move(to_append));
@@ -100,16 +134,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             deserializer_.deserialize_numeric(vec_len);
             std::vector<Entry> retransmitted(vec_len);
             for(auto& ref : retransmitted) {
-                if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return invalidate();
-                uint64_t epoch, index;                
-                deserializer_.deserialize_numeric(epoch);
-                deserializer_.deserialize_numeric(index);
-                uint16_t msg_len;
-                deserializer_.deserialize_numeric(msg_len);
-                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
-                ChatMessage msg(msg_len, 0);
-                deserializer_.deserialize_indexed(msg, msg_len);
-                ref = Entry(epoch, index, msg);
+                if(!deserialize_entry(ref)) return invalidate();
             }
             valid_ = has_packet();
             auto res = std::make_unique<RetransmitMessage>(leader_uuid, std::move(retransmitted));
@@ -155,7 +180,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 deserializer_.deserialize_numeric(uuid);
                 uint16_t address_len;
                 deserializer_.deserialize_numeric(address_len);
-                if(deserializer_.available()<(sizeof(ChatMessage::value_type)*address_len+sizeof(uint16_t))) return invalidate();
+                if(deserializer_.available()<(sizeof(std::string::value_type)*address_len+sizeof(uint16_t))) return invalidate();
                 std::string addr(address_len, 0);
                 deserializer_.deserialize_indexed(addr, address_len);
                 deserializer_.deserialize_numeric(port);

@@ -8,17 +8,18 @@
 #include "broker.hpp"
 #include "protocol/broker_message.hpp"
 #include "config/broker_config.hpp"
+#include "state/worker_state.hpp"
 
 namespace chat::broker {
 
 LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 : BrokerState(std::move(base)), 
-epoch_(epoch),
 quiescent_(quiescent), 
-next_uuid_counter_(broker().uuid() + 1),
+epoch_(epoch),
 append_timer_(broker().context()),
 quiescent_discovery_timer_(broker().context()), 
-liveness_timer_(broker().context())
+liveness_timer_(broker().context()),
+next_uuid_counter_(broker().uuid() + 1)
 {
     // Ensure leader is in its own broker map
     broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), "", 0));
@@ -27,8 +28,6 @@ liveness_timer_(broker().context())
     if (!quiescent_) {
         start_append_broadcast();
         start_liveness_check();
-    } else {
-        start_quiescent_discovery();
     }
 }
 
@@ -77,7 +76,7 @@ void LeaderState::on_logappend(const LogAppendMessage& msg) {
     if (msg.leader_uuid() == broker().uuid()) return;
     if (msg.current_epoch() > epoch_) {
         this->log(LogLevel::INFO, "Yielding leadership to another operating leader uuid: "+ std::to_string(msg.leader_uuid()));
-        yield_leadership(msg.leader_uuid());
+        yield_leadership(msg.leader_uuid(), msg.current_epoch());
     } else {
         this->log(LogLevel::DEBUG, "Ignored stagnant LogAppendMessage");
     }
@@ -100,7 +99,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
         uint64_t new_commit = current_commit_index_.value_or(0);
         bool commit_advanced = false;
         
-        auto highest_idx = chat().latest_index(epoch_);
+        auto highest_idx = log().latest_index(epoch_);
         if (highest_idx > 0) {
             for (uint64_t idx = highest_idx - 1; ; idx--) {
                 if (current_commit_index_ && idx <= *current_commit_index_) break;
@@ -134,25 +133,25 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
 
 void LeaderState::on_logcommit(const LogCommitMessage& msg) {
     if(msg.leader_uuid() == broker().uuid()) return;
-    if(msg.epoch() > chat().current_epoch()) {
+    if(msg.epoch() > log().current_epoch()) {
         this->log(LogLevel::INFO, "Yielding leadership to another operating leader uuid: "+ std::to_string(msg.leader_uuid()));
-        yield_leadership(msg.leader_uuid());
+        yield_leadership(msg.leader_uuid(), msg.epoch());
     }
     //Drop message in any other case.
 }
 
 void LeaderState::on_newmessage(const NewChatMessage& msg) {
-    if (quiescent_) return;
-    auto my_epoch = chat().current_epoch();
-    auto my_index = chat().latest_index(my_epoch);
+    // if (quiescent_) return;
+    // auto my_epoch = log().current_epoch();
+    // auto my_index = log().latest_index(my_epoch);
+    (void) msg;
     //FIXME put in temporary queue that gets propagated with logappend
-    chat().append_message(my_epoch, my_index, msg.msg());
 }
 
 void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     auto dest = broker_map().fetch(msg.uuid());
     if (dest) {
-        auto entries = chat().get_all_since(msg.epoch(), msg.index());
+        auto entries = log().get_all_since(msg.epoch(), msg.index());
         if(entries.empty()) return;
         broker().send_to(*dest, RetransmitMessage{broker().uuid(), std::move(entries)});
     }
@@ -188,15 +187,14 @@ uint64_t LeaderState::generate_uuid() {
     return next_uuid_counter_++;
 }
 
-void LeaderState::start_quiescent_discovery() {
-    broker().send_broadcast(DiscoveryMessage{});
-
-    quiescent_discovery_timer_.expires_after(BrokerConfig::get().leader_quiescent_discovery_t());
-    quiescent_discovery_timer_.async_wait([this](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
-        start_quiescent_discovery();
-    });
+void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
+    append_timer_.cancel();
+    quiescent_discovery_timer_.cancel();
+    liveness_timer_.cancel();
+    auto next_state = std::make_unique<WorkerState>(std::move(*this), epoch);
+    broker().transition(std::move(next_state));
 }
+
 
 void LeaderState::start_liveness_check() {
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
@@ -262,7 +260,7 @@ void LeaderState::restart_as_init() {
 
 void LeaderState::start_append_broadcast() {
     uint64_t start_idx = current_commit_index_ ? (*current_commit_index_ + 1) : 0;
-    auto entries = chat().get_all_since(epoch_, start_idx);
+    auto entries = log().get_all_since(epoch_, start_idx);
     broker().send_broadcast(LogAppendMessage{broker().uuid(), epoch_, std::move(entries)});
 
     append_timer_.expires_after(BrokerConfig::get().leader_append_t());
@@ -277,7 +275,6 @@ void LeaderState::enter_quiescence() {
     quiescent_ = true;
     append_timer_.cancel();
     liveness_timer_.cancel();
-    start_quiescent_discovery();
 }
 
 void LeaderState::exit_quiescence_and_start_operation() {

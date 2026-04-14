@@ -7,7 +7,6 @@
 #include "broker.hpp" 
 
 #include <memory>
-#include <stdexcept>
 
 namespace chat::broker {
 
@@ -51,11 +50,11 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
 }
 
 void CandidateState::on_retransmitreq(const RetransmitRequestMessage& msg) {
-    if(msg.epoch() > chat().current_epoch()) return;
-    if(msg.index() > chat().latest_index(msg.epoch())) return;
+    if(msg.epoch() > log().current_epoch()) return;
+    if(msg.index() > log().latest_index(msg.epoch())) return;
     auto dest = broker_map().fetch(msg.uuid());
     if(!dest.has_value()) return;
-    auto to_send = chat().get_all_since(msg.epoch(), msg.index());
+    auto to_send = log().get_all_since(msg.epoch(), msg.index());
     auto retransmit = RetransmitMessage(broker().uuid(), std::move(to_send));
     broker().send_to(dest.value(), retransmit);
 }
@@ -66,8 +65,8 @@ void CandidateState::on_newmessage(const NewChatMessage& msg) {
 
 void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() <= term_) return;
-    if(msg.log_epoch() < chat().current_epoch()) return;
-    if(msg.log_index() < chat().latest_index(chat().current_epoch())) return;
+    if(msg.log_epoch() < log().current_epoch()) return;
+    if(msg.log_index() < log().latest_index(log().current_epoch())) return;
     if(msg.uuid() <= broker().uuid()) return;
     this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
     auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index());

@@ -16,6 +16,7 @@ class MessageDeserializer {
         bool valid() const;
         std::unique_ptr<BrokerMessage> get_message();
     private:
+        bool deserialize_entry(Entry& e);
         std::nullptr_t invalidate();
         bool has_packet();
         SerializedIStream deserializer_;

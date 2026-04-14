@@ -4,7 +4,6 @@
 #include "state/broker_state.hpp"
 
 #include <boost/asio/steady_timer.hpp>
-#include <chrono>
 
 namespace chat::broker {
 

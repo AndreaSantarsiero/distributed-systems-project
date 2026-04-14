@@ -39,8 +39,8 @@ void WorkerState::on_leader_timeout() {
 
 void WorkerState::initiate_election() {
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(epoch_ + 1));
-    auto last_epoch = chat().current_epoch();
-    auto last_index = chat().latest_index(last_epoch);
+    auto last_epoch = log().current_epoch();
+    auto last_index = log().latest_index(last_epoch);
     broker().send_broadcast(RequestVoteMessage{broker().uuid(), epoch_ + 1, last_epoch, last_index});
     
     auto new_state = std::make_unique<CandidateState>(std::move(*this), epoch_ + 1);
@@ -95,8 +95,8 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 
     bool out_of_sync = false;
     for (const auto& entry : msg.to_append()) {
-        auto status = chat().append_message(entry.epoch(), entry.index(), entry.msg());
-        if (status == ChatStatus::OUT_OF_SEQUENCE) {
+        auto status = log().append_message(entry);
+        if (status == LogStatus::OUT_OF_SEQUENCE) {
             out_of_sync = true;
             break;
         } else {
@@ -106,8 +106,8 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
     }
 
     if (out_of_sync) {
-        auto ep = chat().current_epoch();
-        auto idx = chat().latest_index(ep);
+        auto ep = log().current_epoch();
+        auto idx = log().latest_index(ep);
         auto dest = broker_map().fetch(*leader_uuid_);
         if (dest) broker().send_to(*dest, RetransmitRequestMessage{broker().uuid(), ep, idx});
     }
@@ -123,8 +123,8 @@ void WorkerState::on_logcommit(const LogCommitMessage& msg) {
 void WorkerState::on_retransmit(const RetransmitMessage& msg) {
     leader_uuid_ = msg.leader_uuid();
     for (const auto& entry : msg.retransmitted()) {
-        auto status = chat().append_message(entry.epoch(), entry.index(), entry.msg());
-        if (status == ChatStatus::OK && leader_uuid_.has_value()) {
+        auto status = log().append_message(entry);
+        if (status == LogStatus::OK && leader_uuid_.has_value()) {
             auto dest = broker_map().fetch(*leader_uuid_);
             if (dest) broker().send_to(*dest, LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
         }
@@ -145,8 +145,8 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
     if (quiescent_) return;
     if (msg.term() <= epoch_) return;
 
-    auto my_epoch = chat().current_epoch();
-    auto my_index = chat().latest_index(my_epoch);
+    auto my_epoch = log().current_epoch();
+    auto my_index = log().latest_index(my_epoch);
     bool vote = false;
 
     if (msg.log_epoch() > my_epoch) {

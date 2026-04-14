@@ -5,8 +5,6 @@
 #include "protocol/message_handler.hpp"
 #include "utils/logger.hpp"
 
-using ChatState = chat::ChatState;
-
 namespace chat::broker {
 
 class Broker;
@@ -24,14 +22,14 @@ class BrokerState : public MessageHandler {
         BrokerState &operator=(const BrokerState& other) = delete;
         Broker& broker();
         const Broker& broker() const;
-        ChatState& chat();
+        LogState& log();
         BrokerMap& broker_map();
 
         virtual std::string name() const = 0;
         void log(LogLevel::Level lvl, std::string_view msg) const;
     private:
         Broker& broker_;
-        ChatState chat_state_;
+        LogState log_state_;
         BrokerMap net_map_;
 };
 

@@ -2,7 +2,6 @@ find_package(Boost REQUIRED)
 
 add_library(common_lib STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/network/network.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/state/chat_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/utils/serialization.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/utils/logger.cpp"
 )
@@ -11,7 +10,6 @@ add_library(common_lib STATIC
 target_sources(common_lib
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/network/network.hpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/state/chat_state.hpp"
 
 )
 

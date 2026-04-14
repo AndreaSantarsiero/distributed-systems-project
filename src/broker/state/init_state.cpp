@@ -1,7 +1,6 @@
 #include "init_state.hpp"
 
 #include <boost/asio/error.hpp>
-#include <iostream>
 #include <random>
 
 #include "broker.hpp"

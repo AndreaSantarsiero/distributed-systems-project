@@ -3,7 +3,7 @@
 
 #include "network/network_map.hpp"
 #include "protocol/message.hpp"
-#include "state/chat_state.hpp"
+#include "log/log_state.hpp"
 
 #include <cstdint>
 #include <string>

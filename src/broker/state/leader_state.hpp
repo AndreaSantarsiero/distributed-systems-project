@@ -38,8 +38,8 @@ class LeaderState final : public BrokerState {
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
     private:
         uint64_t generate_uuid();
+        void yield_leadership(uint64_t leader, uint64_t epoch);
         void start_append_broadcast();
-        void start_quiescent_discovery();
         void start_liveness_check();
         void check_liveness();
         void remove_broker(uint64_t uuid, const std::string& reason);

@@ -1,7 +1,7 @@
 #include "broker_message.hpp"
 
+#include "log/log_state.hpp"
 #include "message_handler.hpp"
-#include "state/chat_state.hpp"
 #include "utils/serialization.hpp"
 #include <cstddef>
 #include <cstdint>
@@ -10,6 +10,36 @@
 namespace chat::broker {
 
 BrokerMessage::~BrokerMessage(){};
+
+std::size_t serialize_entry(SerializedOStream& serializer, const Entry& e) {
+    serializer.serialize_numeric(e.epoch());
+    serializer.serialize_numeric(e.index());
+    serializer.serialize_numeric(static_cast<uint8_t>(e.type()));
+    switch(e.type()) {
+        case Entry::Type::MSG: {
+            const auto data = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(e.data());
+            uint16_t size = data.size();
+            serializer.serialize_numeric(size);
+            serializer.serialize_indexed(data, size);
+            break;
+        }
+        case Entry::Type::JOIN: {
+            const auto data = std::get<static_cast<uint8_t>(Entry::Type::JOIN)>(e.data());
+            serializer.serialize_numeric(data.uuid());
+            uint16_t size = data.address().size();
+            serializer.serialize_numeric(size);
+            serializer.serialize_indexed(data.address(), size);
+            serializer.serialize_numeric(data.port());
+            break;
+        }
+        case Entry::Type::LEAVE: {
+            const auto data = std::get<static_cast<uint8_t>(Entry::Type::LEAVE)>(e.data());
+            serializer.serialize_numeric(data);
+            break;
+        }
+    }
+    return e.serialized_size();
+}
 
 NewChatMessage::NewChatMessage(uint64_t uuid, ChatMessage msg)
 : uuid_(uuid), msg_(msg) {}
@@ -56,12 +86,7 @@ std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(entries_size);
     std::size_t payload_size = 0;
     for(auto& e : to_append_) {
-        serializer.serialize_numeric(e.epoch());
-        serializer.serialize_numeric(e.index());
-        uint16_t size = e.msg().size();
-        serializer.serialize_numeric(size);
-        serializer.serialize_indexed(e.msg(), size);
-        payload_size += e.serialized_size();
+        payload_size += serialize_entry(serializer, e);
     }
     return sizeof(id) + sizeof(leader_uuid_) + sizeof(current_epoch_) + sizeof(entries_size) + payload_size;
 }
@@ -189,12 +214,7 @@ std::size_t RetransmitMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(entries_size);
     std::size_t payload_size = 0;
     for(auto& e : retransmitted_) {
-        serializer.serialize_numeric(e.epoch());
-        serializer.serialize_numeric(e.index());
-        uint16_t size = e.msg().size();
-        serializer.serialize_numeric(size);
-        serializer.serialize_indexed(e.msg(), size);
-        payload_size += e.serialized_size();
+        payload_size += serialize_entry(serializer, e);
     }
     return sizeof(id) + sizeof(leader_uuid_) + sizeof(entries_size) + payload_size;
 }

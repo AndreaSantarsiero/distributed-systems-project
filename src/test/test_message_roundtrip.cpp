@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include "protocol/broker_message.hpp"
 #include "protocol/broker_deserializer.hpp"
-#include "state/chat_state.hpp"
+#include "log/log_state.hpp"
 #include "network/network_map.hpp"
 
 #include <cstdint>
@@ -178,13 +178,16 @@ TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
     ASSERT_EQ(re.size(), 3u);
     EXPECT_EQ(re[0].epoch(), 0u);
     EXPECT_EQ(re[0].index(), 0u);
-    EXPECT_EQ(re[0].msg(), "first");
+    auto data0 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[0].data());
+    EXPECT_EQ(data0, "first");
     EXPECT_EQ(re[1].epoch(), 0u);
     EXPECT_EQ(re[1].index(), 1u);
-    EXPECT_EQ(re[1].msg(), "second");
+    auto data1 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[1].data());
+    EXPECT_EQ(data1, "second");
     EXPECT_EQ(re[2].epoch(), 1u);
     EXPECT_EQ(re[2].index(), 0u);
-    EXPECT_EQ(re[2].msg(), "third");
+    auto data2 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[2].data());
+    EXPECT_EQ(data2, "third");
 }
 
 TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
@@ -202,7 +205,8 @@ TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
     ASSERT_EQ(re.size(), 1u);
     EXPECT_EQ(re[0].epoch(), 2u);
     EXPECT_EQ(re[0].index(), 5u);
-    EXPECT_EQ(re[0].msg(), "retransmitted");
+    auto data = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[0].data());
+    EXPECT_EQ(data, "retransmitted");
 }
 
 
@@ -230,6 +234,41 @@ TEST(MessageRoundTrip, BrokerMapMessage) {
     EXPECT_EQ(map[1].port(), 5001);
 }
 
+TEST(MessageRoundTrip, LogSerializeJoin) {
+    std::vector<Entry> e{Entry(4,5,BrokerDescriptor(10, "WOW", 25565))};
+    LogAppendMessage original(2, 3, std::move(e));
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->leader_uuid(), 2u);
+    EXPECT_EQ(casted->current_epoch(), 3u);
+    auto entry = casted->to_append();
+    EXPECT_EQ(entry[0].epoch(), 4);
+    EXPECT_EQ(entry[0].index(), 5);
+    auto data = std::get<(uint8_t)Entry::Type::JOIN>(entry[0].data());
+    auto mock = BrokerDescriptor(10, "WOW", 25565);
+    EXPECT_EQ(data.address(), mock.address());
+    EXPECT_EQ(data.port(), mock.port());
+    EXPECT_EQ(data.uuid(), mock.uuid());
+}
+
+TEST(MessageRoundTrip, LogSerializeLeave) {
+    std::vector<Entry> e{Entry(4,5, (uint64_t)1001)};
+    LogAppendMessage original(2, 3, std::move(e));
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->leader_uuid(), 2u);
+    EXPECT_EQ(casted->current_epoch(), 3u);
+    auto entry = casted->to_append();
+    EXPECT_EQ(entry[0].epoch(), 4);
+    EXPECT_EQ(entry[0].index(), 5);
+    auto data = std::get<(uint8_t)Entry::Type::LEAVE>(entry[0].data());
+    auto mock = 1001u;
+    EXPECT_EQ(data, mock);
+}
 
 // Edge case: empty string
 TEST(MessageRoundTrip, NewChatMessageEmptyString) {

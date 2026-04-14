@@ -8,7 +8,6 @@
 #include "broker.hpp"
 #include "config/broker_config.hpp"
 
-#include <iostream>
 #include <random>
 
 namespace chat::broker {
@@ -70,10 +69,10 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
 }
 
 void VoterState::on_retransmit(const RetransmitMessage& msg) {
-    auto& current = BrokerState::chat();
+    auto& current = log();
     for(const auto& ref : msg.retransmitted()) {
         if(ref.index() <= current.latest_index(ref.epoch())) continue;
-        current.append_message(ref.epoch(), ref.index(), ref.msg());
+        current.append_message(ref);
     }
 }
 
