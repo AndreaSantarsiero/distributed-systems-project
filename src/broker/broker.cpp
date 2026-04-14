@@ -55,6 +55,11 @@ void Broker::stop() {
     queue_.push_back(nullptr);
 }
 
+void Broker::reset() {
+    auto new_state = std::make_unique<InitBrokerState>(*this);
+    transition(std::move(new_state));
+}
+
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {
     state_ = std::move(new_state);
 }

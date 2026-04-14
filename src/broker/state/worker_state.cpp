@@ -2,7 +2,6 @@
 
 #include <boost/asio/error.hpp>
 #include <cstdint>
-#include <iostream>
 #include <random>
 
 #include "broker.hpp"
@@ -84,8 +83,9 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 
     auto leader_desc = broker_map().fetch(leader_uuid_.value());
     if(!leader_desc.has_value()) {
-        //FIXME reset broker to reconnect
-        throw std::logic_error("Broker map was out of sync, resetting!");
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
     }
     //Heartbeat ack
     if (msg.to_append().empty()) {

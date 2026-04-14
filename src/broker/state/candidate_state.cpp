@@ -23,8 +23,9 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
     auto leader = msg.leader_uuid();
     auto leader_desc = broker_map().fetch(leader);
     if(!leader_desc.has_value()) {
-        //FIXME reset broker to reconnect
-        throw std::logic_error("Broker map was out of sync, resetting!");
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
     }
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue) {
@@ -39,8 +40,9 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     auto leader = msg.leader_uuid();
     auto leader_desc = broker_map().fetch(leader);
     if(!leader_desc.has_value()) {
-        //FIXME reset broker to reconnect
-        throw std::logic_error("Broker map was out of sync, resetting!");
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
     }
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue) {

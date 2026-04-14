@@ -23,6 +23,7 @@ class Broker {
         void start();
         void stop();
         //State pattern
+        void reset();
         void transition(std::unique_ptr<BrokerState> new_state);
         //Net
         void send_to(BrokerDescriptor to, const BrokerMessage& msg);
@@ -33,7 +34,7 @@ class Broker {
         uint64_t uuid() const;
         boost::asio::ip::udp::endpoint local_endpoint() const;
         boost::asio::io_context& context();
-        
+
         Broker(Broker&& other) = delete;
         Broker(const Broker& other) = delete;
         Broker &operator=(const Broker& other) = delete;

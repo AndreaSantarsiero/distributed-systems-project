@@ -12,7 +12,6 @@
 #include <boost/system/system_error.hpp>
 
 #include <cstddef>
-#include <iostream>
 
 namespace chat {
  
@@ -43,7 +42,6 @@ void Network::start_reading(PacketHandler finish_handler) {
         for(int i = 0; i < NETWORK_WORKERS; i++) {
             _read();
         }
-        
     });
     for(int i = 0; i < NETWORK_WORKERS; i++) {
         thread_pool_.emplace_back([this](){
