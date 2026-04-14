@@ -35,6 +35,6 @@ class BrokerState : public MessageHandler {
         BrokerMap net_map_;
 };
 
-}
+} //namespace chat::broker
 
 #endif

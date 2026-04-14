@@ -3,7 +3,6 @@
 
 #include "state/broker_state.hpp"
 
-#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <boost/asio/steady_timer.hpp>
@@ -53,6 +52,6 @@ class WorkerState final : public BrokerState {
         std::optional<uint64_t> leader_uuid_;
 };
 
-}
+} //namespace chat::broker
 
 #endif

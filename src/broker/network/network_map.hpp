@@ -38,4 +38,4 @@ class BrokerMap {
         std::unordered_map<uint64_t, BrokerDescriptor> map_;
 };
 
-}
+} //namespace chat::broker

@@ -70,6 +70,6 @@ class LeaderState final : public BrokerState {
         std::unordered_map<uint64_t, PendingJoin> pending_joins_;
 };
 
-}
+} //namespace chat::broker
 
 #endif

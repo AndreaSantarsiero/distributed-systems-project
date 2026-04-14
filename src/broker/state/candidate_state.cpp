@@ -7,6 +7,7 @@
 #include "broker.hpp" 
 
 #include <memory>
+#include <stdexcept>
 
 namespace chat::broker {
 
@@ -19,13 +20,15 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() <= term_) return;
     auto& queue = queue_;
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.current_epoch());
-    //FIXME find leader
-    assert(false /*We have no way to discern uuid of leader yet.*/);
-    auto leader = broker_map().fetch(0).value();
-    //FIXME handle not knowing leader and request handling for clients.
+    auto leader = msg.leader_uuid();
+    auto leader_desc = broker_map().fetch(leader);
+    if(!leader_desc.has_value()) {
+        //FIXME reset broker to reconnect
+        throw std::logic_error("Broker map was out of sync, resetting!");
+    }
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue) {
-        broker().send_to(leader, ref);
+        broker().send_to(leader_desc.value(), ref);
     }
 }
 
@@ -33,13 +36,15 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     if(msg.epoch() <= term_) return;
     auto& queue = queue_;
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
-    //FIXME find leader
-    assert(false /*We have no way to discern uuid of leader yet.*/);
-    auto leader = broker_map().fetch(0).value();
-    //FIXME handle not knowing leader and request handling for clients.
+    auto leader = msg.leader_uuid();
+    auto leader_desc = broker_map().fetch(leader);
+    if(!leader_desc.has_value()) {
+        //FIXME reset broker to reconnect
+        throw std::logic_error("Broker map was out of sync, resetting!");
+    }
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue) {
-        broker().send_to(leader, ref);
+        broker().send_to(leader_desc.value(), ref);
     }
 }
 

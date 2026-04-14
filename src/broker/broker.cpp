@@ -4,7 +4,6 @@
 #include "state/init_state.hpp"
 #include "utils/logger.hpp"
 
-#include <iostream>
 #include <memory>
 #include <span>
 
@@ -36,9 +35,8 @@ void Broker::start() {
         while(des.valid()) {
             auto msg = des.get_message();
             if(msg) {
-                //TODO switch to a queue to guarantee order of messages and avoid race conditions.
                 msg->set_sender(sender);
-                receive(std::move(msg));
+                queue_.push_back(std::move(msg));
             }
         }
     });
@@ -47,7 +45,7 @@ void Broker::start() {
     while(running_) {
         auto ref = queue_.pop_front();
         if(ref) {
-            handle(*ref);
+            ref->get_handled(*state_);
         }
     }
 }
@@ -59,14 +57,6 @@ void Broker::stop() {
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {
     state_ = std::move(new_state);
-}
-
-void Broker::receive(std::unique_ptr<BrokerMessage> msg) {
-    queue_.push_back(std::move(msg));
-}
-
-void Broker::handle(const BrokerMessage& msg) {
-    msg.get_handled(*state_);
 }
 
 void Broker::send_to(BrokerDescriptor to, const BrokerMessage& msg) {

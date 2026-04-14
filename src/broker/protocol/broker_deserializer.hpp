@@ -22,6 +22,6 @@ class MessageDeserializer {
         bool valid_;
 }; 
 
-}
+} //namespace chat::broker
 
 #endif //BROKER_DESERIALIZER_H

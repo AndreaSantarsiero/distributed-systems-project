@@ -1,6 +1,7 @@
 #include "worker_state.hpp"
 
 #include <boost/asio/error.hpp>
+#include <cstdint>
 #include <iostream>
 #include <random>
 
@@ -77,19 +78,18 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
 
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
     reset_leader_timeout();
+    if(msg.current_epoch() < epoch_) return;
     epoch_ = msg.current_epoch();
     leader_uuid_ = msg.leader_uuid();
 
+    auto leader_desc = broker_map().fetch(leader_uuid_.value());
+    if(!leader_desc.has_value()) {
+        //FIXME reset broker to reconnect
+        throw std::logic_error("Broker map was out of sync, resetting!");
+    }
+    //Heartbeat ack
     if (msg.to_append().empty()) {
-        // Heartbeat ack: no entries to append, but confirm liveness to leader
-        if (leader_uuid_.has_value()) {
-            auto dest = broker_map().fetch(*leader_uuid_);
-            if (dest) {
-                auto ep = chat().current_epoch();
-                auto idx = chat().latest_index(ep);
-                broker().send_to(*dest, LogAckMessage{broker().uuid(), ep, idx});
-            }
-        }
+        broker().send_to(leader_desc.value(), LogAckMessage{broker().uuid(), UINT64_MAX, UINT64_MAX});
         return;
     }
 

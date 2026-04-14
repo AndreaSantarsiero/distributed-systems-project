@@ -52,6 +52,6 @@ class InitBrokerState final : public BrokerState {
         uint64_t leader_uuid_ = 0;
 };
 
-}
+} //namespace chat::broker
 
 #endif

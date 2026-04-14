@@ -26,4 +26,4 @@ class MessageHandler
         MessageHandler();
 };
 
-}
+} //namespace chat::broker

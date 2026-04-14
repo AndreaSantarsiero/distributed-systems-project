@@ -53,7 +53,6 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-
 # --- Project subdirectories ---
 add_subdirectory(src/common)
 # add_subdirectory(src/client)

@@ -230,6 +230,6 @@ class EndQuiescenceMessage : public BrokerMessage {
         uint64_t epoch_;
 };
 
-}
+} //namespace chat::broker
 
 #endif
