@@ -11,6 +11,7 @@ class LockQueue {
         LockQueue(std::size_t starting_size = 0);
         void push_back(T item);
         T pop_front();    
+        void clear();
         ~LockQueue() = default;
     private:
         std::deque<T> queue_;
@@ -36,6 +37,12 @@ T LockQueue<T>::pop_front() {
     auto ref = std::move(queue_.front());
     queue_.pop_front();
     return std::move(ref);
+}
+
+template<typename T>
+void LockQueue<T>::clear() {
+    std::unique_lock<std::mutex> lck(mx_);
+    queue_.clear();
 }
 
 
