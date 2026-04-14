@@ -49,15 +49,6 @@ TEST(DeserializerErrors, LogAppendMessageCorruptedEntries) {
     test_invalid_buffer(buf);
 }
 
-TEST(DeserializerErrors, BrokerJoinMessageTruncatedAddress) {
-    // Requires type(1) + uuid(8) + addr_len(2) = 11 bytes minimum
-    // Let's say addr_len = 10, but buffer ends immediately
-    std::vector<uint8_t> buf(11, 0);
-    buf[0] = static_cast<uint8_t>(message_type::BROKER_JOIN);
-    buf[9] = 10; buf[10] = 0; // The string size is 10
-    test_invalid_buffer(buf); // No address body, no port
-}
-
 TEST(DeserializerErrors, BrokerMapMessageTruncatedAddress) {
     // MAP_SEND requires type(1) + assigned(8) + leader(8) + map_size(2) = 19 bytes
     std::vector<uint8_t> buf(19, 0);

@@ -24,7 +24,7 @@ class BrokerState : public MessageHandler {
         const Broker& broker() const;
         LogState& log();
         BrokerMap& broker_map();
-
+        void apply_entry(Entry& entry);
         virtual std::string name() const = 0;
         void log(LogLevel::Level lvl, std::string_view msg) const;
     private:

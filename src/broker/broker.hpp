@@ -29,6 +29,7 @@ class Broker {
         void send_to(BrokerDescriptor to, const BrokerMessage& msg);
         void send_to_endpoint(const boost::asio::ip::udp::endpoint& ep, const BrokerMessage& msg);
         void send_broadcast(const BrokerMessage& msg);
+        
         //State management
         void set_uuid(uint64_t uuid);
         uint64_t uuid() const;

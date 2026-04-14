@@ -4,14 +4,15 @@
 #include "state/broker_state.hpp"
 
 #include <cstdint>
-#include <optional>
+#include <map>
 #include <boost/asio/steady_timer.hpp>
+#include <set>
 
 namespace chat::broker {
 
 class WorkerState final : public BrokerState {
     public:
-        WorkerState(BrokerState&& base, uint64_t epoch);
+        WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch);
         WorkerState(const WorkerState& other) = delete;
         WorkerState &operator=(const WorkerState& other) = delete;
         ~WorkerState() override;
@@ -19,7 +20,6 @@ class WorkerState final : public BrokerState {
         std::string name() const override { return "WORKER"; }
 
         // -- Discovery-related: other brokers joining/leaving --
-        void on_join(const BrokerJoinMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
 
@@ -46,10 +46,13 @@ class WorkerState final : public BrokerState {
         void initiate_election();
         void enter_quiescence();
 
-        uint64_t epoch_;
+        std::map<uint64_t, std::map<uint64_t, Entry>> to_commit_;
+        std::map<uint64_t, std::set<uint64_t>> delayed_committed_;
+        
+        uint64_t leader_uuid_;
+        uint64_t current_epoch_;
         bool quiescent_{false};
         boost::asio::steady_timer leader_timeout_timer_;
-        std::optional<uint64_t> leader_uuid_;
 };
 
 } //namespace chat::broker

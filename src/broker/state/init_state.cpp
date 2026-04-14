@@ -6,7 +6,6 @@
 #include "broker.hpp"
 #include "utils/logger.hpp"
 #include "state/leader_state.hpp"
-#include "state/worker_state.hpp"
 #include "config/broker_config.hpp"
 
 namespace chat::broker {
@@ -71,12 +70,6 @@ void InitBrokerState::handle_first_node() {
     b.transition(std::move(new_state));
 }
 
-void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
-    (void) msg;
-    this->log(LogLevel::DEBUG, "Ignored DiscoveryMessage from starting broker (we are evaluating leader as well)");
-    // we are not a leader, ignore discovery messages from other initializing brokers
-}
-
 void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     if (map_received_) return;
     // case 1: leader responded with broker map and assigned UUID
@@ -106,102 +99,64 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     reset_expire_timer();
 }
 
+void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
+    (void) msg;
+    //We are not in a network yet!
+}
+
 void InitBrokerState::on_mapack(const MapAckMessage& msg) {
     (void) msg;
     // we are not a leader -> ignore stray MapAck messages
 }
 
-void InitBrokerState::on_join(const BrokerJoinMessage& msg) {
-    if (!map_received_) return;
-
-    // update our map with the new broker that just joined, even if it's not us
-    broker_map().add(msg.uuid(), BrokerDescriptor(msg.uuid(), msg.addr(), msg.port()));
-
-    if (msg.uuid() != assigned_uuid_) {
-        // since this message is not for us, we just update our map and wait for the leader to confirm our join
-        return;
-    }
-
-    // our join was confirmed by the leader
-    expire_timer_.cancel();
-    discovery_timer_.cancel();
-
-    this->log(LogLevel::INFO, 
-                    "Join confirmed by leader, assigned uuid=" + std::to_string(assigned_uuid_) +
-                        ", map size=" + std::to_string(broker_map().size()));
-
-    if (broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
-        // case 1: enough brokers for fault tolerance -> become worker
-        auto& b = broker();
-        auto new_state = std::make_unique<WorkerState>(std::move(*this), /*epoch=*/0);
-        b.transition(std::move(new_state));
-    } else {
-        // case 3: not enough brokers yet -> wait for EndQuiescenceMessage
-        this->log(LogLevel::INFO, 
-            "Not enough brokers for operation yet (need " + std::to_string(BrokerConfig::get().min_brokers_for_operation()) +
-            ", have " + std::to_string(broker_map().size()) + "), waiting for more to join");
-        quiescent_wait_ = true;
-    }
-}
-
 void InitBrokerState::on_leave(const BrokerLeaveMessage& msg) {
-    if (!map_received_) return;
-    // keep our map up-to-date while waiting
-    broker_map().remove(msg.uuid());
+    (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_endquiescence(const EndQuiescenceMessage& msg) {
-    // case 3 resolution: leader signals enough brokers have joined
-    expire_timer_.cancel();
-    discovery_timer_.cancel();
-
-    this->log(LogLevel::INFO, "Received EndQuiescence: starting as worker (epoch=" + std::to_string(msg.epoch()) + ")");
-
-    auto& b = broker();
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.epoch());
-    b.transition(std::move(new_state));
+    (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_requestvote(const RequestVoteMessage& msg) {
     (void) msg;
-    this->log(LogLevel::DEBUG, "Ignored RequestVoteMessage (canceling expire timer to prevent false quorum)");
-    // an election is in progress, but we cannot vote (no uuid, no log)
-    // cancel expire timer in order to prevent false case 2
-    expire_timer_.cancel();
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_voteack(const VoteAckMessage& msg) {
     (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_logappend(const LogAppendMessage& msg) {
     (void) msg;
-    this->log(LogLevel::DEBUG, "Ignored LogAppendMessage (canceling expire timer since leader is alive)");
-    // leader is alive and broadcasting -> our discovery will be answered
-    // cancel expire timer in order to prevent false case 2
-    expire_timer_.cancel();
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_logack(const LogAckMessage& msg) {
     (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_logcommit(const LogCommitMessage& msg) {
     (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_retransmit(const RetransmitMessage& msg) {
     (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_newmessage(const NewChatMessage& msg) {
     (void) msg;
-    this->log(LogLevel::DEBUG, "Dropped NewChatMessage (node is not operational yet)");
-    // client sent us a message but we're not operational yet -> drop silently
+    //We are not in a network yet!
 }
 
 InitBrokerState::~InitBrokerState() {
@@ -209,4 +164,4 @@ InitBrokerState::~InitBrokerState() {
     expire_timer_.cancel();
 }
 
-}
+} //namespace chat::broker

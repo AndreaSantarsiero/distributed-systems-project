@@ -366,39 +366,6 @@ uint64_t MapAckMessage::uuid() const {
 
 MapAckMessage::~MapAckMessage(){};
 
-BrokerJoinMessage::BrokerJoinMessage(uint64_t uuid, std::string addr, uint16_t port)
-: uuid_(uuid), addr_(addr), port_(port) {}
-
-void BrokerJoinMessage::get_handled(MessageHandler& handler) const {
-    handler.on_join(*this);
-}
-
-std::size_t BrokerJoinMessage::serialize(std::vector<uint8_t>& buf) const {
-    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
-    uint8_t id = (uint8_t) message_type::BROKER_JOIN;
-    serializer.serialize_numeric(id);
-    serializer.serialize_numeric(uuid_);
-    uint16_t size = addr_.size();
-    serializer.serialize_numeric(size);
-    serializer.serialize_indexed(addr_, size);
-    serializer.serialize_numeric(port_);
-    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(ChatMessage::value_type)*size + sizeof(port_);
-}
-
-uint64_t BrokerJoinMessage::uuid() const {
-    return uuid_;
-}
-
-const std::string& BrokerJoinMessage::addr() const {
-    return addr_;
-}
-
-uint16_t BrokerJoinMessage::port() const {
-    return port_;
-}
-
-BrokerJoinMessage::~BrokerJoinMessage(){};
-
 BrokerLeaveMessage::BrokerLeaveMessage(uint64_t uuid)
 : uuid_(uuid) {}
 

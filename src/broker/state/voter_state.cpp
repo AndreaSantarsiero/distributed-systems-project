@@ -51,7 +51,7 @@ void VoterState::step_down_to_worker(uint64_t epoch) {
     auto queued = std::move(queue_);
     auto& b = broker();
 
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), epoch);
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), voted_, epoch);
     b.transition(std::move(new_state));
 
     if (!queued.empty()) {
@@ -70,7 +70,7 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
 
 void VoterState::on_retransmit(const RetransmitMessage& msg) {
     auto& current = log();
-    for(const auto& ref : msg.retransmitted()) {
+    for(auto ref : msg.retransmitted()) {
         if(ref.index() <= current.latest_index(ref.epoch())) continue;
         current.append_message(ref);
     }
@@ -108,11 +108,6 @@ void VoterState::on_retransmitreq(const RetransmitRequestMessage& msg) {
 void VoterState::on_logack(const LogAckMessage& msg) {
     (void) msg;
     //I'm a voter, I have no authority to reply to this, maybe I was the old leader.
-}
-
-void VoterState::on_join(const BrokerJoinMessage& msg) {
-    (void) msg;
-    //Discovery/Leaving/Quiescence is turned off during elections.
 }
 
 void VoterState::on_leave(const BrokerLeaveMessage& msg) {

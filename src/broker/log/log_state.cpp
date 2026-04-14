@@ -64,7 +64,7 @@ uint64_t EpochLog::latest_index() const {
 }
 
 LogState::LogState(uint64_t epoch) 
-: created_epoch_(epoch), latest_epoch_(epoch){
+: created_epoch_(epoch), latest_epoch_(epoch), latest_log_epoch_(epoch), latest_log_index_(-1){
     epochs_.emplace(epoch, EpochLog());
 }
 
@@ -72,6 +72,12 @@ LogStatus LogState::append_message(Entry entry) {
     if(entry.epoch() < created_epoch_ || entry.epoch() > latest_epoch_) return LogStatus::OUT_OF_SEQUENCE;
     auto& chat = epochs_.at(entry.epoch());
     auto status = chat.append(entry.index(), entry.data());
+    if(entry.epoch()>latest_log_epoch_){
+        latest_log_epoch_ = entry.epoch();
+        latest_log_index_ = entry.index();
+    } else if (entry.epoch() == latest_log_epoch_ && entry.index() > latest_log_index_) {
+        latest_log_index_ = entry.index();
+    }
     return status;
 }
 
@@ -127,6 +133,14 @@ uint64_t LogState::latest_index(uint64_t epoch) const {
     auto it = epochs_.find(epoch);
     if(it == epochs_.end()) return 0;
     return it->second.latest_index();
+}
+
+uint64_t LogState::latest_log_epoch() const {
+    return latest_log_epoch_;
+}
+
+uint64_t LogState::latest_log_index() const{
+    return latest_log_index_;
 }
 
 }

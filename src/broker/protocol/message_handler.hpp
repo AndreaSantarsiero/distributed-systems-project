@@ -18,7 +18,6 @@ class MessageHandler
         virtual void on_discovery(const DiscoveryMessage& msg);
         virtual void on_map(const BrokerMapMessage& msg);
         virtual void on_mapack(const MapAckMessage& msg);
-        virtual void on_join(const BrokerJoinMessage& msg);
         virtual void on_leave(const BrokerLeaveMessage& msg);
         virtual void on_endquiescence(const EndQuiescenceMessage& msg);
 

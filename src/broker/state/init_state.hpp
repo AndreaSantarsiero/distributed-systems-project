@@ -22,7 +22,6 @@ class InitBrokerState final : public BrokerState {
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         void on_mapack(const MapAckMessage& msg) override;
-        void on_join(const BrokerJoinMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
 
