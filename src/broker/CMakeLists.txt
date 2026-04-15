@@ -1,6 +1,6 @@
-# --- Broker logic as a static library (testable) ---
 add_library(broker_lib STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/broker.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/network/network.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/state/broker_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/state/init_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/state/leader_state.cpp"
@@ -19,17 +19,14 @@ target_include_directories(broker_lib PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-target_link_libraries(broker_lib
-    PUBLIC
-        common_lib
+target_link_libraries(broker_lib PUBLIC
+    common_lib
 )
 
-# --- Broker executable ---
 add_executable(broker_app
     "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp"
 )
 
-target_link_libraries(broker_app
-    PRIVATE
-        broker_lib
+target_link_libraries(broker_app PRIVATE
+    broker_lib
 )
