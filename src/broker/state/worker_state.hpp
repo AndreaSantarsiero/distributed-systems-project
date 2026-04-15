@@ -16,7 +16,7 @@ class WorkerState final : public BrokerState {
         WorkerState &operator=(const WorkerState& other) = delete;
         ~WorkerState() override;
 
-        std::string name() const override { return "WORKER"; }
+        constexpr std::string name() const override { return "WORKER"; }
 
         // -- Discovery-related: other brokers joining/leaving --
         void on_leave(const BrokerLeaveMessage& msg) override;

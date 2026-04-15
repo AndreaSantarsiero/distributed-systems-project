@@ -19,7 +19,7 @@ class LeaderState final : public BrokerState {
         LeaderState &operator=(const LeaderState& other) = delete;
         ~LeaderState() override;
 
-        std::string name() const override { return "LEADER"; }
+        constexpr std::string name() const override { return "LEADER"; }
         // -- Discovery and map handlers --
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_mapack(const MapAckMessage& msg) override;

@@ -14,7 +14,7 @@ class CandidateState : public BrokerState {
         CandidateState &operator=(const CandidateState& other) = delete;
         ~CandidateState() override;
 
-        std::string name() const override { return "CANDIDATE"; }
+        constexpr std::string name() const override { return "CANDIDATE"; }
 
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;

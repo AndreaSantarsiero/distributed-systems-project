@@ -16,7 +16,7 @@ class InitBrokerState final : public BrokerState {
         InitBrokerState &operator=(InitBrokerState&& other) = delete;
         ~InitBrokerState() override;
 
-        std::string name() const override { return "INIT"; }
+        constexpr std::string name() const override { return "INIT"; }
 
         // discovery flow messages
         void on_discovery(const DiscoveryMessage& msg) override;
