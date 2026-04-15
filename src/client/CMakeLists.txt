@@ -1,5 +1,5 @@
 add_library(client_lib STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/net/network.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/network/network.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/ui/ftxui_chat_ui.cpp"
 )
 

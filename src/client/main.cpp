@@ -1,171 +1,152 @@
-#include <atomic>
 #include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
 #include <mutex>
+#include <span>
 #include <string>
-#include <thread>
-#include <vector>
+
+#include "network/network.hpp"
 #include "ui/ftxui_chat_ui.hpp"
-#include "protocol/chat.hpp"
-#include "protocol/codex.hpp"
-#include "utils/time.hpp"
-#include "utils/types.hpp"
+#include "utils/logger.hpp"
+#include "utils/serialization.hpp"
 
-using namespace std::chrono_literals;
-
-
+using namespace chat::client;
 
 namespace {
 
-    /**
-     * @brief Helper to format a unix timestamp into a string for the UI
-     */
-    std::string format_time_for_ui(uint64_t timestamp_ms) {
-        auto local = utils::time::to_local_time(timestamp_ms);
-        char buffer[10];
-        std::snprintf(buffer, sizeof(buffer), "%02d:%02d:%02d", local.hour, local.minute, local.second);
-        return std::string(buffer);
-    }
+constexpr uint8_t MSG_NEW_CHAT     = 100;
 
-    struct SharedState {
-        std::mutex mtx;
-        chat::ui::AppStateSnapshot snapshot;
-        types::SessionId session_id = "test-session-001";
-        types::VectorClock local_clock = {0}; // Simplified: one element for the client
-        uint64_t next_ui_id = 1;
-    };
+// TODO da definire
+// constexpr uint8_t MSG_DISPLAY_CHAT = ;
+
+//Time to show in the UI for each message
+std::string current_time_str() {
+    auto now = std::chrono::system_clock::now();
+    auto t   = std::chrono::system_clock::to_time_t(now);
+    struct tm local{};
+    localtime_r(&t, &local);
+    char buf[9];
+    std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d",
+                  local.tm_hour, local.tm_min, local.tm_sec);
+    return buf;
 }
 
-
+}
 
 int main(int argc, char* argv[]) {
-    SharedState state;
-    
-    // Initial UI state
-    {
-        std::lock_guard<std::mutex> lock(state.mtx);
-        state.snapshot.title = "Replicated Chat (Demo)";
-        state.snapshot.connection = chat::ui::ConnectionStatus::Connected;
-        state.snapshot.status_line = "Running simulation with UI & Common Protocol";
-        state.snapshot.footer_hint = "Enter: send | Esc: quit";
-        
-        state.snapshot.messages.push_back(chat::ui::ChatMessage{
-            .direction = chat::ui::MessageDirection::System,
-            .sender = "SYSTEM",
-            .text = "UI test started. A new incoming message will appear every 5 seconds.",
-            .timestamp = format_time_for_ui(utils::time::now_ms()),
-            .id = state.next_ui_id++
-        });
+    if (argc < 6) {
+        std::fprintf(stderr,
+            "Usage: %s <local_addr> <local_port> <broker_addr> <broker_port> <username>\n",
+            argv[0]);
+        return 1;
     }
 
-    std::atomic<bool> running{true};
+    const std::string local_addr  = argv[1];
+    const uint16_t    local_port  = static_cast<uint16_t>(std::stoi(argv[2]));
+    const std::string broker_addr = argv[3];
+    const uint16_t    broker_port = static_cast<uint16_t>(std::stoi(argv[4]));
+    const std::string username    = argv[5];
 
+    std::mutex mtx;
+    chat::ui::AppStateSnapshot snapshot;
+    snapshot.title       = "Replicated Chat";
+    snapshot.connection  = chat::ui::ConnectionStatus::Connected;
+    snapshot.status_line = broker_addr + ":" + std::to_string(broker_port);
+    snapshot.footer_hint = "Enter: send | Esc: quit";
 
-    // Background thread: simulate incoming messages from a broker every 5 seconds
-    std::thread simulation_thread([&] {
-        int counter = 1;
-        while (running.load(std::memory_order_acquire)) {
-            std::this_thread::sleep_for(7s);
-            if (!running.load(std::memory_order_acquire)) break;
+    // Network setup
+    Network net;
+    net.bind(local_addr, local_port);
 
-            // 1. Simulate a JSON string arriving from a Broker
-            chat::common::DeliverPayload deliver_payload{
-                .session_id = state.session_id,
-                .causal_clock = {1, (uint32_t)counter}, // Simulated sequence
-                .total_order_seq = (uint64_t)counter,
-                .timestamp = utils::time::now_ms(),
-                .from = "Alice",
-                .text = "Simulated delivery from network #" + std::to_string(counter++)
-            };
+    //TODO modificare la firma 
+    net.start_reading([&](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint /*sender*/) {
+        SerializedIStream stream(std::span<uint8_t>(buf->data(), buf->size()));
 
-            chat::common::Message broker_msg{
-                .type = chat::common::MsgType::DELIVER,
-                .payload = deliver_payload
-            };
+        while (stream.available() >= sizeof(uint8_t)) {
+            uint8_t type;
+            stream.deserialize_numeric(type);
 
-            // 2. Encode to JSON (simulation of network packet)
-            std::string serialized = codex::encode(broker_msg);
+            if (type == MSG_DISPLAY_CHAT) {
+                // TODO format to be defined 
+                if (stream.available() < sizeof(uint16_t)) break;
+                uint16_t len;
+                stream.deserialize_numeric(len);
+                if (stream.available() < len) break;
+                std::string text(len, '\0');
+                stream.deserialize_indexed(text, len);
 
-            // 3. Decode back and process
-            auto incoming_msg = codex::decode<chat::common::Message>(serialized);
-            if (incoming_msg.type == chat::common::MsgType::DELIVER) {
-                auto payload = incoming_msg.payload.get<chat::common::DeliverPayload>();
-                
-                chat::ui::ChatMessage ui_msg{
+                chat::ui::ChatMessage msg{
                     .direction = chat::ui::MessageDirection::Incoming,
-                    .sender = payload.from,
-                    .text = payload.text,
-                    .timestamp = format_time_for_ui(payload.timestamp),
+                    // TODO da completare
+                    //.sender    = "",
+                    .text      = text,
+                    .timestamp = current_time_str(),
                 };
-
-                {
-                    std::lock_guard<std::mutex> lock(state.mtx);
-                    ui_msg.id = state.next_ui_id++;
-                    state.snapshot.messages.push_back(std::move(ui_msg));
-                }
+                std::lock_guard l(mtx);
+                snapshot.messages.push_back(std::move(msg));
+            } else {
+                Logger::get_or().log(LogLevel::WARN,
+                    "Received unexpected message type: " + std::to_string(type), "CLIENT");
+                break;
             }
         }
     });
 
-
-    // UI Initialization
+    // UI setup
     chat::ui::FtxuiChatUi ui;
 
     auto state_provider = [&]() -> chat::ui::AppStateSnapshot {
-        std::lock_guard<std::mutex> lock(state.mtx);
-        return state.snapshot;
+        std::lock_guard l(mtx);
+        return snapshot;
     };
 
     auto action_handler = [&](const chat::ui::UiAction& action) {
         if (action.type == chat::ui::UiAction::Type::Quit) {
-            running.store(false, std::memory_order_release);
+            ui.Stop();
             return;
         }
 
         if (action.type == chat::ui::UiAction::Type::SendMessage) {
-            // 1. Prepare outgoing payload using protocol standards
-            uint64_t now = utils::time::now_ms();
-            
-            chat::common::SendPayload send_payload;
-            {
-                std::lock_guard<std::mutex> lock(state.mtx);
-                state.local_clock[0]++; // Increment local logical time
-                send_payload.session_id = state.session_id;
-                send_payload.causal_clock = state.local_clock;
-                send_payload.timestamp = now;
-                send_payload.text = action.payload;
-            }
+            const std::string& text = action.payload;
 
-            chat::common::Message outgoing_msg{
-                .type = chat::common::MsgType::SEND,
-                .payload = send_payload
-            };
+            auto tx_buf = net.request_tx_buffer();
+            tx_buf->resize(MAX_UDP_PACKET_SIZE);
+            SerializedOStream stream(std::span<uint8_t>(tx_buf->data(), tx_buf->size()));
 
-            // 2. Encode to JSON (this would be sent to the broker)
-            std::string encoded = codex::encode(outgoing_msg);
+            //Da capire come fare per l'uuid
+            const uint64_t uuid = 0;
+            const uint16_t len  = static_cast<uint16_t>(text.size());
+            stream.serialize_numeric(MSG_NEW_CHAT);
+            stream.serialize_numeric(uuid);
+            stream.serialize_numeric(len);
+            stream.serialize_indexed(text, len);
 
-            // 3. Update the UI for visual feedback (local echo)
-            chat::ui::ChatMessage ui_echo{
+            const std::size_t msg_size =
+                sizeof(MSG_NEW_CHAT) + sizeof(uuid) + sizeof(len) + len;
+
+            net.send_to(
+                std::span<uint8_t>(tx_buf->data(), msg_size),
+                broker_addr, broker_port,
+                [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
+                    if (ec)
+                        Logger::get_or().log(LogLevel::ERROR,
+                            "Send failed: " + ec.message(), "CLIENT");
+                    tx_buf->clear();
+                }
+            );
+
+            chat::ui::ChatMessage echo{
                 .direction = chat::ui::MessageDirection::Outgoing,
-                .sender = "You",
-                .text = action.payload,
-                .timestamp = format_time_for_ui(now),
+                .sender    = username,
+                .text      = text,
+                .timestamp = current_time_str(),
             };
-
-            {
-                std::lock_guard<std::mutex> lock(state.mtx);
-                ui_echo.id = state.next_ui_id++;
-                state.snapshot.messages.push_back(std::move(ui_echo));
-            }
-            return;
+            std::lock_guard l(mtx);
+            snapshot.messages.push_back(std::move(echo));
         }
     };
 
     ui.Run(state_provider, action_handler);
-
-    
-    running.store(false, std::memory_order_release);
-    if (simulation_thread.joinable())
-        simulation_thread.join();
-
     return 0;
 }
