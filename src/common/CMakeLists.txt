@@ -1,6 +1,5 @@
 # required dependencies
 find_package(Boost REQUIRED)
-find_package(Threads REQUIRED)
 
 add_library(common_lib STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/utils/serialization.cpp"

@@ -15,7 +15,6 @@ namespace chat::ui {
 
     using namespace ftxui;
 
-
     ftxui::Component CatchEventCompat(
         ftxui::Component child,
         std::function<bool(ftxui::Event)> handler) {
