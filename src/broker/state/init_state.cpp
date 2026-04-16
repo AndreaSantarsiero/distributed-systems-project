@@ -12,8 +12,8 @@ namespace chat::broker {
 
 InitBrokerState::InitBrokerState(Broker& broker)
 : BrokerState(broker)
-, discovery_timer_(broker.context())
-, expire_timer_(broker.context())
+, discovery_timer_(broker.ctx())
+, expire_timer_(broker.ctx())
 {
     start_discovery_broadcast();
     reset_expire_timer();

@@ -43,12 +43,14 @@ class Network {
         void _read();
 
         std::shared_ptr<NetworkBufferFactory> factory_;
+        std::size_t udp_rx_buf_size_;
+        PacketHandler read_handler_;
+
         std::vector<std::jthread> thread_pool_;
         ba::io_context context_;
         ba::ip::udp::socket socket_;
+        ba::ip::udp::endpoint local_ep_;
         ba::ip::udp::endpoint broadcast_ep_;
-        std::size_t udp_rx_buf_size_;
-        PacketHandler read_handler_;
 };
 
 } //namespace chat::broker

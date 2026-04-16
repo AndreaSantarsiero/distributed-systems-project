@@ -18,7 +18,7 @@ WorkerState::WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch)
 : BrokerState(std::move(base)),
 leader_uuid_(leader),
 current_epoch_(epoch),
-leader_timeout_timer_(broker().context())
+leader_timeout_timer_(broker().ctx())
 {
     reset_leader_timeout();
 }
@@ -36,14 +36,13 @@ void WorkerState::reset_leader_timeout() {
 }
 
 void WorkerState::on_leader_timeout() {
-    if (quiescent_) return;
     initiate_election();
 }
 
 void WorkerState::initiate_election() {
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(current_epoch_ + 1));
     auto last_epoch = log().current_epoch();
-    auto last_index = log().latest_index(last_epoch);
+    auto last_index = log().latest_log_index();
     broker().send_broadcast(RequestVoteMessage{broker().uuid(), current_epoch_ + 1, last_epoch, last_index});
     
     auto new_state = std::make_unique<CandidateState>(std::move(*this), current_epoch_ + 1);
@@ -109,6 +108,7 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 }
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
+    //FIXME rewrite to match new log standard
     if(msg.epoch() > current_epoch_) {
         log(LogLevel::ERROR, "Received log commit from higher epoch");
         current_epoch_ = msg.epoch();
@@ -173,7 +173,10 @@ void WorkerState::on_retransmit(const RetransmitMessage& msg) {
 }
 
 void WorkerState::on_newmessage(const NewChatMessage& msg) {
-    if (quiescent_) return;
+    if(quiescent_) {
+        log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
+        return;
+    }
     auto dest = broker_map().fetch(leader_uuid_);
     if(!dest.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -184,11 +187,10 @@ void WorkerState::on_newmessage(const NewChatMessage& msg) {
 }
 
 void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
-    if (quiescent_) return;
     if (msg.term() <= current_epoch_) return;
 
     auto my_log_epoch = log().current_epoch();
-    auto my_log_index = log().latest_index(my_log_epoch);
+    auto my_log_index = log().latest_log_index();
     bool vote = false;
 
     if (msg.log_epoch() > my_log_epoch) {

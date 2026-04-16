@@ -23,9 +23,11 @@ int main(int argc, char** argv) {
 
     chat::Logger::get_or(chat::broker::BrokerConfig::get().log_level());
     chat::broker::Broker broker(local_addr, local_port, broad_addr, broad_port);
-    boost::asio::signal_set signals(broker.context(), SIGINT, SIGTERM);
+    boost::asio::signal_set signals(broker.ctx(), SIGINT, SIGTERM);
+
     signals.async_wait([&broker](boost::system::error_code, int) {
         chat::Logger::get_or().log(chat::LogLevel::INFO, "Shutting down...", "CORE");
+        //FIXME cant.
         if (broker.uuid() != 0) {
             chat::Logger::get_or().log(chat::LogLevel::INFO, 
                 "Broadcasting leave message (uuid=" + std::to_string(broker.uuid()) + ")", "CORE");
@@ -35,5 +37,6 @@ int main(int argc, char** argv) {
     });
 
     broker.start();
+
     return EXIT_SUCCESS;
 }

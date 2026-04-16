@@ -3,6 +3,7 @@
 
 #include "broker_state.hpp"
 
+#include <deque>
 #include <set>
 
 namespace chat::broker {

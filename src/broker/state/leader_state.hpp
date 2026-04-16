@@ -7,8 +7,11 @@
 #include <boost/asio/ip/udp.hpp>
 #include <chrono>
 #include <cstdint>
-#include <optional>
+#include <deque>
 #include <unordered_map>
+#include <unordered_set>
+
+namespace ba = boost::asio;
 
 namespace chat::broker {
 
@@ -37,35 +40,34 @@ class LeaderState final : public BrokerState {
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
     private:
         uint64_t generate_uuid();
+        void append_entry(Entry entry);
+
         void yield_leadership(uint64_t leader, uint64_t epoch);
-        void start_append_broadcast();
-        void start_liveness_check();
-        void check_liveness();
         void remove_broker(uint64_t uuid, const std::string& reason);
-        void enter_quiescence();
-        void exit_quiescence_and_start_operation();
+
         void check_quorum();
-        void restart_as_init();
+        
+        void log_append_cb();
+        void liveness_cb();
 
         bool quiescent_;
-
-        uint64_t epoch_;
-        boost::asio::steady_timer append_timer_;
-        boost::asio::steady_timer quiescent_discovery_timer_;
-        boost::asio::steady_timer liveness_timer_;
-
-        std::optional<uint64_t> current_commit_index_;
-        std::unordered_map<uint64_t, uint64_t> match_index_;
+        std::deque<Entry> log_append_;
+        std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;
+        uint64_t tentative_index_;
+        uint64_t next_uuid_counter_;    
 
         // Liveness tracking
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
         // Pending joins with timestamps for cleanup
-        uint64_t next_uuid_counter_;
+        
         struct PendingJoin {
             boost::asio::ip::udp::endpoint endpoint;
             std::chrono::steady_clock::time_point created_at;
         };
         std::unordered_map<uint64_t, PendingJoin> pending_joins_;
+
+        ba::steady_timer append_timer_;
+        ba::steady_timer liveness_timer_;
 };
 
 } //namespace chat::broker

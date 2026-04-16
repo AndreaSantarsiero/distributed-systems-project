@@ -9,7 +9,7 @@ std::size_t majority(std::size_t how_many) {
 }
 
 BrokerState::BrokerState(Broker& broker) 
-: broker_(broker), log_state_(LogState(0)), net_map_() {}
+: broker_(broker), log_state_(LogState(0, 0)), net_map_() {}
 
 Broker& BrokerState::broker() {
     return broker_;

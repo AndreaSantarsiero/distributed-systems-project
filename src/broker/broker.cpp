@@ -4,20 +4,25 @@
 #include "state/init_state.hpp"
 #include "utils/logger.hpp"
 
+#include <boost/asio/associated_allocator.hpp>
 #include <memory>
 #include <span>
 
+#include <boost/asio/dispatch.hpp>
+#include <boost/asio/strand.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/udp.hpp>
-#include <boost/system/detail/error_code.hpp>
 
 
 namespace chat::broker {
 
 Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port)
-: running_(false), uuid_(0), state_(nullptr), net_() {
+: running_(false), 
+uuid_(UINT64_MAX),
+ctx_(1), 
+state_(nullptr), 
+net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
-    my_endpoint_ = boost::asio::ip::udp::endpoint(boost::asio::ip::make_address_v4(local_addr), local_port);
     state_ = std::make_unique<InitBrokerState>(*this);
     Logger::get_or().log(LogLevel::INFO, "Broker initialized.", "CORE");
 }
@@ -25,12 +30,7 @@ Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_ad
 void Broker::start() {
     Logger::get_or().log(LogLevel::INFO, "Broker starting to listen...", "CORE");
     net_.start_reading([this](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint sender) {
-        if (sender == my_endpoint_) {
-            Logger::get_or().log(LogLevel::DEBUG, "Silently dropped hardware loopback from self (" + sender.address().to_string() + ":" + std::to_string(sender.port()) + ")", "NETWORK");
-            return;
-        } else {
-            Logger::get_or().log(LogLevel::DEBUG, "Received raw packet from remote " + sender.address().to_string() + ":" + std::to_string(sender.port()), "NETWORK");
-        }
+        Logger::get_or().log(LogLevel::DEBUG, "Received raw packet from remote " + sender.address().to_string() + ":" + std::to_string(sender.port()), "NETWORK");
         MessageDeserializer des(std::span<uint8_t>(buf->data(), buf->size()));
         while(des.valid()) {
             auto msg = des.get_message();
@@ -42,12 +42,22 @@ void Broker::start() {
     });
     running_ = true;
     Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
-    while(running_) {
+    apply_event();
+    ctx_.run();
+}
+
+void Broker::apply_event() {
+    boost::asio::dispatch(ctx_, [this](){
+        if(!running_) {
+            Logger::get_or().log(LogLevel::INFO, "Stopping event loop.", "CORE");
+            return;
+        }
         auto ref = queue_.pop_front();
-        if(ref) {
+         if(ref) {
             ref->get_handled(*state_);
         }
-    }
+        apply_event();
+    });
 }
 
 void Broker::stop() {
@@ -59,7 +69,7 @@ void Broker::reset() {
     auto new_state = std::make_unique<InitBrokerState>(*this);
     queue_.clear();
     transition(std::move(new_state));
-    set_uuid(0);
+    set_uuid(UINT64_MAX);
 }
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {
@@ -128,12 +138,8 @@ uint64_t Broker::uuid() const {
     return uuid_;
 }
 
-boost::asio::ip::udp::endpoint Broker::local_endpoint() const {
-    return my_endpoint_;
-}
-
-boost::asio::io_context& Broker::context() {
-    return net_.context();
+ba::io_context& Broker::ctx() {
+    return ctx_;
 }
 
 Broker::~Broker() = default;

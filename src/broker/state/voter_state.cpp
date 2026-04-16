@@ -18,7 +18,7 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
 , term_(term)
 , voted_epoch_(voted_epoch)
 , voted_index_(voted_index)
-, election_timer_(broker().context())
+, election_timer_(broker().ctx())
 {
     reset_election_timer();
 }
@@ -69,10 +69,9 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
 }
 
 void VoterState::on_retransmit(const RetransmitMessage& msg) {
-    auto& current = log();
     for(auto ref : msg.retransmitted()) {
-        if(ref.index() <= current.latest_index(ref.epoch())) continue;
-        current.append_message(ref);
+        if(ref.index() <= log().latest_log_index()) continue;
+        log().append_message(ref);
     }
 }
 

@@ -16,7 +16,7 @@
 namespace chat::broker {
  
 Network::Network()
-: factory_(std::make_unique<NetworkBufferFactory>()), thread_pool_(NETWORK_WORKERS), context_(ba::io_context(NETWORK_WORKERS)), socket_(context_), udp_rx_buf_size_(1024), read_handler_() {}
+: factory_(std::make_unique<NetworkBufferFactory>()), udp_rx_buf_size_(1024), read_handler_(), thread_pool_(NETWORK_WORKERS), context_(ba::io_context(NETWORK_WORKERS)), socket_(context_) {}
 
 void Network::bind(std::string local_addr, uint16_t local_port, std::string broad_addr, uint16_t broad_port) {
     if(socket_.is_open()) {
@@ -28,6 +28,7 @@ void Network::bind(std::string local_addr, uint16_t local_port, std::string broa
     }
     auto any_ad = ba::ip::address_v4::any();
     auto local_ep = ba::ip::udp::endpoint(any_ad, local_port);
+    local_ep_ = ba::ip::udp::endpoint(ba::ip::make_address_v4(local_addr), local_port);
     socket_.open(ba::ip::udp::v4());
     socket_.set_option(ba::socket_base::reuse_address(true));
     socket_.bind(local_ep);
@@ -104,6 +105,8 @@ void Network::_read() {
 
             if(recv_bytes == 0) {
                 Logger::get_or().log(LogLevel::ERROR, "Received 0 bytes", "NETWORK");
+            } else if (*sender_ep == local_ep_) {
+                Logger::get_or().log(LogLevel::DEBUG, "Silently dropped hardware loopback from self (" + sender_ep->address().to_string() + ":" + std::to_string(sender_ep->port()) + ")", "NETWORK");
             } else {
                 read_handler_(std::move(rx_buf), *sender_ep);
             }

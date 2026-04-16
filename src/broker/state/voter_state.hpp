@@ -5,6 +5,7 @@
 #include "protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
+#include <deque>
 
 namespace chat::broker {
 
