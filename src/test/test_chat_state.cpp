@@ -141,7 +141,6 @@ TEST(LogState, GetAllSinceBasic) {
 
 TEST(LogState, GetAllSinceAcrossEpochs) {
     LogState cs(0, 0);
-    cs.append_message(Entry(0, 0, "e0m0"));
     cs.append_message(Entry(0, 1, "e0m1"));
     cs.new_epoch(1);
     cs.append_message(Entry(1, 2, "e1m0"));
