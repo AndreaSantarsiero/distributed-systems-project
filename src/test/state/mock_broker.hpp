@@ -2,7 +2,7 @@
 #define CHAT_TEST_MOCK_BROKER_HPP
 
 #include <gmock/gmock.h>
-#include "broker/i_broker.hpp"
+#include "i_broker.hpp"
 
 namespace chat::broker::test {
 

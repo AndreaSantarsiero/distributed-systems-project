@@ -10,7 +10,8 @@ namespace chat::broker {
 class BrokerConfig {
 public:
     static const BrokerConfig& get();
-
+    static BrokerConfig& get_mut(); // For tests
+    
     LogLevel::Level log_level() const { return log_level_; }
 
     std::size_t min_brokers_for_operation() const { return min_brokers_; }
@@ -24,6 +25,16 @@ public:
     
     std::chrono::milliseconds election_timeout_min() const { return election_timeout_min_; }
     std::chrono::milliseconds election_timeout_max() const { return election_timeout_max_; }
+
+    // Test overrides
+    void _set_discovery_t(std::chrono::milliseconds t) { discovery_t_ = t; }
+    void _set_discovery_expire_min(std::chrono::milliseconds t) { discovery_expire_min_ = t; }
+    void _set_discovery_expire_max(std::chrono::milliseconds t) { discovery_expire_max_ = t; }
+    void _set_append_t(std::chrono::milliseconds t) { append_t_ = t; }
+    void _set_worker_liveness_timeout(std::chrono::milliseconds t) { worker_liveness_timeout_ = t; }
+    void _set_election_timeout_min(std::chrono::milliseconds t) { election_timeout_min_ = t; }
+    void _set_election_timeout_max(std::chrono::milliseconds t) { election_timeout_max_ = t; }
+    void _set_min_brokers(std::size_t size) { min_brokers_ = size; }
 
 private:
     BrokerConfig();
