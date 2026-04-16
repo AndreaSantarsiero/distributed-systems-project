@@ -76,8 +76,8 @@ std::vector<Entry> LogState::get_all_since(uint64_t index) const {
 void LogState::new_epoch(uint64_t epoch) {
     if (epoch <= latest_epoch_) throw std::logic_error("Cannot go back in epochs."); // FIX: reversed condition
     for(std::size_t e = latest_epoch_+1; e <= epoch; e++){
-        log_[epoch] = std::vector<Entry>();
-        spans_[e] = std::pair(latest_log_index_, 0);
+        log_[e] = std::vector<Entry>();
+        spans_[e] = std::pair(latest_log_index_ + 1, 0);
     }
     latest_epoch_ = epoch;
 }
