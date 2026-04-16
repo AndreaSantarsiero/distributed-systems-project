@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 #include "log/log_state.hpp"
 #include <cstdint>
-#include <limits>
 
 using namespace chat::broker;
 
