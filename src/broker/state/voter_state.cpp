@@ -23,6 +23,8 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
     reset_election_timer();
 }
 
+//FIXME revise all for new log state standard
+
 VoterState::~VoterState() {
     election_timer_.cancel();
 }

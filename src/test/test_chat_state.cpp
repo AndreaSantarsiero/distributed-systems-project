@@ -5,56 +5,59 @@
 
 using namespace chat::broker;
 
-
 // LogState tests
 TEST(LogState, AppendSequential) {
     LogState ec(0,0);
-    EXPECT_EQ(ec.append_message(Entry(0, 0, "msg0")), LogStatus::OK);
-    EXPECT_EQ(ec.append_message(Entry(0, 1, "msg1")), LogStatus::OK);
-    EXPECT_EQ(ec.append_message(Entry(0, 2, "msg2")), LogStatus::OK);
+    EXPECT_EQ(ec.append_message(Entry(0, 1, "msg0")), LogStatus::OK);
+    EXPECT_EQ(ec.append_message(Entry(0, 2, "msg1")), LogStatus::OK);
+    EXPECT_EQ(ec.append_message(Entry(0, 3, "msg2")), LogStatus::OK);
 }
 
 TEST(LogState, AppendOutOfSequenceRejected) {
     LogState ec(0,0);
-    EXPECT_EQ(ec.append_message(Entry(0, 0, "msg0")), LogStatus::OK);
-    // Skipping index 1
-    EXPECT_EQ(ec.append_message(Entry(0, 2, "skip")), LogStatus::OUT_OF_SEQUENCE);
+    EXPECT_EQ(ec.append_message(Entry(0, 1, "msg0")), LogStatus::OK);
+    // Skipping index 2
+    EXPECT_EQ(ec.append_message(Entry(0, 3, "skip")), LogStatus::OUT_OF_SEQUENCE);
 }
 
 TEST(LogState, AppendDuplicateRejected) {
     LogState ec(0,0);
-    EXPECT_EQ(ec.append_message(Entry(0, 0, "msg0")), LogStatus::OK);
+    EXPECT_EQ(ec.append_message(Entry(0, 1, "msg0")), LogStatus::OK);
     // Same index again
-    EXPECT_EQ(ec.append_message(Entry(0, 0, "dup")), LogStatus::OUT_OF_SEQUENCE);
+    EXPECT_EQ(ec.append_message(Entry(0, 1, "dup")), LogStatus::OUT_OF_SEQUENCE);
 }
 
 TEST(LogState, GetIndex) {
     LogState ec(0, 0);
-    ec.append_message(Entry(0, 0, "hello"));
-    ec.append_message(Entry(0, 1, "world"));
+    ec.append_message(Entry(0, 1, "hello"));
+    ec.append_message(Entry(0, 2, "world"));
 
+    // Out of range
     auto r0 = ec.get_index(0);
-    ASSERT_TRUE(r0.has_value());
-    auto data0 = std::get<(uint8_t)Entry::Type::MSG>(r0->data()); 
-    EXPECT_EQ(data0, "hello");
+    EXPECT_FALSE(r0.has_value());
 
     auto r1 = ec.get_index(1);
     ASSERT_TRUE(r1.has_value());
     auto data1 = std::get<(uint8_t)Entry::Type::MSG>(r1->data()); 
-    EXPECT_EQ(data1, "world");
+    EXPECT_EQ(data1, "hello");
+
+    auto r2 = ec.get_index(2);
+    ASSERT_TRUE(r2.has_value());
+    auto data2 = std::get<(uint8_t)Entry::Type::MSG>(r2->data()); 
+    EXPECT_EQ(data2, "world");
 
     // Out of range
-    auto r2 = ec.get_index(2);
-    EXPECT_FALSE(r2.has_value());
+    auto r3 = ec.get_index(3);
+    EXPECT_FALSE(r3.has_value());
 }
 
 TEST(LogState, GetAll) {
     LogState ec(0,0);
-    ec.append_message(Entry(0, 0, "a"));
-    ec.append_message(Entry(0, 1, "b"));
-    ec.append_message(Entry(0, 2, "c"));
+    ec.append_message(Entry(0, 1, "a"));
+    ec.append_message(Entry(0, 2, "b"));
+    ec.append_message(Entry(0, 3, "c"));
 
-    auto all = ec.get_all_since(0);
+    auto all = ec.get_all_since(1);
     ASSERT_EQ(all.size(), 3u);
     auto res = std::array{"a", "b", "c"};
     for(int i = 0; i < 3; i++) {
@@ -74,15 +77,15 @@ TEST(LogState, LatestIndexAfterAppends) {
 // LogState tests
 TEST(LogState, AppendAndRetrieve) {
     LogState cs(0, 0);
-    EXPECT_EQ(cs.append_message(Entry(0, 0, "first")), LogStatus::OK);
-    EXPECT_EQ(cs.append_message(Entry(0, 1, "second")), LogStatus::OK);
+    EXPECT_EQ(cs.append_message(Entry(0, 1, "first")), LogStatus::OK);
+    EXPECT_EQ(cs.append_message(Entry(0, 2, "second")), LogStatus::OK);
 
-    auto msg = cs.get_index(0);
+    auto msg = cs.get_index(1);
     ASSERT_TRUE(msg.has_value());
     auto data1 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(msg.value().data());
     EXPECT_EQ(data1, "first");
 
-    msg = cs.get_index(1);
+    msg = cs.get_index(2);
     ASSERT_TRUE(msg.has_value());
     auto data2 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(msg.value().data());
     EXPECT_EQ(data2, "second");
@@ -105,9 +108,9 @@ TEST(LogState, NewEpochAdvances) {
     EXPECT_EQ(cs.current_epoch(), 1u);
 
     // Can append to new epoch
-    EXPECT_EQ(cs.append_message(Entry(1, 0, "msg")), LogStatus::OK);
+    EXPECT_EQ(cs.append_message(Entry(1, 1, "msg")), LogStatus::OK);
     // Cant append to old
-    EXPECT_EQ(cs.append_message(Entry(0, 0, "old")), LogStatus::OUT_OF_SEQUENCE);
+    EXPECT_EQ(cs.append_message(Entry(0, 2, "old")), LogStatus::OUT_OF_SEQUENCE);
 }
 
 TEST(LogState, NewEpochBackwardsThrows) {
@@ -122,17 +125,17 @@ TEST(LogState, NewEpochSameThrows) {
 
 TEST(LogState, GetAllSinceBasic) {
     LogState cs(0, 0);
-    cs.append_message(Entry(0, 0, "a"));
-    cs.append_message(Entry(0, 1, "b"));
-    cs.append_message(Entry(0, 2, "c"));
+    EXPECT_EQ(cs.append_message(Entry(0, 1, "a")), LogStatus::OK);
+    EXPECT_EQ(cs.append_message(Entry(0, 2, "b")), LogStatus::OK);
+    EXPECT_EQ(cs.append_message(Entry(0, 3, "c")), LogStatus::OK);
 
-    auto entries = cs.get_all_since(1);
+    auto entries = cs.get_all_since(2);
     // Should return entries at index 1 and 2
     ASSERT_EQ(entries.size(), 2u);
-    EXPECT_EQ(entries[0].index(), 1u);
+    EXPECT_EQ(entries[0].index(), 2u);
     auto data0 = std::get<(uint8_t)Entry::Type::MSG>(entries[0].data()); 
     EXPECT_EQ(data0, "b");
-    EXPECT_EQ(entries[1].index(), 2u);
+    EXPECT_EQ(entries[1].index(), 3u);
     auto data1 = std::get<(uint8_t)Entry::Type::MSG>(entries[1].data()); 
     EXPECT_EQ(data1, "c");
 }
@@ -142,8 +145,8 @@ TEST(LogState, GetAllSinceAcrossEpochs) {
     cs.append_message(Entry(0, 0, "e0m0"));
     cs.append_message(Entry(0, 1, "e0m1"));
     cs.new_epoch(1);
-    cs.append_message(Entry(1, 0, "e1m0"));
-    cs.append_message(Entry(1, 1, "e1m1"));
+    cs.append_message(Entry(1, 2, "e1m0"));
+    cs.append_message(Entry(1, 3, "e1m1"));
 
     auto entries = cs.get_all_since(1);
     // Should return: e0m1, e1m0, e1m1

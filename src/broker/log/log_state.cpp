@@ -1,8 +1,10 @@
 #include "log_state.hpp"
+#include "utils/logger.hpp"
 #include <cstdint>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace chat::broker {
@@ -45,7 +47,7 @@ EntryData Entry::data() const {
 LogState::LogState(uint64_t epoch, uint64_t index) 
 : created_epoch_(epoch), starting_index_(index), latest_epoch_(epoch), latest_log_epoch_(epoch), latest_log_index_(index) {
     log_[epoch] = std::vector<Entry>();
-    spans_[epoch] = std::pair(starting_index_, 0);
+    spans_[epoch] = std::pair(starting_index_+1, 0);
 }
 
 LogStatus LogState::append_message(Entry entry) {
@@ -81,7 +83,7 @@ void LogState::new_epoch(uint64_t epoch) {
 }
 
 std::optional<Entry> LogState::get_index(uint64_t index) const {
-    if(index < starting_index_ || index > latest_log_index_) return std::nullopt;
+    if(index <= starting_index_ || index > latest_log_index_) return std::nullopt;
     auto epoch = get_epoch(index);
     if(epoch == UINT64_MAX) return std::nullopt;
     const auto& [start, len] = spans_.at(epoch);
@@ -90,7 +92,7 @@ std::optional<Entry> LogState::get_index(uint64_t index) const {
 }
 
 uint64_t LogState::get_epoch(uint64_t index) const {
-    if(index < starting_index_ || index > latest_log_index_) return UINT64_MAX;
+    if(index <= starting_index_ || index > latest_log_index_) return UINT64_MAX;
     //Binary search.
     std::size_t low = created_epoch_, high = latest_epoch_;
     while(low <= high) {

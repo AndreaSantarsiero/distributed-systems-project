@@ -23,6 +23,8 @@ leader_timeout_timer_(broker().ctx())
     reset_leader_timeout();
 }
 
+//FIXME revise all for new log state standard
+
 void WorkerState::reset_leader_timeout() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(
