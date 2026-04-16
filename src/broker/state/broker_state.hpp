@@ -7,7 +7,7 @@
 
 namespace chat::broker {
 
-class Broker;
+class IBroker;
 
 std::size_t majority(std::size_t how_many);
 
@@ -15,20 +15,20 @@ class BrokerState : public MessageHandler {
     public:
         virtual ~BrokerState() = default;
     protected:
-        BrokerState(Broker& broker);
+        BrokerState(IBroker& broker);
         BrokerState(BrokerState&& other) = default;
         BrokerState &operator=(BrokerState&& other) = delete;
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
-        Broker& broker();
-        const Broker& broker() const;
+        IBroker& broker();
+        const IBroker& broker() const;
         LogState& log();
         BrokerMap& broker_map();
         void apply_entry(Entry& entry);
         constexpr virtual std::string name() const = 0;
         void log(LogLevel::Level lvl, std::string_view msg) const;
     private:
-        Broker& broker_;
+        IBroker& broker_;
         LogState log_state_;
         BrokerMap net_map_;
 };

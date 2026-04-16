@@ -9,7 +9,7 @@ namespace chat::broker {
 
 class InitBrokerState final : public BrokerState {
     public:
-        InitBrokerState(Broker& broker);
+        InitBrokerState(IBroker& broker);
         InitBrokerState(InitBrokerState&& other) = default;
         InitBrokerState(const InitBrokerState& other) = delete;
         InitBrokerState &operator=(const InitBrokerState& other) = delete;

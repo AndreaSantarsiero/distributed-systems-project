@@ -8,14 +8,14 @@ std::size_t majority(std::size_t how_many) {
     return how_many/2 + 1;
 }
 
-BrokerState::BrokerState(Broker& broker) 
+BrokerState::BrokerState(IBroker& broker) 
 : broker_(broker), log_state_(LogState(0, 0)), net_map_() {}
 
-Broker& BrokerState::broker() {
+IBroker& BrokerState::broker() {
     return broker_;
 }
 
-const Broker& BrokerState::broker() const {
+const IBroker& BrokerState::broker() const {
     return broker_;
 }
 

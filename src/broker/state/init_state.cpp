@@ -10,7 +10,7 @@
 
 namespace chat::broker {
 
-InitBrokerState::InitBrokerState(Broker& broker)
+InitBrokerState::InitBrokerState(IBroker& broker)
 : BrokerState(broker)
 , discovery_timer_(broker.ctx())
 , expire_timer_(broker.ctx())
