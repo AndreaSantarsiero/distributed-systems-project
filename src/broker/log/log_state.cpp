@@ -66,7 +66,7 @@ std::vector<Entry> LogState::get_all_since(uint64_t index) const {
     auto offset = index - starting;
     res.insert(res.end(), log_.at(epoch).begin() + offset, log_.at(epoch).end());
     for(std::size_t e = epoch + 1; e <= latest_epoch_; e++) {
-        res.append_range(log_.at(e));
+        res.insert(res.end(), log_.at(e).begin(), log_.at(e).end());
     } 
     return res;
 }
