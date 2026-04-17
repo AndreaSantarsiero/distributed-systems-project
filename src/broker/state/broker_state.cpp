@@ -1,5 +1,4 @@
 #include "broker_state.hpp"
-#include "broker.hpp"
 #include "utils/logger.hpp"
 
 namespace chat::broker {
@@ -27,7 +26,7 @@ BrokerMap& BrokerState::broker_map() {
     return net_map_;
 }
 
-void BrokerState::apply_entry(Entry& entry) {
+void BrokerState::apply_entry(const Entry& entry) {
     switch(entry.type()){
         case Entry::Type::MSG: {
             auto str = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());

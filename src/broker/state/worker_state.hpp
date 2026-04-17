@@ -45,11 +45,12 @@ class WorkerState final : public BrokerState {
         void initiate_election();
         void enter_quiescence();
 
-        std::map<uint64_t, std::map<uint64_t, Entry>> to_commit_;
-        
+        bool quiescent_{false};
+
         uint64_t leader_uuid_;
         uint64_t current_epoch_;
-        bool quiescent_{false};
+        std::map<uint64_t, Entry> to_commit_;
+        
         boost::asio::steady_timer leader_timeout_timer_;
 };
 

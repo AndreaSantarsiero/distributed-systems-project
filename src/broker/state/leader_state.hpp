@@ -1,6 +1,7 @@
 #ifndef BROKER_LEADER_STATE_H
 #define BROKER_LEADER_STATE_H
 
+#include "protocol/broker_message.hpp"
 #include "state/broker_state.hpp"
 
 #include <boost/asio/steady_timer.hpp>
@@ -33,6 +34,7 @@ class LeaderState final : public BrokerState {
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_newmessage(const NewChatMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
+        void on_requestvote(const RequestVoteMessage& msg) override;
         // -- Dropped messages
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
