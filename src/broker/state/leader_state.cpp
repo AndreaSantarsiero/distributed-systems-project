@@ -11,6 +11,7 @@
 
 #include "broker.hpp"
 #include "log/log_state.hpp"
+#include "network/network_map.hpp"
 #include "protocol/broker_message.hpp"
 #include "config/broker_config.hpp"
 #include "state/broker_state.hpp"
@@ -29,7 +30,8 @@ liveness_timer_(broker().ctx())
     // Ensure leader is in its own broker map
     if(broker().uuid()==UINT64_MAX) {
         broker().set_uuid(0);
-        //FIXME add to map self with ip.
+        auto ep = broker().endpoint();
+        broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
     };
     for(auto& ref : broker_map().entries()) {
         last_ack_time_[ref.first] = std::chrono::steady_clock::now();

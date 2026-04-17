@@ -76,6 +76,10 @@ void Broker::transition(std::unique_ptr<BrokerState> new_state) {
     state_ = std::move(new_state);
 }
 
+ba::ip::udp::endpoint Broker::endpoint() const { 
+    return net_.local_endpoint();
+}
+
 void Broker::send_to(BrokerDescriptor to, const BrokerMessage& msg) {
     auto tx_buf = net_.request_tx_buffer();
     tx_buf->resize(MAX_UDP_PACKET_SIZE);
