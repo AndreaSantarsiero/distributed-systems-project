@@ -1,0 +1,155 @@
+#include <gtest/gtest.h>
+#include <gmock/gmock.h>
+
+#include "state/mock_broker.hpp"
+#include "state/init_state.hpp"
+#include "state/candidate_state.hpp"
+#include "state/leader_state.hpp"
+#include "state/worker_state.hpp"
+#include "config/broker_config.hpp"
+
+using namespace chat::broker;
+using namespace chat::broker::test;
+using ::testing::_;
+using ::testing::Invoke;
+using ::testing::ReturnRef;
+using ::testing::Return;
+using ::testing::AnyNumber;
+
+class TestAccessor : public BrokerState {
+public:
+    static BrokerMap& get_map(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->broker_map();
+    }
+};
+
+class CandidateStateTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        // Init timers set high so they don't interfere when constructing InitBrokerState
+        BrokerConfig::get_mut()._set_discovery_t(std::chrono::milliseconds(500));
+        BrokerConfig::get_mut()._set_discovery_expire_min(std::chrono::milliseconds(1000));
+        BrokerConfig::get_mut()._set_discovery_expire_max(std::chrono::milliseconds(1000));
+    }
+    
+    boost::asio::io_context ctx;
+    MockBroker mock;
+};
+
+// Test: a candidate wins an election after receiving enough VoteAck messages
+// to reach majority quorum, then transitions to LeaderState
+TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    
+    // Simulate a 3-broker cluster: uuid 2, 3, 5 (ourselves), majority(3) = 2
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    // Create candidate for term 1
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 1, std::deque<chat::broker::NewChatMessage>());
+    
+    // First vote from uuid=2: votes_.size() = 1
+    auto ack1 = VoteAckMessage(2, 1);
+    
+    // No transition yet after first vote
+    EXPECT_CALL(mock, transition(_)).Times(0);
+    candidate->on_voteack(ack1);
+    ::testing::Mock::VerifyAndClearExpectations(&mock);
+    
+    // Restore recurring expectations
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    
+    // Second vote from uuid=3: votes_.size() = 2
+    auto ack2 = VoteAckMessage(3, 1);
+    
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* leader = dynamic_cast<LeaderState*>(new_state.get());
+        EXPECT_NE(leader, nullptr) << "Expected transition to LeaderState";
+    }));
+
+    candidate->on_voteack(ack2);
+}
+
+// Test: a candidate ignores duplicate votes from the same broker
+TEST_F(CandidateStateTest, IgnoresDuplicateVotes) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    
+    // 3-broker cluster
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 1, std::deque<chat::broker::NewChatMessage>());
+    
+    // Send two votes from same uuid=2 → should count only once
+    EXPECT_CALL(mock, transition(_)).Times(0);
+    
+    auto ack = VoteAckMessage(2, 1);
+    candidate->on_voteack(ack);
+    candidate->on_voteack(ack);
+    
+    // Still only 1 vote, not enough for majority(3)=2
+}
+
+// Test: a candidate ignores votes from a different term
+TEST_F(CandidateStateTest, IgnoresVotesFromWrongTerm) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    
+    // 3-broker cluster
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>());
+    
+    // Votes from term 1 should be ignored
+    EXPECT_CALL(mock, transition(_)).Times(0);
+    
+    auto stale_ack1 = VoteAckMessage(2, 1); // wrong term
+    auto stale_ack2 = VoteAckMessage(3, 1); // wrong term
+    candidate->on_voteack(stale_ack1);
+    candidate->on_voteack(stale_ack2);
+    
+    // No transition because votes are from term 1, candidate is in term 2
+}
+
+// Test: a candidate should yield to a legitimate leader of the SAME term
+TEST_F(CandidateStateTest, YieldsToLeaderOfSameTerm) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    
+    // 3-broker cluster
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); // candidate for term 2
+    
+    // If a legitimate leader for term 2 sends a LogAppend, candidate MUST yield and become Worker
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* worker = dynamic_cast<WorkerState*>(new_state.get());
+        EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
+    }));
+    
+    auto heartbeat = LogAppendMessage(2, 2, {}); // From leader uuid=2, for term 2
+    candidate->on_logappend(heartbeat);
+}
