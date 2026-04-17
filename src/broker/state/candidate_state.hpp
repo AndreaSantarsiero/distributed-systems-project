@@ -2,7 +2,9 @@
 #define BROKER_STATE_CANDIDATE_H
 
 #include "broker_state.hpp"
+#include "protocol/broker_message.hpp"
 
+#include <boost/asio/steady_timer.hpp>
 #include <deque>
 #include <set>
 
@@ -10,7 +12,7 @@ namespace chat::broker {
 
 class CandidateState : public BrokerState {
     public:
-        CandidateState(BrokerState&& base, uint64_t term);
+        CandidateState(BrokerState&& base, uint64_t term, std::deque<NewChatMessage> to_send);
         CandidateState(const CandidateState& other) = delete;
         CandidateState &operator=(const CandidateState& other) = delete;
         ~CandidateState() override;
@@ -44,9 +46,14 @@ class CandidateState : public BrokerState {
          */
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
     private:
+        void reset_election_timer();
+        void on_election_timeout();
+
         std::set<uint64_t> votes_;
         std::deque<NewChatMessage> queue_;
         uint64_t term_;
+
+        boost::asio::steady_timer election_timer_;
 };
 
 } //namespace chat::broker

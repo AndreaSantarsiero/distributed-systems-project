@@ -3,7 +3,7 @@
 #include <boost/asio/error.hpp>
 #include <random>
 
-#include "broker.hpp"
+#include "i_broker.hpp"
 #include "utils/logger.hpp"
 #include "state/leader_state.hpp"
 #include "config/broker_config.hpp"

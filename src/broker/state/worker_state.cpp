@@ -148,13 +148,19 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
     if (vote) {
         this->log(LogLevel::INFO, "Voting for candidate " + std::to_string(msg.uuid()) + " in term " + std::to_string(msg.term()));
         auto new_state = std::make_unique<VoterState>(
-            std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
+            std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), std::deque<NewChatMessage>()
         );
         broker().transition(std::move(new_state));
-        broker().send_broadcast(VoteAckMessage{broker().uuid(), msg.term()});
+        auto desc = broker_map().fetch(msg.uuid());
+        if(!desc.has_value()) {
+            log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+            broker().reset();
+            return;
+        }
+        broker().send_to(desc.value(), VoteAckMessage(broker().uuid(), msg.term()));
     } else {
         this->log(LogLevel::INFO, "Received a vote request from an inferior candidate, becoming candidate for term: " + std::to_string(msg.term()+1));
-        auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1);
+        auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1, std::deque<NewChatMessage>());
         broker().transition(std::move(new_state));
         broker().send_broadcast(RequestVoteMessage(broker().uuid(), msg.term()+1, log().latest_log_epoch(), log().latest_log_index()));
     }
@@ -206,12 +212,10 @@ void WorkerState::reset_leader_timeout() {
 void WorkerState::on_leader_timeout() {
     //FIXME tentative logs
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(current_epoch_ + 1));
-    auto last_epoch = log().current_epoch();
-    auto last_index = log().latest_log_index();
-    broker().send_broadcast(RequestVoteMessage{broker().uuid(), current_epoch_ + 1, last_epoch, last_index});
-    
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), current_epoch_ + 1);
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), current_epoch_ + 1, std::deque<NewChatMessage>());
     broker().transition(std::move(new_state));
+    broker().send_broadcast(RequestVoteMessage{broker().uuid(), current_epoch_ + 1, log().latest_log_epoch(), log().latest_log_index()});
+
 }
 
 void WorkerState::enter_quiescence() {

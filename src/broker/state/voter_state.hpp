@@ -11,7 +11,7 @@ namespace chat::broker {
 
 class VoterState : public BrokerState {
     public:
-        VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index);
+        VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index, std::deque<NewChatMessage> to_send);
         VoterState(const VoterState& other) = delete;
         VoterState &operator=(const VoterState& other) = delete;
         ~VoterState() override;
@@ -65,6 +65,7 @@ class VoterState : public BrokerState {
         uint64_t term_;
         uint64_t voted_epoch_;
         uint64_t voted_index_;
+        
         boost::asio::steady_timer election_timer_;
 };
 

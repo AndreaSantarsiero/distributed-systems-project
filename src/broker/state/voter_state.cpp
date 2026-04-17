@@ -12,8 +12,9 @@
 
 namespace chat::broker {
 
-VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index)
+VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_epoch, uint64_t voted_index, std::deque<NewChatMessage> to_send)
 : BrokerState(std::move(base))
+, queue_(to_send)
 , voted_(voted)
 , term_(term)
 , voted_epoch_(voted_epoch)
@@ -142,7 +143,7 @@ void VoterState::on_election_timeout() {
     //FIXME send tentative logs.
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, queue_);
     b.transition(std::move(new_state));
     auto msg = RequestVoteMessage(broker().uuid(), term_+1, log().latest_log_epoch(), log().latest_log_index());
     broker().send_broadcast(msg);
