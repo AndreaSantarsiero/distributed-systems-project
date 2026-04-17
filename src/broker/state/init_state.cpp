@@ -62,11 +62,11 @@ void InitBrokerState::on_discovery_expired() {
 }
 
 void InitBrokerState::handle_first_node() {
-    // case 2: no broker present, become leader of epoch 0 (quiescent)
+    // case 2: no broker present, become leader of epoch 1 (quiescent)
     auto& b = broker();
     b.set_uuid(1);
-    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=0)");
-    auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/0, /*quiescent=*/true);
+    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=1)");
+    auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/1, /*quiescent=*/true);
     b.transition(std::move(new_state));
 }
 
