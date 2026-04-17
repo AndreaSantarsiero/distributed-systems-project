@@ -47,7 +47,6 @@ class WorkerState final : public BrokerState {
         bool quiescent_{false};
 
         uint64_t leader_uuid_;
-        uint64_t current_epoch_;
         std::map<uint64_t, Entry> to_commit_;
         
         boost::asio::steady_timer leader_timeout_timer_;

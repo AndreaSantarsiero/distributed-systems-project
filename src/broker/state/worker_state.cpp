@@ -17,9 +17,9 @@ namespace chat::broker {
 WorkerState::WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch)
 : BrokerState(std::move(base)),
 leader_uuid_(leader),
-current_epoch_(epoch),
 leader_timeout_timer_(broker().ctx())
 {
+    log().new_epoch(epoch);
     reset_leader_timeout();
 }
 
@@ -44,7 +44,7 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() > log().current_epoch()) {
         log(LogLevel::INFO, "Fastforwarding to epoch: "+std::to_string(msg.current_epoch())+", leader: "+std::to_string(msg.leader_uuid()));
         leader_uuid_ = msg.leader_uuid();
-        current_epoch_ = msg.current_epoch();
+        log().new_epoch(msg.current_epoch());
     }
 
     auto leader_desc = broker_map().fetch(leader_uuid_);
@@ -70,9 +70,9 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 }
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
-    if(msg.epoch() > current_epoch_) {
+    if(msg.epoch() > log().current_epoch()) {
         log(LogLevel::ERROR, "Received log commit from higher epoch");
-        current_epoch_ = msg.epoch();
+        log().new_epoch(msg.epoch());
     } else if(msg.leader_uuid() != leader_uuid_) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
         broker().reset();
@@ -141,7 +141,7 @@ void WorkerState::on_newmessage(const NewChatMessage& msg) {
 }
 
 void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
-    if (msg.term() <= current_epoch_) return;
+    if (msg.term() <= log().current_epoch()) return;
 
     bool vote = msg.log_index() > log().latest_log_index() || (msg.log_index() == log().latest_log_index() && msg.uuid() > broker().uuid());
 
@@ -211,10 +211,10 @@ void WorkerState::reset_leader_timeout() {
 
 void WorkerState::on_leader_timeout() {
     //FIXME tentative logs
-    this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(current_epoch_ + 1));
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), current_epoch_ + 1, std::deque<NewChatMessage>());
+    this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(log().current_epoch() + 1));
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), log().current_epoch() + 1, std::deque<NewChatMessage>());
     broker().transition(std::move(new_state));
-    broker().send_broadcast(RequestVoteMessage{broker().uuid(), current_epoch_ + 1, log().latest_log_epoch(), log().latest_log_index()});
+    broker().send_broadcast(RequestVoteMessage{broker().uuid(), log().current_epoch() + 1, log().latest_log_epoch(), log().latest_log_index()});
 
 }
 

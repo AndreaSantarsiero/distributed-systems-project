@@ -14,6 +14,7 @@
 #include "protocol/broker_message.hpp"
 #include "config/broker_config.hpp"
 #include "state/broker_state.hpp"
+#include "state/voter_state.hpp"
 #include "state/worker_state.hpp"
 
 namespace chat::broker {
@@ -155,6 +156,29 @@ void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
         if(entries.empty()) return;
         broker().send_to(*dest, RetransmitMessage{broker().uuid(), std::move(entries)});
     }
+}
+
+void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
+    if(msg.term() <= log().current_epoch()) {
+        this->log(LogLevel::INFO, "Dropping obsolete RequestVoteMessage from uuid: "+ std::to_string(msg.uuid()));
+        return;
+    }
+    if(msg.log_index() <= log().latest_log_index()) {
+        this->log(LogLevel::INFO, "Dropping impossible RequestVoteMessage from uuid: "+ std::to_string(msg.uuid()));
+        return;
+    }
+    this->log(LogLevel::INFO, "Fastforwarding to ack request from candidate " + std::to_string(msg.uuid()) + " in term " + std::to_string(msg.term()));
+    auto new_state = std::make_unique<VoterState>(
+        std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), std::deque<NewChatMessage>()
+    );
+    broker().transition(std::move(new_state));
+    auto desc = broker_map().fetch(msg.uuid());
+    if(!desc.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }
+    broker().send_to(desc.value(), VoteAckMessage(broker().uuid(), msg.term()));
 }
 
 void LeaderState::on_retransmit(const RetransmitMessage& msg) {

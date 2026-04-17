@@ -122,6 +122,16 @@ void CandidateState::on_endquiescence(const EndQuiescenceMessage& msg) {
     //Discovery/Leaving/Quiescence is turned off during elections.
 }
 
+void CandidateState::on_map(const BrokerMapMessage& msg) {
+    (void) msg;
+    //Discovery/Leaving/Quiescence is turned off during elections.
+}
+
+void CandidateState::on_mapack(const MapAckMessage& msg) {
+    (void) msg;
+    //Discovery/Leaving/Quiescence is turned off during elections.
+}
+
 void CandidateState::reset_election_timer() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(

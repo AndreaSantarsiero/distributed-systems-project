@@ -45,6 +45,14 @@ class CandidateState : public BrokerState {
          * @brief Handling of this message is to be dropped during this state.
          */
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
+        /**
+         * @brief Handling of this message is to be dropped during this state.
+         */
+        void on_map(const BrokerMapMessage& msg) override;
+        /**
+         * @brief Handling of this message is to be dropped during this state.
+         */
+        void on_mapack(const MapAckMessage& msg) override;
     private:
         void reset_election_timer();
         void on_election_timeout();
