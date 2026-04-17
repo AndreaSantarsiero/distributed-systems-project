@@ -36,7 +36,7 @@ void BrokerState::apply_entry(const Entry& entry) {
         case Entry::Type::JOIN: {
             auto bd = std::get<static_cast<uint8_t>(Entry::Type::JOIN)>(entry.data());
             log(LogLevel::INFO, "UUID: "+std::to_string(bd.uuid())+"Joined with addr/port: "+bd.address()+"/"+std::to_string(bd.port()));
-            broker_map().remove(bd.uuid());
+            broker_map().add(bd.uuid(), bd);
             break;
         }
         case Entry::Type::LEAVE: {

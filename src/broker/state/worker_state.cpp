@@ -40,6 +40,7 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
 }
 
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
+    if(msg.current_epoch() < log().current_epoch()) return;
     reset_leader_timeout();
     if(msg.current_epoch() > log().current_epoch()) {
         log(LogLevel::INFO, "Fastforwarding to epoch: "+std::to_string(msg.current_epoch())+", leader: "+std::to_string(msg.leader_uuid()));

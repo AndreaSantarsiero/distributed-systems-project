@@ -38,6 +38,7 @@ liveness_timer_(broker().ctx())
     }
     log().new_epoch(epoch);
     this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(log().current_epoch()) + ", quiescent=" + std::to_string(quiescent_) + ")");
+    liveness_cb();
 }
 
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
