@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
-#include "state/mock_broker.hpp"
+#include "broker/state/mock_broker.hpp"
 #include "state/init_state.hpp"
 #include "state/voter_state.hpp"
 #include "state/worker_state.hpp"

@@ -2,7 +2,7 @@
 #include <gmock/gmock.h>
 #include <thread>
 
-#include "state/mock_broker.hpp"
+#include "broker/state/mock_broker.hpp"
 #include "state/init_state.hpp"
 #include "state/worker_state.hpp"
 #include "state/candidate_state.hpp"
