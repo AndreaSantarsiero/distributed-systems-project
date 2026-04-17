@@ -24,8 +24,6 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
     reset_election_timer();
 }
 
-//FIXME revise all for new log state standard
-
 void VoterState::on_logappend(const LogAppendMessage& msg) {
     auto queued = std::move(queue_);
     auto& b = broker();

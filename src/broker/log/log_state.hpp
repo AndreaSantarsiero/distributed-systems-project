@@ -53,6 +53,7 @@ class LogState {
         LogState &operator=(LogState &&) = default;
         //Access.
         LogStatus append_message(Entry entry);
+        LogStatus commit_message(uint64_t);
         std::vector<Entry> get_all_since(uint64_t index) const;
         void new_epoch(uint64_t epoch);
         std::optional<Entry> get_index(uint64_t index) const;
@@ -61,6 +62,7 @@ class LogState {
         uint64_t next_index() const;
         uint64_t latest_log_epoch() const;
         uint64_t latest_log_index() const;
+        uint64_t latest_committed() const;
     private:
         std::unordered_map<uint64_t, std::vector<Entry>> log_;
         //pairs are [starting index, length];
@@ -71,6 +73,7 @@ class LogState {
         uint64_t latest_epoch_;
         uint64_t latest_log_epoch_;
         uint64_t latest_log_index_;
+        uint64_t latest_committed_;
 };
 
 }

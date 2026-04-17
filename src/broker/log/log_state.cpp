@@ -1,5 +1,4 @@
 #include "log_state.hpp"
-#include "utils/logger.hpp"
 #include <cstdint>
 #include <iostream>
 #include <optional>
@@ -45,7 +44,12 @@ EntryData Entry::data() const {
 }
 
 LogState::LogState(uint64_t epoch, uint64_t index) 
-: created_epoch_(epoch), starting_index_(index), latest_epoch_(epoch), latest_log_epoch_(epoch), latest_log_index_(index) {
+: created_epoch_(epoch)
+, starting_index_(index)
+, latest_epoch_(epoch)
+, latest_log_epoch_(epoch)
+, latest_log_index_(index) 
+, latest_committed_(starting_index_){
     log_[epoch] = std::vector<Entry>();
     spans_[epoch] = std::pair(starting_index_+1, 0);
 }
@@ -56,6 +60,12 @@ LogStatus LogState::append_message(Entry entry) {
     spans_[entry.epoch()].second++;
     latest_log_epoch_ = entry.epoch();
     latest_log_index_++;
+    return LogStatus::OK;
+}
+
+LogStatus LogState::commit_message(uint64_t index) {
+    if(index != latest_committed_ + 1) return LogStatus::OUT_OF_SEQUENCE;
+    latest_committed_++;
     return LogStatus::OK;
 }
 
@@ -124,6 +134,10 @@ uint64_t LogState::latest_log_epoch() const {
 
 uint64_t LogState::latest_log_index() const{
     return latest_log_index_;
+}
+
+uint64_t LogState::latest_committed() const{
+    return latest_committed_;
 }
 
 }
