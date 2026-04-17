@@ -56,8 +56,7 @@ const BrokerConfig& BrokerConfig::get() {
 }
 
 BrokerConfig& BrokerConfig::get_mut() {
-    static BrokerConfig instance;
-    return instance;
+    return const_cast<BrokerConfig&>(get());
 }
 
 }

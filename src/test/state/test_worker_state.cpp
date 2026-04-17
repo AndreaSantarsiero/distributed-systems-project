@@ -51,6 +51,8 @@ TEST_F(WorkerStateTest, TransitionsToCandidateOnTimeout) {
     TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
+    init_state.reset();
+    
     // Expect transition to CandidateState after the election timeout fires
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
         auto* candidate = dynamic_cast<CandidateState*>(new_state.get());
@@ -73,6 +75,8 @@ TEST_F(WorkerStateTest, ResetsOnHigherEpochFromDifferentLeader) {
     TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
+    init_state.reset();
+
     // LogAppend from leader uuid=5 (not our leader) at epoch 2 (higher than ours)
     EXPECT_CALL(mock, reset()).Times(1);
     
@@ -93,6 +97,8 @@ TEST_F(WorkerStateTest, HeartbeatResetsElectionTimer) {
     TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    
+    init_state.reset();
     
     // No transition should happen because we keep sending heartbeats
     EXPECT_CALL(mock, transition(_)).Times(0);
@@ -117,6 +123,8 @@ TEST_F(WorkerStateTest, IgnoresStaleLogAppend) {
     TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/5);
+
+    init_state.reset();
     
     // A LogAppend from an older epoch should be dropped silently -> no reset, no transition, no send_to
     EXPECT_CALL(mock, send_to(_, _)).Times(0);
