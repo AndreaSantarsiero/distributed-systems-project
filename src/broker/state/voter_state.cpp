@@ -83,7 +83,15 @@ void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     voted_epoch_ = msg.log_epoch();
     voted_index_ = msg.log_index();
 
-    broker().send_broadcast(VoteAckMessage{broker().uuid(), term_});
+    auto desc = broker_map().fetch(msg.uuid());
+    if(!desc.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }
+
+    broker().send_to(desc.value(), VoteAckMessage{broker().uuid(), term_});
+    broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
     reset_election_timer();
 }
 

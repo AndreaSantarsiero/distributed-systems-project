@@ -152,6 +152,7 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
             return;
         }
         broker().send_to(desc.value(), VoteAckMessage(broker().uuid(), msg.term()));
+        broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
     } else {
         this->log(LogLevel::INFO, "Received a vote request from an inferior candidate, becoming candidate for term: " + std::to_string(msg.term()+1));
         auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1, std::deque<NewChatMessage>());

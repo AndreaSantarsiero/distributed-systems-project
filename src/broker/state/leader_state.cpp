@@ -210,6 +210,13 @@ void LeaderState::append_entry(Entry entry) {
 void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
     auto next_state = std::make_unique<WorkerState>(std::move(*this), uuid, epoch);
     broker().transition(std::move(next_state));
+    auto desc = broker_map().fetch(uuid);
+    if(!desc.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }
+    broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
 }
 
 void LeaderState::check_quorum() {

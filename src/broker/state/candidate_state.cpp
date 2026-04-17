@@ -80,6 +80,7 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
         return;
     }
     broker().send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
+    broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
 }
 
 void CandidateState::on_voteack(const VoteAckMessage& msg) {
