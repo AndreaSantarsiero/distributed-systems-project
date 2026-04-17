@@ -97,6 +97,8 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     map_received_ = true;
     // start expire timer. If no BrokerJoinMessage arrives, leader may have crashed
     reset_expire_timer();
+
+    // FIXME: non esiste nessuna callback per BrokerJoinMessage, dunque nessuna transizione a Worker
 }
 
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {

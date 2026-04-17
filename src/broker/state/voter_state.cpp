@@ -31,6 +31,9 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     b.transition(std::move(new_state));
 
+    // FIXME: Questa riga causa un crash/reset (Use-After-Move). 
+    // Lo stato è già stato mosso nel nuovo WorkerState (tramite std::move(*this) poco sopra), 
+    // quindi la broker_map() attuale è vuota e la fetch fallisce sistematicamente.
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -50,6 +53,9 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     b.transition(std::move(new_state));
 
+    // FIXME: Questa riga causa un crash/reset (Use-After-Move). 
+    // Lo stato è già stato mosso nel nuovo WorkerState (tramite std::move(*this) poco sopra), 
+    // quindi la broker_map() attuale è vuota e la fetch fallisce sistematicamente.
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");

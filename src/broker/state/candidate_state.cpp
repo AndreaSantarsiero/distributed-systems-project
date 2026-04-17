@@ -23,6 +23,7 @@ CandidateState::CandidateState(BrokerState&& state, uint64_t term, std::deque<Ne
 CandidateState::~CandidateState(){}
 
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
+    // FIXME: è corretto ignorare leader attivi nella stessa epoca?
     if(msg.current_epoch() <= term_) return;
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
@@ -38,6 +39,7 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
 }
 
 void CandidateState::on_logcommit(const LogCommitMessage& msg) {
+    // FIXME: è corretto ignorare leader attivi nella stessa epoca?
     if(msg.epoch() <= term_) return;
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {

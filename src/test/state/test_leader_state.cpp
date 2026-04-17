@@ -138,12 +138,15 @@ TEST_F(LeaderStateTest, HandlesWorkerLivenessTimeout) {
 
     auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
     
-    // We expect broker 2 to be removed from the map if it doesn't send a LogAck
+    // Wait 30ms -> no one times out yet since timeout is 50ms
+    ctx.run_for(std::chrono::milliseconds(30));
+
+    // Broker 3 sends an ack to reset its liveness timer
     auto ack3 = LogAckMessage(3, 1, 0);
     leader->on_logack(ack3);
     
-    // Let 60ms pass so liveness_cb fires and times out broker 2
-    ctx.run_for(std::chrono::milliseconds(60));
+    // Wait another 30ms
+    ctx.run_for(std::chrono::milliseconds(30));
     
     // Broker 2 should have been removed, broker 3 should still be there
     EXPECT_FALSE(TestAccessor::get_map(leader.get()).fetch(2).has_value());
