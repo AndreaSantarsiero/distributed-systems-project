@@ -42,12 +42,9 @@ class LeaderState final : public BrokerState {
     private:
         uint64_t generate_uuid();
         void append_entry(Entry entry);
-
         void yield_leadership(uint64_t leader, uint64_t epoch);
         void remove_broker(uint64_t uuid, const std::string& reason);
-
         void check_quorum();
-        
         void log_append_cb();
         void liveness_cb();
 
@@ -58,7 +55,6 @@ class LeaderState final : public BrokerState {
         // Liveness tracking
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
         // Pending joins with timestamps for cleanup
-        
         struct PendingJoin {
             boost::asio::ip::udp::endpoint endpoint;
             std::chrono::steady_clock::time_point created_at;
