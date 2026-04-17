@@ -62,9 +62,9 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 
     for(auto& ref : msg.to_append()) {
         broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), ref.epoch(), ref.index()));
-        if(to_commit_.find(ref.index()) != to_commit_.end()) continue;
+        if(ref.index() < log().latest_log_index()) continue;
+        log().append_message(ref);
         log(LogLevel::INFO, "Appended message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
-        to_commit_[ref.index()] = ref;
     }
     
 }
@@ -78,25 +78,19 @@ void WorkerState::on_logcommit(const LogCommitMessage& msg) {
         broker().reset();
         return;
     } 
+
     bool missing = false;
-    std::vector<uint64_t> to_remove;
-    for(auto& [index, entry] : to_commit_) {
-        if(index > msg.index()) {
-            break;
-        }
-        if(log().append_message(entry) != LogStatus::OUT_OF_SEQUENCE) {
-            to_remove.push_back(index);
-        } else {
+
+    for(std::size_t i = log().latest_log_index() + 1; i < msg.index(); i++) {
+        auto status = log().commit_message(i);
+        //FIXME Propagate to clients.
+        if(status == LogStatus::OUT_OF_SEQUENCE) {
             missing = true;
             break;
         }
     }
 
-    for(auto i : to_remove) {
-        to_commit_.erase(i);
-    }
-
-    if(missing || log().latest_log_index() < msg.index()) {
+    if(missing) {
         auto dest = broker_map().fetch(leader_uuid_);
         if(!dest.has_value()) {
             log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -210,7 +204,6 @@ void WorkerState::reset_leader_timeout() {
 }
 
 void WorkerState::on_leader_timeout() {
-    //FIXME tentative logs
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(log().current_epoch() + 1));
     auto new_state = std::make_unique<CandidateState>(std::move(*this), log().current_epoch() + 1, std::deque<NewChatMessage>());
     broker().transition(std::move(new_state));

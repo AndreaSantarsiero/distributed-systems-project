@@ -138,7 +138,6 @@ void VoterState::reset_election_timer() {
 }
 
 void VoterState::on_election_timeout() {
-    //FIXME send tentative logs.
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, queue_);

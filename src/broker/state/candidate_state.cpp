@@ -67,7 +67,6 @@ void CandidateState::on_newmessage(const NewChatMessage& msg) {
 }
 
 void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
-    //FIXME tentative logs
     if(msg.term() <= term_) return;
     if(msg.log_index() < log().latest_log_index()) return;
     if(msg.log_index() == log().latest_log_index() && msg.uuid() < broker().uuid()) return;
@@ -145,7 +144,6 @@ void CandidateState::reset_election_timer() {
 }
 
 void CandidateState::on_election_timeout() {
-    //FIXME send tentative logs.
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, std::deque<NewChatMessage>());
     broker().transition(std::move(new_state));

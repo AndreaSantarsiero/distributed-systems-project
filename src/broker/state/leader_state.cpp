@@ -66,7 +66,7 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
     
     this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(msg.uuid()) + " from " + sender.address().to_string());
-    append_entry(Entry(log().current_epoch(), tentative_index_++, new_bd));
+    append_entry(Entry(log().current_epoch(), log().next_index(), new_bd));
     check_quorum();
 }
 
@@ -98,12 +98,12 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
     
     //Is it an ack we need?
-    if(msg.index() <= log().latest_log_index()) {
+    if(msg.index() <= log().latest_committed()) {
         log(LogLevel::INFO, "Recieved ack for already committed entry ("+std::to_string(msg.epoch())+"."+std::to_string(msg.index())+") from uuid: "+std::to_string(msg.uuid()));
         return;
     }
 
-    if(msg.index() > tentative_index_) {
+    if(msg.index() > log().next_index()) {
         log(LogLevel::INFO, "Recieved ack for non-existant committed entry ("+std::to_string(msg.epoch())+"."+std::to_string(msg.index())+") from uuid: "+std::to_string(msg.uuid()));
         return;
     }
@@ -115,19 +115,12 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     }
     index_acks->second.insert(msg.uuid());
 
-    uint64_t committed = 0;
-    for(auto& entry : log_append_) {
-        auto set = acks_.at(entry.index());
-        if(set.size() < majority(broker_map().size())) break;
-        log().append_message(entry);
-        auto msg = LogCommitMessage(broker().uuid(), entry.epoch(), entry.index());
-        broker().send_broadcast(msg);
-        committed++;
-    }
-
-    while(committed > 0) {
-        acks_.erase(log_append_.front().index());
-        log_append_.pop_front();
+    auto maj = majority(broker_map().size());
+    for(std::size_t i = log().latest_committed() + 1; i < log().latest_log_index(); i++) {
+        if(acks_[i].size() < maj) break;
+        log().commit_message(i);
+        //FIXME Propagate to clients.
+        acks_.erase(i);
     }
 
 }
@@ -145,8 +138,7 @@ void LeaderState::on_newmessage(const NewChatMessage& msg) {
         log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
         return;
     }
-    auto index = tentative_index_+1;
-    append_entry(Entry(log().current_epoch(), index, msg.msg()));
+    append_entry(Entry(log().current_epoch(), log().next_index(), msg.msg()));
 }
 
 void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
@@ -207,13 +199,12 @@ uint64_t LeaderState::generate_uuid() {
 }
 
 void LeaderState::append_entry(Entry entry) {
-    if(entry.epoch() != log().current_epoch() || entry.index() != tentative_index_+1) {
+    if(entry.epoch() != log().current_epoch() || entry.index() != log().next_index()) {
         log(LogLevel::ERROR, "Failure to add entry to log!");
         return;
     }
-    acks_[entry.epoch()] = std::unordered_set<uint64_t>();
-    log_append_.push_back(entry);
-    tentative_index_++;
+    acks_[entry.index()] = std::unordered_set<uint64_t>();
+    log().append_message(entry);
 }
 
 void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
@@ -238,13 +229,13 @@ void LeaderState::remove_broker(uint64_t uuid, const std::string& reason) {
     broker_map().remove(uuid);
     last_ack_time_.erase(uuid);
     log().new_epoch(log().current_epoch()+1);
-    append_entry(Entry(log().current_epoch(), tentative_index_++, uuid));
+    append_entry(Entry(log().current_epoch(), log().next_index(), uuid));
     this->log(LogLevel::INFO, "Broker uuid=" + std::to_string(uuid) + " removed from map (" + reason + ")");
     check_quorum();
 }
 
 void LeaderState::log_append_cb() {
-    auto copy = std::vector<Entry>(log_append_.begin(), log_append_.end());
+    auto copy = log().get_all_since(log().latest_committed()+1);
     auto msg = LogAppendMessage(broker().uuid(), log().current_epoch(), std::move(copy));
     auto append_period = BrokerConfig::get().leader_append_t();
     append_timer_.expires_after(append_period);

@@ -8,7 +8,6 @@
 #include <boost/asio/ip/udp.hpp>
 #include <chrono>
 #include <cstdint>
-#include <deque>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -53,9 +52,7 @@ class LeaderState final : public BrokerState {
         void liveness_cb();
 
         bool quiescent_;
-        std::deque<Entry> log_append_;
         std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;
-        uint64_t tentative_index_;
         uint64_t next_uuid_counter_;    
 
         // Liveness tracking

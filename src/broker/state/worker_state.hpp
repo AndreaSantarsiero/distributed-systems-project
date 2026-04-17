@@ -4,7 +4,6 @@
 #include "state/broker_state.hpp"
 
 #include <cstdint>
-#include <map>
 #include <boost/asio/steady_timer.hpp>
 
 namespace chat::broker {
@@ -47,7 +46,6 @@ class WorkerState final : public BrokerState {
         bool quiescent_{false};
 
         uint64_t leader_uuid_;
-        std::map<uint64_t, Entry> to_commit_;
         
         boost::asio::steady_timer leader_timeout_timer_;
 };
