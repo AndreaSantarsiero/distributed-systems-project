@@ -5,7 +5,7 @@
 #include "state/broker_state.hpp"
 #include "state/worker_state.hpp"
 
-#include "broker.hpp"
+#include "i_broker.hpp"
 #include "config/broker_config.hpp"
 
 #include <random>

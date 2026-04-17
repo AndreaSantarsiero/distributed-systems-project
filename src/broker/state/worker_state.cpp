@@ -5,7 +5,7 @@
 #include <random>
 #include <string>
 
-#include "broker.hpp"
+#include "i_broker.hpp"
 #include "protocol/broker_message.hpp"
 #include "utils/logger.hpp"
 #include "state/candidate_state.hpp"
