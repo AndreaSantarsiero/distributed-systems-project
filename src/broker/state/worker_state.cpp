@@ -204,10 +204,7 @@ void WorkerState::reset_leader_timeout() {
 }
 
 void WorkerState::on_leader_timeout() {
-    initiate_election();
-}
-
-void WorkerState::initiate_election() {
+    //FIXME tentative logs
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(current_epoch_ + 1));
     auto last_epoch = log().current_epoch();
     auto last_index = log().latest_log_index();

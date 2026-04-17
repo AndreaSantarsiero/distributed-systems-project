@@ -25,49 +25,42 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
 
 //FIXME revise all for new log state standard
 
-VoterState::~VoterState() {
-    election_timer_.cancel();
-}
-
-void VoterState::reset_election_timer() {
-    static thread_local std::mt19937 rng{std::random_device{}()};
-    std::uniform_int_distribution<long> dist(
-        BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
-
-    election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    election_timer_.async_wait([this](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
-        on_election_timeout();
-    });
-}
-
-void VoterState::on_election_timeout() {
-    // the candidate we voted for never won -> start our own election
-    this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
-    auto& b = broker();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
-    b.transition(std::move(new_state));
-}
-
-void VoterState::step_down_to_worker(uint64_t epoch) {
+void VoterState::on_logappend(const LogAppendMessage& msg) {
     auto queued = std::move(queue_);
     auto& b = broker();
 
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), voted_, epoch);
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     b.transition(std::move(new_state));
 
-    if (!queued.empty()) {
-        this->log(LogLevel::WARN, "Stepped down to worker, dropped " + std::to_string(queued.size()) + " queued client messages");
+    auto leader_desc = broker_map().fetch(msg.leader_uuid());
+    if(!leader_desc.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }
+    broker().send_to(leader_desc.value(), msg);
+    for(auto& ref : queue_) {
+        broker().send_to(leader_desc.value(), ref);
     }
 }
 
-// the election winner is now leading -> step down to worker
-void VoterState::on_logappend(const LogAppendMessage& msg) {
-    step_down_to_worker(msg.current_epoch());
-}
-
 void VoterState::on_logcommit(const LogCommitMessage& msg) {
-    step_down_to_worker(msg.epoch());
+    auto queued = std::move(queue_);
+    auto& b = broker();
+
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
+    b.transition(std::move(new_state));
+
+    auto leader_desc = broker_map().fetch(msg.leader_uuid());
+    if(!leader_desc.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }
+    broker().send_to(leader_desc.value(), msg);
+    for(auto& ref : queue_) {
+        broker().send_to(leader_desc.value(), ref);
+    }
 }
 
 void VoterState::on_retransmit(const RetransmitMessage& msg) {
@@ -83,9 +76,8 @@ void VoterState::on_newmessage(const NewChatMessage& msg) {
 
 void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() <= term_) return;
-    if(msg.log_epoch() < voted_epoch_) return;
     if(msg.log_index() < voted_index_) return;
-    if(msg.uuid() < voted_) return;
+    if(msg.log_index() == voted_index_ && msg.uuid() < voted_) return;
 
     voted_ = msg.uuid();
     term_ = msg.term();
@@ -132,6 +124,32 @@ void VoterState::on_mapack(const MapAckMessage& msg) {
 void VoterState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
     //Discovery/Leaving/Quiescence is turned off during elections.
+}
+
+void VoterState::reset_election_timer() {
+    static thread_local std::mt19937 rng{std::random_device{}()};
+    std::uniform_int_distribution<long> dist(
+        BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
+
+    election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
+    election_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        on_election_timeout();
+    });
+}
+
+void VoterState::on_election_timeout() {
+    //FIXME send tentative logs.
+    this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
+    auto& b = broker();
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
+    b.transition(std::move(new_state));
+    auto msg = RequestVoteMessage(broker().uuid(), term_+1, log().latest_log_epoch(), log().latest_log_index());
+    broker().send_broadcast(msg);
+}
+
+VoterState::~VoterState() {
+    election_timer_.cancel();
 }
 
 } //namespace chat::broker

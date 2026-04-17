@@ -42,7 +42,6 @@ class WorkerState final : public BrokerState {
     private:
         void reset_leader_timeout();
         void on_leader_timeout();
-        void initiate_election();
         void enter_quiescence();
 
         bool quiescent_{false};

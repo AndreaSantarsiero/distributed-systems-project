@@ -59,7 +59,6 @@ class VoterState : public BrokerState {
     private:
         void reset_election_timer();
         void on_election_timeout();
-        void step_down_to_worker(uint64_t epoch);
 
         std::deque<NewChatMessage> queue_;
         uint64_t voted_;
