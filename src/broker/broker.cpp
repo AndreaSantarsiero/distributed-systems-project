@@ -19,7 +19,8 @@ namespace chat::broker {
 Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port)
 : running_(false), 
 uuid_(UINT64_MAX),
-ctx_(1), 
+ctx_(1),
+work_guard_(ba::make_work_guard(ctx_)),
 state_(nullptr), 
 net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
@@ -42,27 +43,26 @@ void Broker::start() {
     });
     running_ = true;
     Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
-    apply_event();
-    ctx_.run();
-}
 
-void Broker::apply_event() {
-    boost::asio::dispatch(ctx_, [this](){
-        if(!running_) {
-            Logger::get_or().log(LogLevel::INFO, "Stopping event loop.", "CORE");
-            return;
+    // Dedicated thread: blocks on the queue and posts messages to ctx_
+    consumer_thread_ = std::thread([this]() {
+        while(running_) {
+            auto msg = queue_.pop_front();
+            if(msg) {
+                boost::asio::post(ctx_, [this, m = std::move(msg)]() mutable {
+                    m->get_handled(*state_);
+                });
+            }
         }
-        auto ref = queue_.pop_front();
-         if(ref) {
-            ref->get_handled(*state_);
-        }
-        apply_event();
     });
+
+    ctx_.run();
 }
 
 void Broker::stop() {
     running_ = false;
     queue_.push_back(nullptr);
+    work_guard_.reset();
 }
 
 void Broker::reset() {
@@ -146,6 +146,11 @@ ba::io_context& Broker::ctx() {
     return ctx_;
 }
 
-Broker::~Broker() = default;
+Broker::~Broker() {
+    stop();
+    if(consumer_thread_.joinable()) {
+        consumer_thread_.join();
+    }
+}
 
 }

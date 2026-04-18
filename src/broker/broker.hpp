@@ -13,8 +13,10 @@
 #include <boost/asio/io_context_strand.hpp>
 #include <boost/asio/strand.hpp>
 #include <boost/asio/ip/udp.hpp>
+#include <boost/asio/executor_work_guard.hpp>
 
 #include <memory>
+#include <thread>
 
 namespace chat::broker {
 
@@ -25,7 +27,6 @@ class Broker : public IBroker {
     public:
         Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port);
         void start();
-        void apply_event();
         void stop();
         //State pattern
         void reset() override;
@@ -52,10 +53,12 @@ class Broker : public IBroker {
         uint64_t uuid_;
 
         ba::io_context ctx_;
+        ba::executor_work_guard<ba::io_context::executor_type> work_guard_;
         std::unique_ptr<BrokerState> state_;
         LockQueue<std::unique_ptr<BrokerMessage>> queue_;
         
         Network net_;
+        std::thread consumer_thread_;
 };
 
 }
