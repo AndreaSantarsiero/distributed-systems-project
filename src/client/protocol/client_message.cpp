@@ -81,6 +81,7 @@ CommittedSinceMessage::CommittedSinceMessage(uint64_t latest_index, std::vector<
 std::size_t CommittedSinceMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::COMMITTED_SINCE;
+    serializer.serialize_numeric(id);
     serializer.serialize_numeric(latest_index_);
     uint16_t len = uncommitted_.size();
     serializer.serialize_numeric(len);
