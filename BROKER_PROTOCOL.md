@@ -79,11 +79,11 @@ If by leaving a broker leaves the network too small to restart, the leader holds
 
 TBD
 
-# Messages WIP
+# Messages WIP (Handled by broker, check [client protocol file for messages handled by broker](CLIENT_PROTOCOL.md#messages-wip))
 
 Every message is preceded by a byte indicating its type and id, so any message structure can be checked and verified to be correct.
 
-## To Broker
+## Sent by brokers.
 
 ### NewChatMessage
 W -> L (will be forwarded to leader if needed)
@@ -93,7 +93,9 @@ W -> L (will be forwarded to leader if needed)
 ### LogAppendMessage 
 L -> W broadcast
 
-    /* Entry = {uint64_t epoch, uint64_t index, std::string message}*/
+    /* EntryData = variant of (std::string (msg), BrokerDescriptor (broker_join), uint64_t (broker_leave)) */
+    /* Entry = {uint64_t epoch, uint64_t index, EntryData}*/
+    - uint64_t leader_uuid 
     - uint64_t current_epoch
     - std::vector<Entry> - vector of uncommited entries
 
@@ -123,7 +125,8 @@ W -> L point 2 point
 ### RetransmitMessage
 L -> W point 2 point
 
-    /* Entry = {uint64_t epoch, uint64_t index, std::string message}*/
+    /* EntryData = variant of (std::string (msg), BrokerDescriptor (broker_join), uint64_t (broker_leave)) */
+    /* Entry = {uint64_t epoch, uint64_t index, EntryData}*/
     - std::vector<Entry> - vector of retransmitted entries
 
 ### RequestVoteMessage
@@ -175,11 +178,32 @@ L -> W point 2 point
 
     uint64_t epoch - starting epoch number in case server went quiescent while running. (not always zero)
 
-## To Client WIP
+## Sent by clients.
 
-### DisplayChatMessage
+The brokers check if the uuid is mapped to the address sending the request, validating host authenticity.
 
-    + std::string message - The new message to display.
+### ConnectionRequestMessage
+C -> W point 2 point
+
+    - Message is empty and serves just as a magic number.
+
+### KeepAliveMessage
+C -> W point 2 point
+
+    - uint64_t client_uuid - uuid to properly validate request is coming from a connected user
+    - uint64_t latest_index - latest committed index on client's log
+
+### SendRequestMessage
+C -> W point 2 point
+
+    - uint64_t client_uuid - uuid to properly validate request is coming from a connected user
+    - uint64_t client_reqid - client - side request id to keep order of client messages.
+    - std::string message - string to send to all other users on the chat
+
+### DisconnectionRequest
+C -> W point 2 point
+
+    - uint64_t client_uuid - uuid of client disconnecting.
 
 # Configurable Parameters
 
@@ -194,7 +218,6 @@ Period for network discovery requests. Example value: 100ms.
 
 ### DiscoveryExpireDuration
 The maximum time a broker waits during discovery before concluding that no leader is present (Case 2), or the duration that is restarted while the join handshake is in progress (Case 1). Implementations use a randomized duration per broker within a fixed interval, so concurrent starts are less likely to expire together.
-
 
 ### Concurrent Discovery
 If there is no active leader, multiple brokers can broadcast discoveries simultaneously. Non-leader brokers do not have to respond to another broker's discovery; only the leader who responds with BrokerMapMessage will do so.
