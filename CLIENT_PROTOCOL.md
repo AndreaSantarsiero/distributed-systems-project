@@ -53,5 +53,8 @@ Every message is preceded by a byte indicating its type and id, so any message s
 
 ### CommittedSinceMessage
 
+    /* ClientEntryData = {std::string (msg), void (skip, its a join/leave in broker log)} */
+    /* ClientEntry = {uint64_t index, ClientEntryData} */
+
     - uint64_t latest_index - latest committed index on broker
     - std::vector<ClientEntry> all messages that client hasn't yet committed
