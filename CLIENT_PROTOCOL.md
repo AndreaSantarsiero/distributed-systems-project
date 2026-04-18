@@ -43,15 +43,18 @@ To receive messages, the client's [KeepAlives](BROKER_PROTOCOL.md#KeepAliveMessa
 Every message is preceded by a byte indicating its type and id, so any message structure can be checked and verified to be correct.
 
 ### ConnectionAckMessage
+B -> C point 2 point
 
     - uint64_t assigned_uuid - uuid assigned to client by broker identifying the connection.
     - uint64_t committed_index - committed log index at time of connection
 
 ### SendRequestAckMessage
+B -> C point 2 point
 
     - uint64_t req_id - client request id identifying message.
 
 ### CommittedSinceMessage
+B -> C point 2 point
 
     /* ClientEntryData = {std::string (msg), void (skip, its a join/leave in broker log)} */
     /* ClientEntry = {uint64_t index, ClientEntryData} */

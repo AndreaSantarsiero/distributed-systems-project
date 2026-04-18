@@ -1,6 +1,6 @@
 #include "log_state.hpp"
+
 #include <cstdint>
-#include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -131,11 +131,11 @@ uint64_t LogState::latest_log_epoch() const {
     return latest_log_epoch_;
 }
 
-uint64_t LogState::latest_log_index() const{
+uint64_t LogState::latest_log_index() const {
     return latest_log_index_;
 }
 
-uint64_t LogState::latest_committed() const{
+uint64_t LogState::latest_committed() const {
     return latest_committed_;
 }
 

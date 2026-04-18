@@ -76,6 +76,6 @@ class LogState {
         uint64_t latest_committed_;
 };
 
-}
+} //namespace chat::broker
 
 #endif
