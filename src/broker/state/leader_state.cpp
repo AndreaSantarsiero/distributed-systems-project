@@ -163,17 +163,18 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
         return;
     }
     this->log(LogLevel::INFO, "Fastforwarding to ack request from candidate " + std::to_string(msg.uuid()) + " in term " + std::to_string(msg.term()));
-    auto new_state = std::make_unique<VoterState>(
-        std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), std::deque<NewChatMessage>()
-    );
-    broker().transition(std::move(new_state));
+    auto& b = broker();
     auto desc = broker_map().fetch(msg.uuid());
     if(!desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
         broker().reset();
         return;
     }
-    broker().send_to(desc.value(), VoteAckMessage(broker().uuid(), msg.term()));
+    auto new_state = std::make_unique<VoterState>(
+        std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), std::deque<NewChatMessage>()
+    );
+    b.transition(std::move(new_state));
+    b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
 }
 
 void LeaderState::on_retransmit(const RetransmitMessage& msg) {
@@ -211,15 +212,18 @@ void LeaderState::append_entry(Entry entry) {
 }
 
 void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
-    auto next_state = std::make_unique<WorkerState>(std::move(*this), uuid, epoch);
-    broker().transition(std::move(next_state));
+    auto& b = broker();
     auto desc = broker_map().fetch(uuid);
     if(!desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
         broker().reset();
         return;
     }
-    broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
+    auto log_epoch = log().latest_log_epoch();
+    auto log_index = log().latest_log_index();
+    auto next_state = std::make_unique<WorkerState>(std::move(*this), uuid, epoch);
+    b.transition(std::move(next_state));
+    b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), log_epoch, log_index));
 }
 
 void LeaderState::check_quorum() {

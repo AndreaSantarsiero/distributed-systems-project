@@ -149,10 +149,12 @@ void VoterState::reset_election_timer() {
 void VoterState::on_election_timeout() {
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, queue_);
+    auto term = term_;
+    auto log_epoch = log().latest_log_epoch();
+    auto log_index = log().latest_log_index();
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), term + 1, queue_);
     b.transition(std::move(new_state));
-    auto msg = RequestVoteMessage(broker().uuid(), term_+1, log().latest_log_epoch(), log().latest_log_index());
-    broker().send_broadcast(msg);
+    b.send_broadcast(RequestVoteMessage{b.uuid(), term + 1, log_epoch, log_index});
 }
 
 VoterState::~VoterState() {

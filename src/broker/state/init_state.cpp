@@ -96,11 +96,13 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     broker().send_to_endpoint(msg.sender(), MapAckMessage{assigned_uuid_});
 
     map_received_ = true;
-    // start expire timer. If no BrokerJoinMessage arrives, leader may have crashed
-    reset_expire_timer();
-    
+
+    // Transition to WorkerState
+    auto& b = broker();
+    discovery_timer_.cancel();
+    expire_timer_.cancel();
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch());
-    broker().transition(std::move(new_state));
+    b.transition(std::move(new_state));
 }
 
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {

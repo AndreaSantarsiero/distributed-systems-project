@@ -97,10 +97,13 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     this->log(LogLevel::DEBUG, "Received vote ack from " + std::to_string(msg.uuid()) + ", total block=" + std::to_string(votes_.size()));
     if(votes_.size() < majority(broker_map().size())) return;
     this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
+    auto queued = std::move(queue_);
+    auto& b = broker();
     auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1, false);
-    broker().transition(std::move(new_state));
-    for(auto& ref : queue_) {
-        new_state->on_newmessage(ref);
+    auto* leader = new_state.get();
+    b.transition(std::move(new_state));
+    for(auto& ref : queued) {
+        leader->on_newmessage(ref);
     }
 }
 
