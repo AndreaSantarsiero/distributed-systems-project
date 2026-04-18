@@ -413,4 +413,99 @@ uint64_t EndQuiescenceMessage::epoch() const {
 
 EndQuiescenceMessage::~EndQuiescenceMessage(){}
 
+ClientConnectionRequestMessage::ClientConnectionRequestMessage() {}
+
+void ClientConnectionRequestMessage::get_handled(MessageHandler& handler) const {
+    handler.on_clientconnreq(*this);
 }
+
+std::size_t ClientConnectionRequestMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::CLIENT_CONN_REQ;
+    serializer.serialize_numeric(id);
+    return sizeof(id);
+}
+
+ClientConnectionRequestMessage::~ClientConnectionRequestMessage() {}
+
+ClientKeepAliveMessage::ClientKeepAliveMessage(uint64_t uuid, uint64_t index) 
+: client_uuid_(uuid)
+, latest_index_(index) {}
+
+void ClientKeepAliveMessage::get_handled(MessageHandler& handler) const {
+    handler.on_clientkeepalive(*this);
+}
+
+std::size_t ClientKeepAliveMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::CLIENT_KEEP_ALIVE;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(client_uuid_);
+    serializer.serialize_numeric(latest_index_);
+    return sizeof(id) + sizeof(client_uuid_) + sizeof(latest_index_);
+}
+
+uint64_t ClientKeepAliveMessage::client_uuid() const { 
+    return client_uuid_;
+}
+
+uint64_t ClientKeepAliveMessage::latest_index() const { 
+    return latest_index_;
+}
+
+ClientKeepAliveMessage::~ClientKeepAliveMessage() {}
+
+ClientSendRequestMessage::ClientSendRequestMessage(uint64_t uuid, uint64_t req_id, ChatMessage msg) 
+: client_uuid_(uuid)
+, req_id_(req_id)
+, msg_(msg) {}
+
+void ClientSendRequestMessage::get_handled(MessageHandler& handler) const {
+    handler.on_clientsendreq(*this);
+}
+
+std::size_t ClientSendRequestMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::CLIENT_SEND_REQ;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(client_uuid_);
+    serializer.serialize_numeric(req_id_);
+    return sizeof(id) + sizeof(client_uuid_) + sizeof(req_id_);
+}
+
+uint64_t ClientSendRequestMessage::client_uuid() const { 
+    return client_uuid_;
+}
+
+uint64_t ClientSendRequestMessage::req_id() const { 
+    return req_id_;
+}
+
+ChatMessage ClientSendRequestMessage::msg() const {
+    return msg_;
+}
+
+ClientSendRequestMessage::~ClientSendRequestMessage() {}
+
+ClientDisconnectionRequestMessage::ClientDisconnectionRequestMessage(uint64_t uuid) 
+: client_uuid_(uuid) {}
+
+void ClientDisconnectionRequestMessage::get_handled(MessageHandler& handler) const {
+    handler.on_clientdisconnect(*this);
+}
+
+std::size_t ClientDisconnectionRequestMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::CLIENT_DISC_REQ;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(client_uuid_);
+    return sizeof(id) + sizeof(client_uuid_);
+}
+
+uint64_t ClientDisconnectionRequestMessage::client_uuid() const {
+    return client_uuid_;
+}
+
+ClientDisconnectionRequestMessage::~ClientDisconnectionRequestMessage() {}
+
+} //namespace chat::broker

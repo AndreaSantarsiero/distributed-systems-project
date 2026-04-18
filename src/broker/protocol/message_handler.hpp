@@ -20,7 +20,10 @@ class MessageHandler
         virtual void on_mapack(const MapAckMessage& msg);
         virtual void on_leave(const BrokerLeaveMessage& msg);
         virtual void on_endquiescence(const EndQuiescenceMessage& msg);
-
+        virtual void on_clientconnreq(const ClientConnectionRequestMessage& msg);
+        virtual void on_clientkeepalive(const ClientKeepAliveMessage& msg);
+        virtual void on_clientsendreq(const ClientSendRequestMessage& msg);
+        virtual void on_clientdisconnect(const ClientDisconnectionRequestMessage& msg);
     protected:
         MessageHandler();
 };

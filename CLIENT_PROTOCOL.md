@@ -24,36 +24,36 @@ To aid in acking a message when it is committed every client is identified by a 
 
 ## Connection
 
-Connection starts with a client sending a [ConnectionRequest message](BROKER_PROTOCOL.md#ConnectionRequestMessage), upon which the broker will reply with an [Confirmation message](#ConnectionAckMessage) with their assigned id, and log index at connection, clients will use the id to sign all other client-broker messages, after successfully connecting to the broker network, while connected clients will periodically transmit [KeepAlives](BROKER_PROTOCOL.md#KeepAliveMessage) to the broker, a timeout will lead to a disconnection and discarding of any ulterior messages carrying that user-id.
+Connection starts with a client sending a [ClientConnectionRequest message](BROKER_PROTOCOL.md#ClientConnectionRequestMessage), upon which the broker will reply with an [Confirmation message](#ClientConnectionAckMessage) with their assigned id, and log index at connection, clients will use the id to sign all other client-broker messages, after successfully connecting to the broker network, while connected clients will periodically transmit [KeepAlives](BROKER_PROTOCOL.md#ClientKeepAliveMessage) to the broker, a timeout will lead to a disconnection and discarding of any ulterior messages carrying that user-id.
 
 The client shall automatically disconnect upon not receiving from the broker for an appropriate period [TimeoutT](#TimeoutT).
 
-Clients can gracefully disconnect by sending a [DisconnectionRequest](BROKER_PROTOCOL.md#DisconnectionRequestMessage)
+Clients can gracefully disconnect by sending a [ClientDisconnectionRequest](BROKER_PROTOCOL.md#ClientDisconnectionRequestMessage)
 
 ## Message sending and receiving
 
-A client may send a [SendRequest message](BROKER_PROTOCOL.md#SendRequestMessage) to the broker, and save the message in a buffer, the broker receving this message will [Ack the request](#SendRequestAckMessage), the broker shall then handle the request as a NewChatMessage in the broker network, including a pair `<broker_uuid, req_id>` which identifies the request for the leader, allowing for causal ordering to be mantained.
+A client may send a [ClientSendRequest message](BROKER_PROTOCOL.md#ClientSendRequestMessage) to the broker, and save the message in a buffer, the broker receving this message will [Ack the request](#ClientSendRequestAckMessage), the broker shall then handle the request as a NewChatMessage in the broker network, including a pair `<broker_uuid, req_id>` which identifies the request for the leader, allowing for causal ordering to be mantained.
 
 Clients keep track of their requests with a local req_id used by the broker to make sure no requests have been omitted, handling requests only in order, clients will clear the requests from the local buffer only upon receival of the respective ack.
 
-To receive messages, the client's [KeepAlives](BROKER_PROTOCOL.md#KeepAliveMessage) will include the latest committed index in the log, upon which the broker shall reply with the [list of committed messages](#CommittedSinceMessage) since that index, the list can possibly be empty, and will simply serve to reset the timeout timer.
+To receive messages, the client's [KeepAlives](BROKER_PROTOCOL.md#ClientKeepAliveMessage) will include the latest committed index in the log, upon which the broker shall reply with the [list of committed messages](#ClientCommittedSinceMessage) since that index, the list can possibly be empty, and will simply serve to reset the timeout timer.
 
 # Messages WIP (Handled by client, check [broker protocol file for messages handled by broker](BROKER_PROTOCOL.md#messages-wip))
 
 Every message is preceded by a byte indicating its type and id, so any message structure can be checked and verified to be correct.
 
-### ConnectionAckMessage
+### ClientConnectionAckMessage
 B -> C point 2 point
 
     - uint64_t assigned_uuid - uuid assigned to client by broker identifying the connection.
     - uint64_t committed_index - committed log index at time of connection
 
-### SendRequestAckMessage
+### ClientSendRequestAckMessage
 B -> C point 2 point
 
     - uint64_t req_id - client request id identifying message.
 
-### CommittedSinceMessage
+### ClientCommittedSinceMessage
 B -> C point 2 point
 
     /* ClientEntryData = {std::string (msg), void (skip, its a join/leave in broker log)} */

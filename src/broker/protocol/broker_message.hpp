@@ -26,7 +26,11 @@ enum class message_type : uint8_t {
     MAP_SEND,
     MAP_ACK,
     BROKER_LEAVE,
-    END_QUIESCENCE
+    END_QUIESCENCE,
+    CLIENT_CONN_REQ,
+    CLIENT_KEEP_ALIVE,
+    CLIENT_SEND_REQ,
+    CLIENT_DISC_REQ
 };
 
 class BrokerMessage : public Message {
@@ -215,6 +219,52 @@ class EndQuiescenceMessage : public BrokerMessage {
         uint64_t epoch_;
 };
 
+class ClientConnectionRequestMessage : public BrokerMessage {
+    public:
+        ClientConnectionRequestMessage();
+        void get_handled(MessageHandler& handler) const override;
+        std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        ~ClientConnectionRequestMessage() override;
+};
+
+class ClientKeepAliveMessage : public BrokerMessage {
+    public:   
+        ClientKeepAliveMessage(uint64_t uuid, uint64_t index);
+        void get_handled(MessageHandler& handler) const override;
+        std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t client_uuid() const;
+        uint64_t latest_index() const;
+        ~ClientKeepAliveMessage() override;
+    private:
+        uint64_t client_uuid_;
+        uint64_t latest_index_;
+};
+
+class ClientSendRequestMessage : public BrokerMessage {
+    public:   
+        ClientSendRequestMessage(uint64_t uuid, uint64_t req_id, ChatMessage msg);
+        void get_handled(MessageHandler& handler) const override;
+        std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t client_uuid() const;
+        uint64_t req_id() const;
+        ChatMessage msg() const; 
+        ~ClientSendRequestMessage() override;
+    private:
+        uint64_t client_uuid_;
+        uint64_t req_id_;
+        ChatMessage msg_;
+};
+
+class ClientDisconnectionRequestMessage : public BrokerMessage {
+    public:   
+        ClientDisconnectionRequestMessage(uint64_t uuid);
+        void get_handled(MessageHandler& handler) const override;
+        std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t client_uuid() const;
+        ~ClientDisconnectionRequestMessage() override;
+    private:
+        uint64_t client_uuid_;
+};
 } //namespace chat::broker
 
 #endif

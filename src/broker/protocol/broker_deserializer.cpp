@@ -215,6 +215,42 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             auto res = std::make_unique<EndQuiescenceMessage>(epoch);
             return res;
         } break;
+        case message_type::CLIENT_CONN_REQ: {
+            valid_ = has_packet();
+            auto res = std::make_unique<ClientConnectionRequestMessage>();
+            return res;
+        } break;
+        case message_type::CLIENT_KEEP_ALIVE: {
+            if(deserializer_.available()<(sizeof(uint64_t)*2)) return invalidate();
+            uint64_t uuid, latest;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(latest);
+            valid_ = has_packet();
+            auto res = std::make_unique<ClientKeepAliveMessage>(uuid, latest);
+            return res;
+        } break;
+        case message_type::CLIENT_SEND_REQ: {
+            if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return invalidate();
+            uint64_t uuid, req;
+            deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(req);
+            uint16_t len;
+            deserializer_.deserialize_numeric(len);
+            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*len)) return invalidate();
+            ChatMessage str(len, 0);
+            deserializer_.deserialize_indexed(str, len);
+            valid_ = has_packet();
+            auto res = std::make_unique<ClientSendRequestMessage>(uuid, req, str);
+            return res;
+        } break;
+        case message_type::CLIENT_DISC_REQ: {
+            if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
+            uint64_t uuid;
+            deserializer_.deserialize_numeric(uuid);
+            valid_ = has_packet();
+            auto res = std::make_unique<ClientDisconnectionRequestMessage>(uuid);
+            return res;
+        } break;
         default: {
             valid_ = false;
             return nullptr;
