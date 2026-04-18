@@ -470,7 +470,10 @@ std::size_t ClientSendRequestMessage::serialize(std::vector<uint8_t>& buf) const
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(client_uuid_);
     serializer.serialize_numeric(req_id_);
-    return sizeof(id) + sizeof(client_uuid_) + sizeof(req_id_);
+    uint16_t size = msg_.size();
+    serializer.serialize_numeric(size);
+    serializer.serialize_indexed(msg_, size);
+    return sizeof(id) + sizeof(client_uuid_) + sizeof(req_id_) + sizeof(size) + sizeof(ChatMessage::value_type)*size;
 }
 
 uint64_t ClientSendRequestMessage::client_uuid() const { 
