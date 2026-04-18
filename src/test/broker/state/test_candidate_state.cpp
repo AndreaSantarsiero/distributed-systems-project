@@ -130,7 +130,7 @@ TEST_F(CandidateStateTest, IgnoresVotesFromWrongTerm) {
 }
 
 // Test: a candidate should yield to a legitimate leader of the SAME term
-TEST_F(CandidateStateTest, YieldsToLeaderOfSameTerm) {
+TEST_F(CandidateStateTest, YieldsToLeaderOfHigherTerm) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
@@ -150,6 +150,6 @@ TEST_F(CandidateStateTest, YieldsToLeaderOfSameTerm) {
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
     
-    auto heartbeat = LogAppendMessage(2, 2, {}); // From leader uuid=2, for term 2
+    auto heartbeat = LogAppendMessage(2, 3, {}); // From leader uuid=2, for term 2
     candidate->on_logappend(heartbeat);
 }

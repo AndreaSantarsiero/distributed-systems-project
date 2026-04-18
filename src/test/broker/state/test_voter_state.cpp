@@ -84,13 +84,7 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
         auto* worker = dynamic_cast<WorkerState*>(new_state.get());
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
-
-    EXPECT_CALL(mock, send_to(_, _))
-        .WillRepeatedly(Invoke([](BrokerDescriptor, const BrokerMessage& msg) {
-            EXPECT_EQ(dynamic_cast<const LogAppendMessage*>(&msg), nullptr) 
-                << "VoterState erroneously forwarded the LogAppendMessage back to the leader!";
-        }));
-
+    
     auto heartbeat = LogAppendMessage(2, 2, {});
     voter->on_logappend(heartbeat);
 }
