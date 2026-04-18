@@ -1,4 +1,6 @@
-This is a draft of the protocol that is going to be updated as project progresses, to be used as an internal reference to broker/client logic.
+# Broker Protocol
+
+This is a draft of the protocol that is going to be updated as project progresses, to be used as an internal reference to broker-broker logic.
 
 ## Terminology
 
@@ -10,6 +12,9 @@ Host residing on any network, able to connect to Brokers and send requests to th
 
 + Epoch \
 A particular interval in time where the chat can either be up and working, due to a present leader host that arbitrates the integrity of the state, or not working and in the process of electing a new leader or updating the state of the Broker set on the network.
+
++ Index \
+A non decreasing unique uint64_t number that directly identifies a log entry, by default the log tracks any chat message, broker join or broker leave as to allow any user to reconstruct the current state of the chat and broker network by applying all log entries in order.
 
 + Worker \
 A broker whose job is simply replicating and propagating updates to the state to its main storage and connected clients, keeping a best effort updated replicated log of what happens. Can become a leader if it timeouts.
