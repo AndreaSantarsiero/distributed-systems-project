@@ -98,7 +98,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
 
     if (quiescent_) {
-        log(LogLevel::INFO, "Received stagnant ack");
+        log(LogLevel::DEBUG, "Received stagnant ack");
         return;
     }
     
