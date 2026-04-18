@@ -20,7 +20,6 @@ Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_ad
 : running_(false), 
 uuid_(UINT64_MAX),
 ctx_(1),
-work_guard_(ba::make_work_guard(ctx_)),
 state_(nullptr), 
 net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
@@ -68,8 +67,6 @@ void Broker::apply_event() {
 
 void Broker::stop() {
     running_ = false;
-    queue_.push_back(nullptr);
-    work_guard_.reset();
 }
 
 void Broker::reset() {

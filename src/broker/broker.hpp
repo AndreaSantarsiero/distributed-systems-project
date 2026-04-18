@@ -53,7 +53,6 @@ class Broker : public IBroker {
         uint64_t uuid_;
 
         ba::io_context ctx_;
-        ba::executor_work_guard<ba::io_context::executor_type> work_guard_;
         std::unique_ptr<BrokerState> state_;
         LockQueue<std::unique_ptr<BrokerMessage>> queue_;
         
