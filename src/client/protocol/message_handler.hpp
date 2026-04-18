@@ -1,7 +1,7 @@
 #ifndef CLIENT_MESSAGE_HANDLER_H
 #define CLIENT_MESSAGE_HANDLER_H
 
-#include "client_message.hpp"
+#include "client/protocol/client_message.hpp"
 
 namespace chat::client {
 

@@ -1,7 +1,7 @@
 #ifndef CHAT_BROKER_IBROKER_HPP
 #define CHAT_BROKER_IBROKER_HPP
 
-#include "protocol/broker_message.hpp"
+#include "broker/protocol/broker_message.hpp"
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/udp.hpp>
 #include <memory>

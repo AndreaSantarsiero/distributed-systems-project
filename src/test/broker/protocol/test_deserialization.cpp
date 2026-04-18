@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "protocol/broker_deserializer.hpp"
+#include "broker/protocol/broker_deserializer.hpp"
 #include <cstdint>
 #include <vector>
 

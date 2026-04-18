@@ -1,4 +1,4 @@
-#include "serialization.hpp"
+#include "common/utils/serialization.hpp"
 
 SerializedIStream::SerializedIStream(std::span<uint8_t> area) 
 : area_(area), index_(0) {}

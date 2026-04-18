@@ -1,8 +1,8 @@
 #ifndef BROKER_LEADER_STATE_H
 #define BROKER_LEADER_STATE_H
 
-#include "protocol/broker_message.hpp"
-#include "state/broker_state.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "broker/state/broker_state.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/ip/udp.hpp>

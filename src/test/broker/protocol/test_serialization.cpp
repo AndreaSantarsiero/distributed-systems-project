@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "utils/serialization.hpp"
+#include "common/utils/serialization.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

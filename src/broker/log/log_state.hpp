@@ -1,7 +1,7 @@
 #ifndef CHAT_STATE_H
 #define CHAT_STATE_H
 
-#include "network/network_map.hpp"
+#include "broker/network/network_map.hpp"
 #include <cstdint>
 #include <optional>
 #include <string>

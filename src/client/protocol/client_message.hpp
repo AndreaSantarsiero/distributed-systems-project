@@ -1,8 +1,8 @@
 #ifndef CLIENT_MESSAGE_H
 #define CLIENT_MESSAGE_H
 
-#include "log/log_state.hpp"
-#include "protocol/message.hpp"
+#include "client/log/log_state.hpp"
+#include "common/protocol/message.hpp"
 
 #include <vector>
 

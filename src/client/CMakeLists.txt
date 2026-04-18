@@ -9,7 +9,7 @@ add_library(client_lib STATIC
 
 # Allow includes like: #include "ui/ftxui_chat_ui.hpp"
 target_include_directories(client_lib PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
 
 target_link_libraries(client_lib PUBLIC

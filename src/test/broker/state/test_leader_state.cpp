@@ -4,10 +4,10 @@
 #include <thread>
 
 #include "broker/state/mock_broker.hpp"
-#include "state/init_state.hpp"
-#include "state/leader_state.hpp"
-#include "state/worker_state.hpp"
-#include "config/broker_config.hpp"
+#include "broker/state/init_state.hpp"
+#include "broker/state/leader_state.hpp"
+#include "broker/state/worker_state.hpp"
+#include "broker/config/broker_config.hpp"
 
 using namespace chat::broker;
 using namespace chat::broker::test;

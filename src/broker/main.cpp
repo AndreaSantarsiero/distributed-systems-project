@@ -1,7 +1,7 @@
-#include "broker.hpp"
-#include "utils/logger.hpp"
-#include "config/broker_config.hpp"
-#include "protocol/broker_message.hpp"
+#include "broker/broker.hpp"
+#include "common/utils/logger.hpp"
+#include "broker/config/broker_config.hpp"
+#include "broker/protocol/broker_message.hpp"
 
 #include <boost/asio/signal_set.hpp>
 #include <cstdlib>

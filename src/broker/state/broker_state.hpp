@@ -1,9 +1,9 @@
 #ifndef BROKER_STATE_H
 #define BROKER_STATE_H
 
-#include "network/network_map.hpp"
-#include "protocol/message_handler.hpp"
-#include "utils/logger.hpp"
+#include "broker/network/network_map.hpp"
+#include "broker/protocol/message_handler.hpp"
+#include "common/utils/logger.hpp"
 
 namespace chat::broker {
 

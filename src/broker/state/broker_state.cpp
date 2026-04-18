@@ -1,5 +1,5 @@
-#include "broker_state.hpp"
-#include "utils/logger.hpp"
+#include "broker/state/broker_state.hpp"
+#include "common/utils/logger.hpp"
 
 namespace chat::broker {
 

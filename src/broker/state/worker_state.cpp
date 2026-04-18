@@ -1,16 +1,16 @@
-#include "worker_state.hpp"
+#include "broker/state/worker_state.hpp"
 
 #include <boost/asio/error.hpp>
 #include <cstdint>
 #include <random>
 #include <string>
 
-#include "i_broker.hpp"
-#include "protocol/broker_message.hpp"
-#include "utils/logger.hpp"
-#include "state/candidate_state.hpp"
-#include "state/voter_state.hpp"
-#include "config/broker_config.hpp"
+#include "broker/i_broker.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "common/utils/logger.hpp"
+#include "broker/state/candidate_state.hpp"
+#include "broker/state/voter_state.hpp"
+#include "broker/config/broker_config.hpp"
 
 namespace chat::broker {
 

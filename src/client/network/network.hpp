@@ -1,7 +1,7 @@
 #ifndef CLIENT_NETWORK_H
 #define CLIENT_NETWORK_H
 
-#include "utils/cached_factory.hpp"
+#include "common/utils/cached_factory.hpp"
 
 #include <cstdint>
 #include <functional>

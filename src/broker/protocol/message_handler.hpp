@@ -1,6 +1,6 @@
 #pragma once
 
-#include "protocol/broker_message.hpp"
+#include "broker/protocol/broker_message.hpp"
 
 namespace chat::broker {
 

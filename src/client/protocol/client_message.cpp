@@ -1,7 +1,7 @@
-#include "client_message.hpp"
+#include "client/protocol/client_message.hpp"
 
-#include "message_handler.hpp"
-#include "utils/serialization.hpp"
+#include "client/protocol/message_handler.hpp"
+#include "common/utils/serialization.hpp"
 
 namespace chat::client {
 

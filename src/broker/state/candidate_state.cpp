@@ -1,11 +1,11 @@
-#include "candidate_state.hpp"
+#include "broker/state/candidate_state.hpp"
 
-#include "config/broker_config.hpp"
-#include "protocol/broker_message.hpp"
-#include "state/leader_state.hpp"
-#include "state/voter_state.hpp"
-#include "state/worker_state.hpp"
-#include "i_broker.hpp" 
+#include "broker/config/broker_config.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "broker/state/leader_state.hpp"
+#include "broker/state/voter_state.hpp"
+#include "broker/state/worker_state.hpp"
+#include "broker/i_broker.hpp" 
 
 #include <memory>
 #include <random>

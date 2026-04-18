@@ -1,13 +1,13 @@
 #ifndef BROKER_H
 #define BROKER_H
 
-#include "network/network.hpp"
-#include "network/network_map.hpp"
-#include "protocol/broker_message.hpp"
-#include "state/broker_state.hpp"
-#include "utils/lockqueue.hpp"
+#include "broker/network/network.hpp"
+#include "broker/network/network_map.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "broker/state/broker_state.hpp"
+#include "common/utils/lockqueue.hpp"
 
-#include "i_broker.hpp"
+#include "broker/i_broker.hpp"
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/io_context_strand.hpp>

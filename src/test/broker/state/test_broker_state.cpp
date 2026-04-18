@@ -2,8 +2,8 @@
 #include <gmock/gmock.h>
 
 #include "broker/state/mock_broker.hpp"
-#include "state/broker_state.hpp"
-#include "log/log_state.hpp"
+#include "broker/state/broker_state.hpp"
+#include "broker/log/log_state.hpp"
 
 using namespace chat::broker;
 using namespace chat::broker::test;

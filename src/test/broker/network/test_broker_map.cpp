@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "network/network_map.hpp"
+#include "broker/network/network_map.hpp"
 
 using namespace chat::broker;
 

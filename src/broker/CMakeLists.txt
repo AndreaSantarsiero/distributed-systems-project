@@ -16,7 +16,7 @@ add_library(broker_lib STATIC
 )
 
 target_include_directories(broker_lib PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/.."
 )
 
 target_link_libraries(broker_lib PUBLIC

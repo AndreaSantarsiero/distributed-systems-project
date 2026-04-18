@@ -1,9 +1,9 @@
 #ifndef BROKER_MESSAGE_H
 #define BROKER_MESSAGE_H
 
-#include "network/network_map.hpp"
-#include "protocol/message.hpp"
-#include "log/log_state.hpp"
+#include "broker/network/network_map.hpp"
+#include "common/protocol/message.hpp"
+#include "broker/log/log_state.hpp"
 
 #include <cstdint>
 #include <vector>

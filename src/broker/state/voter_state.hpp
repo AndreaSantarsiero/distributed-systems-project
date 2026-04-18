@@ -1,8 +1,8 @@
 #ifndef BROKER_STATE_VOTER_H
 #define BROKER_STATE_VOTER_H
 
-#include "broker_state.hpp"
-#include "protocol/broker_message.hpp"
+#include "broker/state/broker_state.hpp"
+#include "broker/protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 #include <deque>

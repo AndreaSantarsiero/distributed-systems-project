@@ -5,8 +5,8 @@
 #include <memory>
 #include <span>
 
-#include "utils/serialization.hpp"
-#include "protocol/broker_message.hpp"
+#include "common/utils/serialization.hpp"
+#include "broker/protocol/broker_message.hpp"
 
 namespace chat::broker {
 

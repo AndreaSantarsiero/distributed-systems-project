@@ -1,8 +1,8 @@
-#include "broker.hpp"
-#include "protocol/broker_deserializer.hpp"
-#include "protocol/broker_deserializer.hpp"
-#include "state/init_state.hpp"
-#include "utils/logger.hpp"
+#include "broker/broker.hpp"
+#include "broker/protocol/broker_deserializer.hpp"
+#include "broker/protocol/broker_deserializer.hpp"
+#include "broker/state/init_state.hpp"
+#include "common/utils/logger.hpp"
 
 #include <boost/asio/associated_allocator.hpp>
 #include <memory>

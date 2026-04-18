@@ -1,7 +1,7 @@
 #ifndef BROKER_INIT_STATE_H
 #define BROKER_INIT_STATE_H
 
-#include "state/broker_state.hpp"
+#include "broker/state/broker_state.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 

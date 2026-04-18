@@ -7,7 +7,7 @@
 #include <ftxui/component/event.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/elements.hpp>
-#include "ftxui_chat_ui.hpp"
+#include "client/ui/ftxui_chat_ui.hpp"
 
 
 

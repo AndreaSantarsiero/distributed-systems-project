@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "log/log_state.hpp"
+#include "broker/log/log_state.hpp"
 #include <cstdint>
 
 using namespace chat::broker;

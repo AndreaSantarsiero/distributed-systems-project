@@ -1,8 +1,8 @@
 #ifndef CLIENT_MESSAGE_DESERIALIZER_H
 #define CLIENT_MESSAGE_DESERIALIZER_H
 
-#include "client_message.hpp"
-#include "utils/serialization.hpp"
+#include "client/protocol/client_message.hpp"
+#include "common/utils/serialization.hpp"
 
 #include <cstdint>
 #include <memory>

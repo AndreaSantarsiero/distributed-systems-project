@@ -1,8 +1,8 @@
-#include "broker_message.hpp"
+#include "broker/protocol/broker_message.hpp"
 
-#include "log/log_state.hpp"
-#include "message_handler.hpp"
-#include "utils/serialization.hpp"
+#include "broker/log/log_state.hpp"
+#include "broker/protocol/message_handler.hpp"
+#include "common/utils/serialization.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <vector>

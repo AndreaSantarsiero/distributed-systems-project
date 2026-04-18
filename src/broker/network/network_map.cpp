@@ -1,4 +1,4 @@
-#include "network_map.hpp"
+#include "broker/network/network_map.hpp"
 #include <unordered_map>
 
 namespace chat::broker {

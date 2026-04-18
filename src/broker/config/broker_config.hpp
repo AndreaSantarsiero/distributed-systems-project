@@ -3,7 +3,7 @@
 
 #include <chrono>
 #include <cstddef>
-#include "utils/logger.hpp"
+#include "common/utils/logger.hpp"
 
 namespace chat::broker {
 

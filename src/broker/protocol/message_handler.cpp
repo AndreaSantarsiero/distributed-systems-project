@@ -1,5 +1,5 @@
-#include "message_handler.hpp"
-#include "protocol/broker_message.hpp"
+#include "broker/protocol/message_handler.hpp"
+#include "broker/protocol/broker_message.hpp"
 #include <stdexcept>
 
 namespace chat::broker {

@@ -1,4 +1,4 @@
-#include "leader_state.hpp"
+#include "broker/state/leader_state.hpp"
 
 #include <boost/asio/error.hpp>
 #include <boost/asio/ip/address_v4.hpp>
@@ -9,14 +9,14 @@
 #include <string>
 #include <vector>
 
-#include "broker.hpp"
-#include "log/log_state.hpp"
-#include "network/network_map.hpp"
-#include "protocol/broker_message.hpp"
-#include "config/broker_config.hpp"
-#include "state/broker_state.hpp"
-#include "state/voter_state.hpp"
-#include "state/worker_state.hpp"
+#include "broker/broker.hpp"
+#include "broker/log/log_state.hpp"
+#include "broker/network/network_map.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "broker/config/broker_config.hpp"
+#include "broker/state/broker_state.hpp"
+#include "broker/state/voter_state.hpp"
+#include "broker/state/worker_state.hpp"
 
 namespace chat::broker {
 

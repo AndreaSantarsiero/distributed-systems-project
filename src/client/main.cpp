@@ -7,10 +7,10 @@
 #include <span>
 #include <string>
 
-#include "network/network.hpp"
-#include "ui/ftxui_chat_ui.hpp"
-#include "utils/logger.hpp"
-#include "utils/serialization.hpp"
+#include "client/network/network.hpp"
+#include "client/ui/ftxui_chat_ui.hpp"
+#include "common/utils/logger.hpp"
+#include "common/utils/serialization.hpp"
 
 using namespace chat::client;
 

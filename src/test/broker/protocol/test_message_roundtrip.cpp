@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
-#include "protocol/broker_message.hpp"
-#include "protocol/broker_deserializer.hpp"
-#include "log/log_state.hpp"
-#include "network/network_map.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "broker/protocol/broker_deserializer.hpp"
+#include "broker/log/log_state.hpp"
+#include "broker/network/network_map.hpp"
 
 #include <cstdint>
 #include <memory>

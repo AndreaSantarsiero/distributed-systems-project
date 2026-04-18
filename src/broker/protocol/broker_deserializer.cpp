@@ -1,8 +1,8 @@
-#include "broker_deserializer.hpp"
-#include "network/network_map.hpp"
-#include "protocol/broker_message.hpp"
-#include "log/log_state.hpp"
-#include "utils/serialization.hpp"
+#include "broker/protocol/broker_deserializer.hpp"
+#include "broker/network/network_map.hpp"
+#include "broker/protocol/broker_message.hpp"
+#include "broker/log/log_state.hpp"
+#include "common/utils/serialization.hpp"
 
 #include <cstddef>
 #include <string>

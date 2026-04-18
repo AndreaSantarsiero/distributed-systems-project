@@ -1,13 +1,13 @@
-#include "init_state.hpp"
+#include "broker/state/init_state.hpp"
 
 #include <boost/asio/error.hpp>
 #include <random>
 
-#include "i_broker.hpp"
-#include "state/worker_state.hpp"
-#include "utils/logger.hpp"
-#include "state/leader_state.hpp"
-#include "config/broker_config.hpp"
+#include "broker/i_broker.hpp"
+#include "broker/state/worker_state.hpp"
+#include "common/utils/logger.hpp"
+#include "broker/state/leader_state.hpp"
+#include "broker/config/broker_config.hpp"
 
 namespace chat::broker {
 
