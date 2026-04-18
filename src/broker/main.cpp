@@ -27,8 +27,7 @@ int main(int argc, char** argv) {
 
     signals.async_wait([&broker](boost::system::error_code, int) {
         chat::Logger::get_or().log(chat::LogLevel::INFO, "Shutting down...", "CORE");
-        //FIXME cant.
-        if (broker.uuid() != 0) {
+        if (broker.uuid() != UINT64_MAX) {
             chat::Logger::get_or().log(chat::LogLevel::INFO, 
                 "Broadcasting leave message (uuid=" + std::to_string(broker.uuid()) + ")", "CORE");
             broker.send_broadcast(chat::broker::BrokerLeaveMessage{broker.uuid()});
