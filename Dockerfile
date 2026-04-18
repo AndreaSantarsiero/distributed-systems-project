@@ -82,3 +82,22 @@ RUN apt-get update && \
 COPY --from=builder /out/bin/unit_tests /usr/local/bin/unit_tests
 
 ENTRYPOINT ["/usr/local/bin/unit_tests", "--gtest_color=yes"]
+
+# --- Coverage stage ---
+FROM builder AS coverage
+
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gcovr && \
+    rm -rf /var/lib/apt/lists/*
+
+# Compile with coverage flags, run tests, and extract only coverage data
+RUN --mount=type=cache,target=/src/build_cov \
+    cmake -S . -B build_cov -DCMAKE_BUILD_TYPE=Debug -DRC_ENABLE_COVERAGE=ON && \
+    cmake --build build_cov --target unit_tests -j$(nproc) && \
+    ./build_cov/bin/unit_tests && \
+    mkdir -p /coverage_data && \
+    cd build_cov && \
+    find . -type f \( -name "*.gcno" -o -name "*.gcda" \) ! -path "*/_deps/*" -exec cp --parents {} /coverage_data/ \;
+
+# Output the coverage report to console
+ENTRYPOINT ["gcovr", "-r", ".", "--object-directory", "/coverage_data", "-f", "src/.*", "--print-summary", "--decisions", "--gcov-ignore-errors=all"]
