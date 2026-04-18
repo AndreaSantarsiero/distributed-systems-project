@@ -85,7 +85,7 @@ void WorkerState::on_logcommit(const LogCommitMessage& msg) {
 
     bool missing = false;
 
-    for(std::size_t i = log().latest_log_index() + 1; i < msg.index(); i++) {
+    for(std::size_t i = log().latest_committed() + 1; i <= msg.index(); i++) {
         auto status = log().commit_message(i);
         //FIXME Propagate to clients.
         if(status == LogStatus::OUT_OF_SEQUENCE) {

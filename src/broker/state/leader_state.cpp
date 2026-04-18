@@ -215,6 +215,7 @@ void LeaderState::append_entry(Entry entry) {
         return;
     }
     acks_[entry.index()] = std::unordered_set<uint64_t>();
+    acks_[entry.index()].insert(broker().uuid());
     log().append_message(entry);
 }
 

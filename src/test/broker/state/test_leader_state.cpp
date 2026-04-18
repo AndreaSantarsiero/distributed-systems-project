@@ -183,7 +183,6 @@ TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
     
     // Ack from broker 2 (should be enough for quorum since we have 3 brokers in total)
     leader->on_logack(LogAckMessage(2, 1, next_index));
-    //FIXME: leader should count also its own ack
     
     EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), next_index) << "Should be committed now";
 }
