@@ -136,14 +136,6 @@ int main(int argc, char* argv[]) {
                 }
             );
 
-            chat::ui::ChatMessage echo{
-                .direction = chat::ui::MessageDirection::Outgoing,
-                .sender    = username,
-                .text      = text,
-                .timestamp = current_time_str(),
-            };
-            std::lock_guard l(mtx);
-            snapshot.messages.push_back(std::move(echo));
         }
     };
 
