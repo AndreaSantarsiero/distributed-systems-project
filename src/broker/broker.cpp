@@ -50,6 +50,7 @@ void Broker::start() {
 
 
 void Broker::apply_event() {
+    //FIXME make this async and not busy-waiting.
     boost::asio::dispatch(ctx_, [this](){
         if(!running_) {
             Logger::get_or().log(LogLevel::INFO, "Stopping event loop.", "CORE");
