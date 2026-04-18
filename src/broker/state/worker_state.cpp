@@ -63,9 +63,12 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 
     for(auto& ref : msg.to_append()) {
         broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), ref.epoch(), ref.index()));
-        if(ref.index() < log().latest_log_index()) continue;
-        log().append_message(ref);
-        log(LogLevel::INFO, "Appended message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
+        if(ref.index() <= log().latest_log_index()) continue;
+        
+        if(log().append_message(ref) == LogStatus::OK) {
+            apply_entry(ref);
+            log(LogLevel::INFO, "Appended and applied message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
+        }
     }
     
 }

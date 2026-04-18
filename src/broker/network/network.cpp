@@ -120,7 +120,7 @@ ba::io_context& Network::context() {
 }
 
 ba::ip::udp::endpoint Network::local_endpoint() const {
-    return socket_.local_endpoint();
+    return local_ep_;
 }
 
 Network::~Network() {

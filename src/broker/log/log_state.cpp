@@ -73,7 +73,6 @@ std::vector<Entry> LogState::get_all_since(uint64_t index) const {
     if(index <= starting_index_ || index > latest_log_index_) return std::vector<Entry>();
     std::vector<Entry> res;
     auto epoch = get_epoch(index);
-    std::cout << epoch << std::endl;
     const auto& [starting, len] = spans_.at(epoch);
     auto offset = index - starting;
     res.insert(res.end(), log_.at(epoch).begin() + offset, log_.at(epoch).end());

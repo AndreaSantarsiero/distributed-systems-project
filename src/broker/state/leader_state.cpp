@@ -23,22 +23,24 @@ namespace chat::broker {
 LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 : BrokerState(std::move(base)), 
 quiescent_(quiescent),
-next_uuid_counter_(broker().uuid() + 1),
+next_uuid_counter_(0),
 append_timer_(broker().ctx()),
 liveness_timer_(broker().ctx())
 {
     // Ensure leader is in its own broker map
-    if(broker().uuid()==UINT64_MAX) {
-        broker().set_uuid(0);
-        auto ep = broker().endpoint();
-        broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
-    };
+    if(broker().uuid() == UINT64_MAX) {
+        broker().set_uuid(1);
+    }
+    next_uuid_counter_ = broker().uuid() + 1;
+    auto ep = broker().endpoint();
+    broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
     for(auto& ref : broker_map().entries()) {
         last_ack_time_[ref.first] = std::chrono::steady_clock::now();
     }
     log().new_epoch(epoch);
     this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(log().current_epoch()) + ", quiescent=" + std::to_string(quiescent_) + ")");
     liveness_cb();
+    log_append_cb();
 }
 
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
@@ -89,18 +91,23 @@ void LeaderState::on_logappend(const LogAppendMessage& msg) {
 }
 
 void LeaderState::on_logack(const LogAckMessage& msg) {
-    if (quiescent_) {
-        log(LogLevel::INFO, "Received stagnant ack");
-        return;
-    }
     // Update liveness tracking
     if(!broker_map().fetch(msg.uuid()).has_value()) {
         log(LogLevel::INFO, "Got ack from non existant broker uuid: "+std::to_string(msg.uuid()));
         return;
     }
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
+
+    if (quiescent_) {
+        log(LogLevel::INFO, "Received stagnant ack");
+        return;
+    }
     
     //Is it an ack we need?
+    if(msg.index() == UINT64_MAX) {
+        return;
+    }
+
     if(msg.index() <= log().latest_committed()) {
         log(LogLevel::INFO, "Recieved ack for already committed entry ("+std::to_string(msg.epoch())+"."+std::to_string(msg.index())+") from uuid: "+std::to_string(msg.uuid()));
         return;
@@ -119,7 +126,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     index_acks->second.insert(msg.uuid());
 
     auto maj = majority(broker_map().size());
-    for(std::size_t i = log().latest_committed() + 1; i < log().latest_log_index(); i++) {
+    for(std::size_t i = log().latest_committed() + 1; i <= log().latest_log_index(); i++) {
         if(acks_[i].size() < maj) break;
         log().commit_message(i);
         //FIXME Propagate to clients.
@@ -251,6 +258,8 @@ void LeaderState::remove_broker(uint64_t uuid, const std::string& reason) {
 void LeaderState::log_append_cb() {
     auto copy = log().get_all_since(log().latest_committed()+1);
     auto msg = LogAppendMessage(broker().uuid(), log().current_epoch(), std::move(copy));
+    broker().send_broadcast(msg);
+    
     auto append_period = BrokerConfig::get().leader_append_t();
     append_timer_.expires_after(append_period);
     append_timer_.async_wait([this](boost::system::error_code ec) {
