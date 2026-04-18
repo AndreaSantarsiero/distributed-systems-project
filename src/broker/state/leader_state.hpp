@@ -48,10 +48,10 @@ class LeaderState final : public BrokerState {
         void log_append_cb();
         void liveness_cb();
 
+        // Replicated state management.
         bool quiescent_;
         std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;
         uint64_t next_uuid_counter_;    
-
         // Liveness tracking
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
         // Pending joins with timestamps for cleanup
@@ -60,7 +60,7 @@ class LeaderState final : public BrokerState {
             std::chrono::steady_clock::time_point created_at;
         };
         std::unordered_map<uint64_t, PendingJoin> pending_joins_;
-
+        //Timers
         ba::steady_timer append_timer_;
         ba::steady_timer liveness_timer_;
 };
