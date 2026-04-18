@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <ctime>
 #include <mutex>
+#include <random>
 #include <span>
 #include <string>
 
@@ -16,9 +17,7 @@ using namespace chat::client;
 namespace {
 
 constexpr uint8_t MSG_NEW_CHAT     = 100;
-
-// TODO da definire
-// constexpr uint8_t MSG_DISPLAY_CHAT = ;
+constexpr uint8_t MSG_DISPLAY_CHAT = 100;
 
 //Time to show in the UI for each message
 std::string current_time_str() {
@@ -48,6 +47,10 @@ int main(int argc, char* argv[]) {
     const uint16_t    broker_port = static_cast<uint16_t>(std::stoi(argv[4]));
     const std::string username    = argv[5];
 
+    std::random_device rd;
+    std::mt19937_64 rng(rd());
+    const uint64_t client_uuid = rng();
+
     std::mutex mtx;
     chat::ui::AppStateSnapshot snapshot;
     snapshot.title       = "Replicated Chat";
@@ -59,7 +62,6 @@ int main(int argc, char* argv[]) {
     Network net;
     net.bind(local_addr, local_port);
 
-    //TODO modificare la firma 
     net.start_reading([&](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint /*sender*/) {
         SerializedIStream stream(std::span<uint8_t>(buf->data(), buf->size()));
 
@@ -68,7 +70,9 @@ int main(int argc, char* argv[]) {
             stream.deserialize_numeric(type);
 
             if (type == MSG_DISPLAY_CHAT) {
-                // TODO format to be defined 
+                if (stream.available() < sizeof(uint64_t)) break;
+                uint64_t msg_uuid;
+                stream.deserialize_numeric(msg_uuid);
                 if (stream.available() < sizeof(uint16_t)) break;
                 uint16_t len;
                 stream.deserialize_numeric(len);
@@ -114,8 +118,7 @@ int main(int argc, char* argv[]) {
             tx_buf->resize(MAX_UDP_PACKET_SIZE);
             SerializedOStream stream(std::span<uint8_t>(tx_buf->data(), tx_buf->size()));
 
-            //Da capire come fare per l'uuid
-            const uint64_t uuid = 0;
+            const uint64_t uuid = client_uuid;
             const uint16_t len  = static_cast<uint16_t>(text.size());
             stream.serialize_numeric(MSG_NEW_CHAT);
             stream.serialize_numeric(uuid);
