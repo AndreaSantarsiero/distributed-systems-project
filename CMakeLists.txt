@@ -13,6 +13,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(RC_ENABLE_WARNINGS "Enable compiler warnings" ON)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
+option(RC_ENABLE_COVERAGE "Enable code coverage" OFF)
+if(RC_ENABLE_COVERAGE)
+    add_compile_options(--coverage -O0 -g)
+    add_link_options(--coverage)
+endif()
+
 include(FetchContent)
 
 # FTXUI is required by the client UI.

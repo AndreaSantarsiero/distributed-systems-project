@@ -33,11 +33,14 @@ WORKDIR /src
 # Copy all sources and build
 COPY . .
 
-# Configure & build targets
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-# RUN cmake --build build --target client_demo_ui -- -j$(nproc)
-RUN cmake --build build --target broker_app -- -j$(nproc)
-RUN cmake --build build --target unit_tests -- -j$(nproc)
+# Configure & build targets using BuildKit cache to avoid redownloading dependencies
+RUN --mount=type=cache,target=/src/build \
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
+    # cmake --build build --target client_demo_ui -- -j$(nproc) && \
+    cmake --build build --target broker_app -- -j$(nproc) && \
+    cmake --build build --target unit_tests -- -j$(nproc) && \
+    mkdir -p /out/bin && \
+    cp -r build/bin/* /out/bin/
 
 
 # --- Runtime stage: client ---
@@ -49,7 +52,7 @@ RUN apt-get update && \
         ca-certificates \
         && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /src/build/bin/client_demo_ui /usr/local/bin/client_demo_ui
+COPY --from=builder /out/bin/client_demo_ui /usr/local/bin/client_demo_ui
 
 # Allow overriding the command
 ENTRYPOINT ["/usr/local/bin/client_demo_ui"]
@@ -63,7 +66,7 @@ RUN apt-get update && \
         ca-certificates \
         && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /src/build/bin/broker_app /usr/local/bin/broker_app
+COPY --from=builder /out/bin/broker_app /usr/local/bin/broker_app
 
 ENTRYPOINT ["/usr/local/bin/broker_app"]
 
@@ -76,6 +79,6 @@ RUN apt-get update && \
         ca-certificates \
         && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /src/build/bin/unit_tests /usr/local/bin/unit_tests
+COPY --from=builder /out/bin/unit_tests /usr/local/bin/unit_tests
 
 ENTRYPOINT ["/usr/local/bin/unit_tests", "--gtest_color=yes"]
