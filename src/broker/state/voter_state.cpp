@@ -27,13 +27,7 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
 void VoterState::on_logappend(const LogAppendMessage& msg) {
     auto queued = std::move(queue_);
     auto& b = broker();
-
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
-    b.transition(std::move(new_state));
-
-    // FIXME: Questa riga causa un crash/reset (Use-After-Move). 
-    // Lo stato è già stato mosso nel nuovo WorkerState (tramite std::move(*this) poco sopra), 
-    // quindi la broker_map() attuale è vuota e la fetch fallisce sistematicamente.
+    
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -44,28 +38,29 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
     for(auto& ref : queue_) {
         broker().send_to(leader_desc.value(), ref);
     }
+
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
+    b.transition(std::move(new_state));
 }
 
 void VoterState::on_logcommit(const LogCommitMessage& msg) {
     auto queued = std::move(queue_);
     auto& b = broker();
 
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
-    b.transition(std::move(new_state));
-
-    // FIXME: Questa riga causa un crash/reset (Use-After-Move). 
-    // Lo stato è già stato mosso nel nuovo WorkerState (tramite std::move(*this) poco sopra), 
-    // quindi la broker_map() attuale è vuota e la fetch fallisce sistematicamente.
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
         broker().reset();
         return;
     }
+
     broker().send_to(leader_desc.value(), msg);
     for(auto& ref : queue_) {
         broker().send_to(leader_desc.value(), ref);
     }
+
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
+    b.transition(std::move(new_state));
 }
 
 void VoterState::on_retransmit(const RetransmitMessage& msg) {

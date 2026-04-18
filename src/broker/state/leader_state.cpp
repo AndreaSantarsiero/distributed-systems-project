@@ -51,7 +51,7 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     }
     
     this->log(LogLevel::INFO, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
-    broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), std::move(descriptors)});
+    broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), log().current_epoch(), std::move(descriptors)});
     pending_joins_[new_uuid] = PendingJoin{sender, std::chrono::steady_clock::now()};
 }
 

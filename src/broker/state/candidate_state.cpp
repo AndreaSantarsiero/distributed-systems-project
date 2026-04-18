@@ -23,8 +23,8 @@ CandidateState::CandidateState(BrokerState&& state, uint64_t term, std::deque<Ne
 CandidateState::~CandidateState(){}
 
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
-    // FIXME: è corretto ignorare leader attivi nella stessa epoca?
     if(msg.current_epoch() <= term_) return;
+    auto& b = broker();
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -34,13 +34,13 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue_) {
-        broker().send_to(leader_desc.value(), ref);
+        b.send_to(leader_desc.value(), ref);
     }
 }
 
 void CandidateState::on_logcommit(const LogCommitMessage& msg) {
-    // FIXME: è corretto ignorare leader attivi nella stessa epoca?
     if(msg.epoch() <= term_) return;
+    auto& b = broker();
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -50,7 +50,7 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     this->broker().transition(std::move(newstate));
     for(auto& ref : queue_) {
-        broker().send_to(leader_desc.value(), ref);
+        b.send_to(leader_desc.value(), ref);
     }
 }
 
@@ -73,16 +73,21 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.log_index() < log().latest_log_index()) return;
     if(msg.log_index() == log().latest_log_index() && msg.uuid() < broker().uuid()) return;
     this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
-    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), queue_);
-    broker().transition(std::move(new_state));
     auto desc = broker_map().fetch(msg.uuid());
     if(!desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
         broker().reset();
         return;
     }
-    broker().send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
-    broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
+    auto& b = broker();
+    auto e = log().latest_log_epoch();
+    auto i = log().latest_log_index();
+    
+    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), queue_);
+    broker().transition(std::move(new_state));
+    
+    b.send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
+    b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), e, i));
 }
 
 void CandidateState::on_voteack(const VoteAckMessage& msg) {
@@ -148,9 +153,12 @@ void CandidateState::reset_election_timer() {
 
 void CandidateState::on_election_timeout() {
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
+    auto& b = broker();
+    auto e = log().latest_log_epoch();
+    auto i = log().latest_log_index();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, std::deque<NewChatMessage>());
     broker().transition(std::move(new_state));
-    broker().send_broadcast(RequestVoteMessage{broker().uuid(), term_ + 1, log().latest_log_epoch(), log().latest_log_index()});
+    b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, e, i});
 }
 
 

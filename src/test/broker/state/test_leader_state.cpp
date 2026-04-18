@@ -1,3 +1,4 @@
+#include <boost/asio/ip/address_v6.hpp>
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 #include <thread>
@@ -96,7 +97,7 @@ TEST_F(LeaderStateTest, RespondsToDiscoveryWithMap) {
     // Create a DiscoveryMessage from an endpoint
     DiscoveryMessage disc;
     auto sender_ep = boost::asio::ip::udp::endpoint(
-        boost::asio::ip::address_v4::from_string("192.168.1.50"), 9000);
+        boost::asio::ip::make_address_v4("192.168.1.50"), 9000);
     disc.set_sender(sender_ep);
     
     // Expect the leader to respond with a BrokerMapMessage to the sender's endpoint

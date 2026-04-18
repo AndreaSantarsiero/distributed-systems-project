@@ -50,15 +50,15 @@ TEST(DeserializerErrors, LogAppendMessageCorruptedEntries) {
 }
 
 TEST(DeserializerErrors, BrokerMapMessageTruncatedAddress) {
-    // MAP_SEND requires type(1) + assigned(8) + leader(8) + map_size(2) = 19 bytes
-    std::vector<uint8_t> buf(19, 0);
+    // MAP_SEND requires type(1) + assigned(8) + leader(8) + epoch(8), + map_size(2) = 27 bytes
+    std::vector<uint8_t> buf(27, 0);
     buf[0] = static_cast<uint8_t>(message_type::MAP_SEND);
-    buf[17] = 1; buf[18] = 0; // map_size = 1
+    buf[25] = 1; buf[26] = 0; // map_size = 1
     
     // A descriptor requires uuid(8) + addr_len(2) = 10 bytes minimum
     // Let's provide 10 bytes but say addr_len is 5. Buffer ends before string bytes and port
     for (int i=0; i<10; ++i) buf.push_back(0); 
-    buf[19+8] = 5; buf[19+9] = 0; // size of string=5
+    buf[26+8] = 5; buf[17+9] = 0; // size of string=5
     test_invalid_buffer(buf);
 }
 

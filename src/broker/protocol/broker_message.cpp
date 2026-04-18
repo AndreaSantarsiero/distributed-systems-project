@@ -304,8 +304,8 @@ std::size_t DiscoveryMessage::serialize(std::vector<uint8_t>& buf) const {
 
 DiscoveryMessage::~DiscoveryMessage(){};
 
-BrokerMapMessage::BrokerMapMessage(uint64_t assigned, uint64_t leader, std::vector<BrokerDescriptor>&& map) 
-: assigned_(assigned), leader_(leader), map_(map) {}
+BrokerMapMessage::BrokerMapMessage(uint64_t assigned, uint64_t leader, uint64_t epoch, std::vector<BrokerDescriptor>&& map) 
+: assigned_(assigned), leader_(leader), epoch_(epoch), map_(map) {}
 
 void BrokerMapMessage::get_handled(MessageHandler& handler) const {
     handler.on_map(*this);
@@ -317,6 +317,7 @@ std::size_t BrokerMapMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(assigned_);
     serializer.serialize_numeric(leader_);
+    serializer.serialize_numeric(epoch_);
     uint16_t map_size = map_.size();
     serializer.serialize_numeric(map_size);
     std::size_t written = 0;
@@ -328,7 +329,7 @@ std::size_t BrokerMapMessage::serialize(std::vector<uint8_t>& buf) const {
         serializer.serialize_numeric(ref.port());
         written += sizeof(ref.uuid()) + sizeof(size) + sizeof(std::string::value_type) * size + sizeof(ref.port());
     }
-    return sizeof(id) + sizeof(assigned_) + sizeof(leader_) + sizeof(map_size) + written;
+    return sizeof(id) + sizeof(assigned_) + sizeof(leader_) + sizeof(epoch_) + sizeof(map_size) + written;
 }
 
 uint64_t BrokerMapMessage::assigned() const {
@@ -337,6 +338,10 @@ uint64_t BrokerMapMessage::assigned() const {
 
 uint64_t BrokerMapMessage::leader() const {
     return leader_;
+}
+
+uint64_t BrokerMapMessage::epoch() const {
+    return epoch_;
 }
 
 const std::vector<BrokerDescriptor>& BrokerMapMessage::map() const {

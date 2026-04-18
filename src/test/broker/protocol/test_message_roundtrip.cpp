@@ -203,13 +203,14 @@ TEST(MessageRoundTrip, BrokerMapMessage) {
     descriptors.emplace_back(1, "10.0.0.1", 5000);
     descriptors.emplace_back(2, "10.0.0.2", 5001);
 
-    BrokerMapMessage original(99, 1, std::move(descriptors));
+    BrokerMapMessage original(99, 1, 2, std::move(descriptors));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<BrokerMapMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->assigned(), 99u);
     EXPECT_EQ(casted->leader(), 1u);
+    EXPECT_EQ(casted->epoch(), 2u);
 
     const auto& map = casted->map();
     ASSERT_EQ(map.size(), 2u);

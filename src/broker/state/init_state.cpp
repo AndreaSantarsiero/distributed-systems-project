@@ -4,6 +4,7 @@
 #include <random>
 
 #include "i_broker.hpp"
+#include "state/worker_state.hpp"
 #include "utils/logger.hpp"
 #include "state/leader_state.hpp"
 #include "config/broker_config.hpp"
@@ -97,8 +98,9 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     map_received_ = true;
     // start expire timer. If no BrokerJoinMessage arrives, leader may have crashed
     reset_expire_timer();
-
-    // FIXME: non esiste nessuna callback per BrokerJoinMessage, dunque nessuna transizione a Worker
+    
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch());
+    broker().transition(std::move(new_state));
 }
 
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
