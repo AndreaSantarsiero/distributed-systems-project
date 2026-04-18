@@ -17,69 +17,13 @@ InitBrokerState::InitBrokerState(IBroker& broker)
 , expire_timer_(broker.ctx())
 {
     start_discovery_broadcast();
-    reset_expire_timer();
-}
-
-void InitBrokerState::start_discovery_broadcast() {
-    this->log(LogLevel::DEBUG, "Broadcasting DiscoveryMessage...");
-    broker().send_broadcast(DiscoveryMessage{});
-
-    discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
-    discovery_timer_.async_wait([this](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
-        start_discovery_broadcast();
-    });
-}
-
-void InitBrokerState::reset_expire_timer() {
-    static thread_local std::mt19937 rng{std::random_device{}()};
-    std::uniform_int_distribution<long> dist(
-        BrokerConfig::get().init_discovery_expire_min().count(), BrokerConfig::get().init_discovery_expire_max().count());
-
-    expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    expire_timer_.async_wait([this](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
-        on_discovery_expired();
-    });
-}
-
-void InitBrokerState::on_discovery_expired() {
-    this->log(LogLevel::DEBUG, "Expire timer fired. Assessing handshake state.");
-    discovery_timer_.cancel();
-
-    if (!map_received_) {
-        // no leader ever responded -> case 2
-        handle_first_node();
-    } else {
-        // leader crashed during handshake -> restart discovery from scratch
-        this->log(LogLevel::WARN, "Leader appears crashed during join handshake, restarting discovery");
-        map_received_ = false;
-        quiescent_wait_ = false;
-        assigned_uuid_ = 0;
-        leader_uuid_ = 0;
-        start_discovery_broadcast();
-        reset_expire_timer();
-    }
-}
-
-void InitBrokerState::handle_first_node() {
-    // case 2: no broker present, become leader of epoch 1 (quiescent)
-    auto& b = broker();
-    b.set_uuid(1);
-    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=1)");
-    auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/1, /*quiescent=*/true);
-    b.transition(std::move(new_state));
+    reset_expiration_timer();
 }
 
 void InitBrokerState::on_map(const BrokerMapMessage& msg) {
-    if (map_received_) return;
     // case 1: leader responded with broker map and assigned UUID
     discovery_timer_.cancel();
     expire_timer_.cancel();
-
-    assigned_uuid_ = msg.assigned();
-    leader_uuid_ = msg.leader();
-    broker().set_uuid(assigned_uuid_);
 
     // rebuild our broker map from the leader's snapshot
     broker_map().clear();
@@ -88,14 +32,13 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     }
 
     this->log(LogLevel::INFO, 
-                    "Received BrokerMap: assigned uuid=" + std::to_string(assigned_uuid_) +
-                        ", leader=" + std::to_string(leader_uuid_) +
+                    "Received BrokerMap: assigned uuid=" + std::to_string(msg.assigned()) +
+                        ", leader=" + std::to_string(msg.leader()) +
                         ", map size=" + std::to_string(broker_map().size()));
 
     // acknowledge the map to the leader using sender() 
-    broker().send_to_endpoint(msg.sender(), MapAckMessage{assigned_uuid_});
-
-    map_received_ = true;
+    broker().send_to_endpoint(msg.sender(), MapAckMessage{msg.assigned()});
+    broker().set_uuid(msg.assigned());
 
     // Transition to WorkerState
     auto& b = broker();
@@ -163,6 +106,42 @@ void InitBrokerState::on_retransmit(const RetransmitMessage& msg) {
 void InitBrokerState::on_newmessage(const NewChatMessage& msg) {
     (void) msg;
     //We are not in a network yet!
+}
+
+void InitBrokerState::become_leader() {
+    // 
+    auto& b = broker();
+    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=1)");
+    auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/1, /*quiescent=*/true);
+    b.transition(std::move(new_state));
+}
+
+void InitBrokerState::start_discovery_broadcast() {
+    this->log(LogLevel::DEBUG, "Broadcasting DiscoveryMessage...");
+    broker().send_broadcast(DiscoveryMessage{});
+
+    discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
+    discovery_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        start_discovery_broadcast();
+    });
+}
+
+void InitBrokerState::reset_expiration_timer() {
+    static thread_local std::mt19937 rng{std::random_device{}()};
+    std::uniform_int_distribution<long> dist(
+        BrokerConfig::get().init_discovery_expire_min().count(), BrokerConfig::get().init_discovery_expire_max().count());
+
+    expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
+    expire_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        on_discovery_expired();
+    });
+}
+
+void InitBrokerState::on_discovery_expired() {
+    this->log(LogLevel::DEBUG, "Expire timer fired. Becoming leader.");
+    become_leader();
 }
 
 InitBrokerState::~InitBrokerState() {

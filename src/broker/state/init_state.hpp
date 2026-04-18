@@ -36,18 +36,13 @@ class InitBrokerState final : public BrokerState {
         void on_newmessage(const NewChatMessage& msg) override;
 
     private:
+        void become_leader();
         void start_discovery_broadcast();
-        void reset_expire_timer();
+        void reset_expiration_timer();
         void on_discovery_expired();
-        void handle_first_node();
 
         boost::asio::steady_timer discovery_timer_;
         boost::asio::steady_timer expire_timer_;
-
-        bool map_received_ = false;
-        bool quiescent_wait_ = false;
-        uint64_t assigned_uuid_ = 0;
-        uint64_t leader_uuid_ = 0;
 };
 
 } //namespace chat::broker

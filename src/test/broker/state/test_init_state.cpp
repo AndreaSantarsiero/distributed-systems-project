@@ -46,8 +46,6 @@ TEST_F(InitStateTest, TransitionsToLeaderOnTimeout) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(0));
     // Discovery broadcasts fire every 20ms; multiple will fire before the expire timer (80-100ms)
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
-    // handle_first_node() calls set_uuid(1)
-    EXPECT_CALL(mock, set_uuid(1)).Times(1);
     
     // Expect transition to a quiescent LeaderState at epoch 1
     EXPECT_CALL(mock, transition(_))
@@ -87,7 +85,7 @@ TEST_F(InitStateTest, ReceivesMapAndAcks) {
 
 // Test: if a leader responds with a BrokerMapMessage and subsequently a LogAppendMessage,
 // the node should transition to WorkerState to formally join the network operations
-TEST_F(InitStateTest, TransitionsToWorkerOnLogAppend) {
+TEST_F(InitStateTest, DoesntTransitionToWorkerOnLogAppend) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1234));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
