@@ -225,3 +225,62 @@ TEST_F(WorkerStateTest, WorkerBecomesVoter) {
     auto msg = RequestVoteMessage(3, 2, 1, 10);
     worker->on_requestvote(msg);
 }
+
+// Test: Worker forwards BrokerLeaveMessage to the leader
+TEST_F(WorkerStateTest, WorkerForwardsLeaveToLeader) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080)); // Leader
+    
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), 1, 1);
+    
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 1), ::testing::A<const BrokerMessage&>())).Times(1);
+    
+    worker->on_leave(BrokerLeaveMessage(3));
+}
+
+// Test: Worker resets quiescent_ flag on EndQuiescenceMessage
+TEST_F(WorkerStateTest, WorkerExitsQuiescence) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), 1, 1);
+    
+    worker->on_endquiescence(EndQuiescenceMessage(2));
+    EXPECT_EQ(TestAccessor::get_log(worker.get()).current_epoch(), 2u) << "Epoch should be updated upon ending quiescence";
+}
+
+// Test: Worker appends retransmitted entries to log and sends acks
+TEST_F(WorkerStateTest, WorkerAppendsRetransmittedEntries) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), 1, 1);
+    
+    std::vector<Entry> missing_entries;
+    missing_entries.emplace_back(1, 1, "msg1");
+    
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 1), ::testing::A<const BrokerMessage&>())).Times(1);
+    
+    worker->on_retransmit(RetransmitMessage(1, std::move(missing_entries)));
+    EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_log_index(), 1u);
+}
+
+// Test: Worker triggers broker().reset() when leader is missing from the broker_map
+TEST_F(WorkerStateTest, WorkerResetsOnMapDesync) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    // Note: Empty map, leader 1 is NOT present
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), 1, 1);
+    
+    EXPECT_CALL(mock, reset()).Times(1);
+    
+    worker->on_logappend(LogAppendMessage(1, 1, {}));
+}

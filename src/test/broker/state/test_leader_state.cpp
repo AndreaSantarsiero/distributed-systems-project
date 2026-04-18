@@ -275,3 +275,19 @@ TEST_F(LeaderStateTest, RequestVoteFastForward) {
     // Received vote request from broker 2 with a much higher term and index
     leader->on_requestvote(RequestVoteMessage(2, 5, 5, 100));
 }
+
+// Test: Leader yields to a higher epoch leader but the higher epoch leader is not in map
+TEST_F(LeaderStateTest, LeaderResetsOnDesyncedYield) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
+    
+    EXPECT_CALL(mock, reset()).Times(1);
+    
+    // Higher epoch (2) but unknown leader uuid (999)
+    leader->on_logappend(LogAppendMessage(999, 2, {}));
+}

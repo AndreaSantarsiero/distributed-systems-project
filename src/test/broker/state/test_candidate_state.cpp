@@ -245,3 +245,16 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     
     candidate->on_logappend(LogAppendMessage(2, 3, {}));
 }
+
+// Test: Candidate resets when receiving a valid LogAppend from an unknown leader
+TEST_F(CandidateStateTest, CandidateResetsOnMapDesync) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
+    
+    EXPECT_CALL(mock, reset()).Times(1);
+    
+    candidate->on_logappend(LogAppendMessage(999, 3, {}));
+}

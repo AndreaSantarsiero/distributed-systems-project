@@ -184,3 +184,41 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
 
     voter->on_logappend(LogAppendMessage(2, 2, {}));
 }
+
+// Test: Voter appends retransmitted entries to log
+TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto voter = std::make_unique<VoterState>(
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+    );
+    TestAccessor::get_log(voter.get()).new_epoch(1);
+    
+    std::vector<Entry> missing_entries;
+    missing_entries.emplace_back(1, 1, "msg1");
+    
+    voter->on_retransmit(RetransmitMessage(1, std::move(missing_entries)));
+    EXPECT_EQ(TestAccessor::get_log(voter.get()).latest_log_index(), 1u);
+}
+
+// Test: Voter triggers broker().reset() when leader is missing from the broker_map
+TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto voter = std::make_unique<VoterState>(
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+    );
+    
+    EXPECT_CALL(mock, reset()).Times(1);
+    
+    voter->on_logappend(LogAppendMessage(999, 1, {}));
+}
