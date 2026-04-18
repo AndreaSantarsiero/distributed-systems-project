@@ -71,4 +71,4 @@ void MessageHandler::on_endquiescence(const EndQuiescenceMessage& msg){
     throw std::logic_error("Called unimplemented inherited broker message handler for 'EndQuiescenceMessage'");
 }
 
-}
+} //namespace chat::broker
