@@ -16,7 +16,6 @@
 #include <boost/asio/executor_work_guard.hpp>
 
 #include <memory>
-#include <thread>
 
 namespace chat::broker {
 
@@ -49,6 +48,7 @@ class Broker : public IBroker {
         Broker &operator=(Broker&& other) = delete;
         ~Broker();
     private:
+        void apply_event();
         bool running_;
         uint64_t uuid_;
 
@@ -58,7 +58,6 @@ class Broker : public IBroker {
         LockQueue<std::unique_ptr<BrokerMessage>> queue_;
         
         Network net_;
-        std::thread consumer_thread_;
 };
 
 }

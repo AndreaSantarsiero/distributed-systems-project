@@ -44,19 +44,25 @@ void Broker::start() {
     running_ = true;
     Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
 
-    // Dedicated thread: blocks on the queue and posts messages to ctx_
-    consumer_thread_ = std::thread([this]() {
-        while(running_) {
-            auto msg = queue_.pop_front();
-            if(msg) {
-                boost::asio::post(ctx_, [this, m = std::move(msg)]() mutable {
-                    m->get_handled(*state_);
-                });
-            }
-        }
-    });
-
+    apply_event();
     ctx_.run();
+}
+
+
+void Broker::apply_event() {
+    boost::asio::dispatch(ctx_, [this](){
+        if(!running_) {
+            Logger::get_or().log(LogLevel::INFO, "Stopping event loop.", "CORE");
+            return;
+        }
+        if(!queue_.empty()) {
+            auto ref = queue_.pop_front();
+            if(ref) {
+                ref->get_handled(*state_);
+            }
+        } 
+        apply_event();
+    });
 }
 
 void Broker::stop() {
@@ -148,9 +154,6 @@ ba::io_context& Broker::ctx() {
 
 Broker::~Broker() {
     stop();
-    if(consumer_thread_.joinable()) {
-        consumer_thread_.join();
-    }
 }
 
 }

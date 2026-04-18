@@ -9,19 +9,26 @@ template<typename T>
 class LockQueue {
     public:
         LockQueue(std::size_t starting_size = 0);
+        bool empty() const;
         void push_back(T item);
         T pop_front();    
         void clear();
         ~LockQueue() = default;
     private:
         std::deque<T> queue_;
-        std::mutex mx_;
-        std::condition_variable cv_;
+        mutable std::mutex mx_;
+        mutable std::condition_variable cv_;
 };
 
 template<typename T>
 LockQueue<T>::LockQueue(std::size_t starting_size)
 : queue_(std::deque<T>(starting_size)) {}
+
+template<typename T>
+bool LockQueue<T>::empty() const {
+    std::lock_guard<std::mutex> lck(mx_);
+    return queue_.empty();
+}
 
 template<typename T>
 void LockQueue<T>::push_back(T item) {
