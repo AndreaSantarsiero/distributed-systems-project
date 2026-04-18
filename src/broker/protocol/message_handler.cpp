@@ -71,4 +71,24 @@ void MessageHandler::on_endquiescence(const EndQuiescenceMessage& msg){
     throw std::logic_error("Called unimplemented inherited broker message handler for 'EndQuiescenceMessage'");
 }
 
+void MessageHandler::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'ClientConnectionRequestMessage'");
+}
+
+void MessageHandler::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'ClientKeepAliveMessage'");
+}
+
+void MessageHandler::on_clientsendreq(const ClientSendRequestMessage& msg) {
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'ClientSendRequestMessage'");
+}
+
+void MessageHandler::on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) {
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'ClientDisconnectionRequestMessage'");
+}
+
 } //namespace chat::broker
