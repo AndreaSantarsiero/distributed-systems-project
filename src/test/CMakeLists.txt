@@ -15,6 +15,7 @@ add_executable(unit_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/client/protocol/test_serialization.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/client/protocol/test_deserialization.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/client/protocol/test_message_roundtrip.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/client/log/test_log_state.cpp"
 )
 
 target_include_directories(unit_tests PRIVATE
