@@ -43,5 +43,5 @@ enable_testing()
 # --- Project subdirectories ---
 add_subdirectory(src/common)
 add_subdirectory(src/broker)
-add_subdirectory(src/client)
+# add_subdirectory(src/client)
 add_subdirectory(src/test)
