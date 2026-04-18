@@ -134,6 +134,7 @@ TEST(MessageRoundTrip, NewChatMessage) {
     EXPECT_EQ(casted->msg(), "Hello, distributed world!");
 }
 
+
 // Messages with vector<Entry> payload
 TEST(MessageRoundTrip, LogAppendMessageEmpty) {
     std::vector<Entry> empty;
@@ -258,6 +259,7 @@ TEST(MessageRoundTrip, LogSerializeLeave) {
     EXPECT_EQ(data, mock);
 }
 
+
 // Edge case: empty string
 TEST(MessageRoundTrip, NewChatMessageEmptyString) {
     NewChatMessage original(1, "");
@@ -267,4 +269,44 @@ TEST(MessageRoundTrip, NewChatMessageEmptyString) {
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 1u);
     EXPECT_EQ(casted->msg(), "");
+}
+
+
+// Client messages
+TEST(MessageRoundTrip, ClientConnectionRequestMessage) {
+    ClientConnectionRequestMessage original;
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<ClientConnectionRequestMessage*>(result.get());
+    EXPECT_NE(casted, nullptr) << "Should deserialize as ClientConnectionRequestMessage";
+}
+
+TEST(MessageRoundTrip, ClientKeepAliveMessage) {
+    ClientKeepAliveMessage original(12345, 98765);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<ClientKeepAliveMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->client_uuid(), 12345u);
+    EXPECT_EQ(casted->latest_index(), 98765u);
+}
+
+TEST(MessageRoundTrip, ClientSendRequestMessage) {
+    ClientSendRequestMessage original(111, 222, "hello server");
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<ClientSendRequestMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->client_uuid(), 111u);
+    EXPECT_EQ(casted->req_id(), 222u);
+    EXPECT_EQ(casted->msg(), "hello server");
+}
+
+TEST(MessageRoundTrip, ClientDisconnectionRequestMessage) {
+    ClientDisconnectionRequestMessage original(999);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<ClientDisconnectionRequestMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->client_uuid(), 999u);
 }

@@ -76,3 +76,25 @@ TEST(DeserializerErrors, NewChatMessageTruncatedString) {
     buf[9] = 5; buf[10] = 0; // claims 5 bytes for string
     test_invalid_buffer(buf); 
 }
+
+TEST(DeserializerErrors, ClientKeepAliveTruncated) {
+    // Requires type(1) + uuid(8) + latest(8) = 17 bytes
+    std::vector<uint8_t> buf(16, 0);
+    buf[0] = static_cast<uint8_t>(message_type::CLIENT_KEEP_ALIVE);
+    test_invalid_buffer(buf);
+}
+
+TEST(DeserializerErrors, ClientSendRequestTruncated) {
+    // Requires type(1) + uuid(8) + req(8) + msg_len(2) = 19 bytes minimum
+    std::vector<uint8_t> buf(19, 0);
+    buf[0] = static_cast<uint8_t>(message_type::CLIENT_SEND_REQ);
+    buf[17] = 10; buf[18] = 0; // claims 10 bytes for string, none provided
+    test_invalid_buffer(buf);
+}
+
+TEST(DeserializerErrors, ClientDisconnectionTruncated) {
+    // Requires type(1) + uuid(8) = 9 bytes
+    std::vector<uint8_t> buf(8, 0);
+    buf[0] = static_cast<uint8_t>(message_type::CLIENT_DISC_REQ);
+    test_invalid_buffer(buf);
+}
