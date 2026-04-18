@@ -23,6 +23,8 @@ std::size_t serialize_entry(SerializedOStream& serializer, const ClientEntry& e)
     }
     return e.serialized_size();
 }
+
+ClientMessage::~ClientMessage() = default;
     
 ConnectionAckMessage::ConnectionAckMessage(uint64_t assigned, uint64_t committed)
 : assigned_uuid_(assigned)

@@ -12,6 +12,9 @@ add_executable(unit_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/broker/state/test_leader_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/broker/state/test_voter_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/broker/state/test_worker_state.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/client/protocol/test_serialization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/client/protocol/test_deserialization.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/client/protocol/test_message_roundtrip.cpp"
 )
 
 target_include_directories(unit_tests PRIVATE
@@ -21,6 +24,7 @@ target_include_directories(unit_tests PRIVATE
 target_link_libraries(unit_tests
     PRIVATE
         broker_lib
+        client_lib
         common_lib
         GTest::gmock
         GTest::gtest_main
