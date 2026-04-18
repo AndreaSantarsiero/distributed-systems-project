@@ -7,6 +7,7 @@
 #include "broker/state/init_state.hpp"
 #include "broker/state/leader_state.hpp"
 #include "broker/state/worker_state.hpp"
+#include "broker/state/voter_state.hpp"
 #include "broker/config/broker_config.hpp"
 
 using namespace chat::broker;
@@ -22,6 +23,9 @@ class TestAccessor : public BrokerState {
 public:
     static BrokerMap& get_map(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->broker_map();
+    }
+    static LogState& get_log(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->log();
     }
 };
 
@@ -152,4 +156,122 @@ TEST_F(LeaderStateTest, HandlesWorkerLivenessTimeout) {
     // Broker 2 should have been removed, broker 3 should still be there
     EXPECT_FALSE(TestAccessor::get_map(leader.get()).fetch(2).has_value());
     EXPECT_TRUE(TestAccessor::get_map(leader.get()).fetch(3).has_value());
+}
+
+// Test: Leader appends NewChatMessage to log, and commits it once quorum of acks is received
+TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    // On commit, leader should broadcast a LogCommitMessage
+    // We ignore the actual message subtype due to googlemock limitation
+    EXPECT_CALL(mock, send_broadcast(::testing::A<const BrokerMessage&>())).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
+    
+    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
+    
+    // Send a new chat message
+    NewChatMessage msg(999, "Hello world");
+    leader->on_newmessage(msg);
+    
+    auto next_index = TestAccessor::get_log(leader.get()).next_index() - 1; // It was appended
+    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_log_index(), next_index);
+    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), 0u) << "Should not be committed yet";
+    
+    // Ack from broker 2 (should be enough for quorum since we have 3 brokers in total)
+    leader->on_logack(LogAckMessage(2, 1, next_index));
+    //FIXME: leader should count also its own ack
+    
+    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), next_index) << "Should be committed now";
+}
+
+// Test: Leader receiving MapAckMessage appends a JOIN entry
+TEST_F(LeaderStateTest, MapAckCreatesJoinEntry) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to_endpoint(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
+    
+    // Simulate discovery so pending_joins_ is populated
+    DiscoveryMessage disc;
+    auto sender_ep = boost::asio::ip::udp::endpoint(boost::asio::ip::make_address_v4("192.168.1.50"), 9000);
+    disc.set_sender(sender_ep);
+    leader->on_discovery(disc);
+    
+    // Assuming the generated uuid is 1
+    uint64_t assigned = 0;
+    leader->on_mapack(MapAckMessage(0));
+    leader->on_mapack(MapAckMessage(1));
+    
+    auto last_entry = TestAccessor::get_log(leader.get()).get_all_since(TestAccessor::get_log(leader.get()).latest_log_index());
+    ASSERT_FALSE(last_entry.empty());
+    EXPECT_EQ(last_entry.back().type(), Entry::Type::JOIN);
+}
+
+// Test: Leader receiving BrokerLeaveMessage appends a LEAVE entry
+TEST_F(LeaderStateTest, LeaveCreatesLeaveEntry) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
+    
+    leader->on_leave(BrokerLeaveMessage(2));
+    
+    EXPECT_FALSE(TestAccessor::get_map(leader.get()).fetch(2).has_value());
+    
+    auto last_entry = TestAccessor::get_log(leader.get()).get_all_since(TestAccessor::get_log(leader.get()).latest_log_index());
+    ASSERT_FALSE(last_entry.empty());
+    EXPECT_EQ(last_entry.back().type(), Entry::Type::LEAVE);
+}
+
+// Test: Leader replies to RetransmitRequestMessage
+TEST_F(LeaderStateTest, RetransmitRequestFillsGap) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
+    
+    TestAccessor::get_log(leader.get()).append_message(Entry(1, 1, "test1"));
+    TestAccessor::get_log(leader.get()).append_message(Entry(1, 2, "test2"));
+    
+    EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const BrokerMessage&>())).Times(1);
+    
+    // Broker 2 asks for entries from index 1
+    leader->on_retransmitreq(RetransmitRequestMessage(2, 1, 1));
+}
+
+// Test: Leader yields to a valid RequestVoteMessage
+TEST_F(LeaderStateTest, RequestVoteFastForward) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
+    
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* voter = dynamic_cast<VoterState*>(new_state.get());
+        EXPECT_NE(voter, nullptr) << "Expected transition to VoterState";
+    }));
+    
+    // Received vote request from broker 2 with a much higher term and index
+    leader->on_requestvote(RequestVoteMessage(2, 5, 5, 100));
 }

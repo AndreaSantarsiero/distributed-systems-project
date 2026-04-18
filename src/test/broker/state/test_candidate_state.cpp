@@ -6,6 +6,7 @@
 #include "broker/state/candidate_state.hpp"
 #include "broker/state/leader_state.hpp"
 #include "broker/state/worker_state.hpp"
+#include "broker/state/voter_state.hpp"
 #include "broker/config/broker_config.hpp"
 
 using namespace chat::broker;
@@ -20,6 +21,9 @@ class TestAccessor : public BrokerState {
 public:
     static BrokerMap& get_map(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->broker_map();
+    }
+    static LogState& get_log(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->log();
     }
 };
 
@@ -152,4 +156,92 @@ TEST_F(CandidateStateTest, YieldsToLeaderOfHigherTerm) {
     
     auto heartbeat = LogAppendMessage(2, 3, {}); // From leader uuid=2, for term 2
     candidate->on_logappend(heartbeat);
+}
+
+// Test: a candidate should yield to a LogCommitMessage of a higher/equal term
+TEST_F(CandidateStateTest, YieldsToLogCommit) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
+    
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* worker = dynamic_cast<WorkerState*>(new_state.get());
+        EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
+    }));
+    
+    auto msg = LogCommitMessage(2, 3, 10); // From leader uuid=2, for term 3
+    candidate->on_logcommit(msg);
+}
+
+// Test: a candidate should yield to another candidate with a higher term/index and vote for them
+TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
+    
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* voter = dynamic_cast<VoterState*>(new_state.get());
+        EXPECT_NE(voter, nullptr) << "Expected transition to VoterState";
+    }));
+    
+    // We expect it to vote for the new candidate (uuid 2) and ask for retransmit
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(2);
+    
+    auto msg = RequestVoteMessage(2, 3, 5, 100); 
+    candidate->on_requestvote(msg);
+}
+
+// Test: a candidate replies to RetransmitRequestMessage
+TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
+    TestAccessor::get_log(candidate.get()).new_epoch(1);
+    TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, "msg"));
+    
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    
+    candidate->on_retransmitreq(RetransmitRequestMessage(2, 1, 1));
+}
+
+// Test: a candidate queues NewChatMessages and forwards them when it yields to a leader
+TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
+    
+    // Receive message from client, queued internally
+    candidate->on_newmessage(NewChatMessage(55, "queued message"));
+    
+    // Now a LogAppendMessage arrives from a valid leader
+    EXPECT_CALL(mock, transition(_)).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    
+    candidate->on_logappend(LogAppendMessage(2, 3, {}));
 }

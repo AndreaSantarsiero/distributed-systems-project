@@ -5,6 +5,8 @@
 #include "broker/state/init_state.hpp"
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
+#include "broker/state/candidate_state.hpp"
+#include "broker/config/broker_config.hpp"
 #include "broker/config/broker_config.hpp"
 
 using namespace chat::broker;
@@ -19,6 +21,9 @@ class TestAccessor : public BrokerState {
 public:
     static BrokerMap& get_map(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->broker_map();
+    }
+    static LogState& get_log(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->log();
     }
 };
 
@@ -87,4 +92,95 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     
     auto heartbeat = LogAppendMessage(2, 2, {});
     voter->on_logappend(heartbeat);
+}
+
+// Test: a VoterState becomes CandidateState if the election timeout fires
+TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto voter = std::make_unique<VoterState>(
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+    );
+
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* candidate = dynamic_cast<CandidateState*>(new_state.get());
+        EXPECT_NE(candidate, nullptr) << "Expected transition to CandidateState";
+    }));
+    
+    // Wait for the timeout to fire (80-100ms)
+    ctx.run_for(std::chrono::milliseconds(200));
+}
+
+// Test: a VoterState ignores RequestVote from a stale term
+TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto voter = std::make_unique<VoterState>(
+        std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+    );
+
+    // Should not send anything back
+    EXPECT_CALL(mock, send_to(_, _)).Times(0);
+    EXPECT_CALL(mock, transition(_)).Times(0);
+
+    auto req = RequestVoteMessage(2, 2, 0, 0); // Term 2 is stale
+    voter->on_requestvote(req);
+}
+
+// Test: a VoterState yields to a LogCommitMessage
+TEST_F(VoterStateTest, YieldsToLogCommit) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto voter = std::make_unique<VoterState>(
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+    );
+
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* worker = dynamic_cast<WorkerState*>(new_state.get());
+        EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
+    }));
+    
+    auto msg = LogCommitMessage(2, 2, 10);
+    voter->on_logcommit(msg);
+}
+
+// Test: a VoterState queues NewChatMessage and forwards it on yield
+TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+
+    auto voter = std::make_unique<VoterState>(
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+    );
+
+    voter->on_newmessage(NewChatMessage(55, "queued message"));
+
+    EXPECT_CALL(mock, transition(_)).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+
+    voter->on_logappend(LogAppendMessage(2, 2, {}));
 }

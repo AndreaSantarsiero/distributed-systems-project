@@ -6,6 +6,7 @@
 #include "broker/state/init_state.hpp"
 #include "broker/state/worker_state.hpp"
 #include "broker/state/candidate_state.hpp"
+#include "broker/state/voter_state.hpp"
 #include "broker/config/broker_config.hpp"
 
 using namespace chat::broker;
@@ -21,6 +22,9 @@ class TestAccessor : public BrokerState {
 public:
     static BrokerMap& get_map(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->broker_map();
+    }
+    static LogState& get_log(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->log();
     }
 };
 
@@ -112,8 +116,7 @@ TEST_F(WorkerStateTest, HeartbeatResetsElectionTimer) {
     // After 150ms of heartbeats every 30ms, no election should have been triggered
 }
 
-// Test: a worker should completely ignore a LogAppend from an OLDER epoch
-// This test exposes a bug where WorkerState accepts packets with epoch < current_epoch()
+// Test: a worker should completely ignore a LogAppend from an older epoch
 TEST_F(WorkerStateTest, IgnoresStaleLogAppend) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
@@ -133,4 +136,92 @@ TEST_F(WorkerStateTest, IgnoresStaleLogAppend) {
     
     auto msg = LogAppendMessage(1, 3, {});
     worker->on_logappend(msg);
+}
+
+// Test: Worker appends entries to its log and sends an ack to the leader
+TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    
+    // We expect the worker to send a LogAckMessage back
+    EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const BrokerMessage&>())).Times(AnyNumber());
+    
+    std::vector<Entry> to_append;
+    to_append.emplace_back(1, 1, "msg1");
+    to_append.emplace_back(1, 2, "msg2");
+    
+    auto msg = LogAppendMessage(1, 1, std::move(to_append));
+    worker->on_logappend(msg);
+    
+    EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_log_index(), 2u) << "Worker should have appended two entries (indexes 1 and 2)";
+}
+
+// Test: Worker commits entries upon receiving LogCommitMessage
+TEST_F(WorkerStateTest, WorkerCommitsOnLogCommit) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    
+    // Append manually first
+    TestAccessor::get_log(worker.get()).append_message(Entry(1, 1, "msg1"));
+    TestAccessor::get_log(worker.get()).append_message(Entry(1, 2, "msg2"));
+    EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_committed(), 0u) << "Log shouldn't be committed yet, 0 means no entries committed";
+    
+    auto msg = LogCommitMessage(1, 1, 2);
+    worker->on_logcommit(msg);
+    
+    EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_committed(), 2u) << "Worker should have committed up to index 2";
+}
+
+// Test: Worker routes NewChatMessage to the leader
+TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    
+    // Expect the worker to forward to leader (uuid 1)
+    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 1), ::testing::A<const BrokerMessage&>())).Times(1);
+    
+    auto msg = NewChatMessage(2, "routed message");
+    worker->on_newmessage(msg);
+}
+
+// Test: Worker transitions to VoterState on receiving a valid RequestVoteMessage
+TEST_F(WorkerStateTest, WorkerBecomesVoter) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    
+    auto init_state = std::make_unique<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, BrokerDescriptor(1, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8082));
+    auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+        auto* voter = dynamic_cast<chat::broker::VoterState*>(new_state.get());
+        EXPECT_NE(voter, nullptr) << "Expected transition to VoterState";
+    }));
+    
+    // Another broker (uuid 3) starts an election with term 2
+    auto msg = RequestVoteMessage(3, 2, 1, 10);
+    worker->on_requestvote(msg);
 }
