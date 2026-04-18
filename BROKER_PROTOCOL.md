@@ -182,25 +182,25 @@ L -> W point 2 point
 
 The brokers check if the uuid is mapped to the address sending the request, validating host authenticity.
 
-### ConnectionRequestMessage
+### ClientConnectionRequestMessage
 C -> W point 2 point
 
     - Message is empty and serves just as a magic number.
 
-### KeepAliveMessage
+### ClientKeepAliveMessage
 C -> W point 2 point
 
     - uint64_t client_uuid - uuid to properly validate request is coming from a connected user
     - uint64_t latest_index - latest committed index on client's log
 
-### SendRequestMessage
+### ClientSendRequestMessage
 C -> W point 2 point
 
     - uint64_t client_uuid - uuid to properly validate request is coming from a connected user
     - uint64_t client_reqid - client - side request id to keep order of client messages.
     - std::string message - string to send to all other users on the chat
 
-### DisconnectionRequest
+### ClientDisconnectionRequest
 C -> W point 2 point
 
     - uint64_t client_uuid - uuid of client disconnecting.
