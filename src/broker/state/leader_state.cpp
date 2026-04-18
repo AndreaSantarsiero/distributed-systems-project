@@ -23,15 +23,14 @@ namespace chat::broker {
 LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 : BrokerState(std::move(base)), 
 quiescent_(quiescent),
-next_uuid_counter_(0),
+next_uuid_counter_(/*FIXME ficcare uuid piu' alto nella mappa*/0),
 append_timer_(broker().ctx()),
 liveness_timer_(broker().ctx())
 {
     // Ensure leader is in its own broker map
     if(broker().uuid() == UINT64_MAX) {
-        broker().set_uuid(1);
+        broker().set_uuid(generate_uuid());
     }
-    next_uuid_counter_ = broker().uuid() + 1;
     auto ep = broker().endpoint();
     broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
     for(auto& ref : broker_map().entries()) {
@@ -129,6 +128,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     for(std::size_t i = log().latest_committed() + 1; i <= log().latest_log_index(); i++) {
         if(acks_[i].size() < maj) break;
         log().commit_message(i);
+        broker().send_broadcast(LogCommitMessage(broker().uuid(), log().current_epoch(), i));
         //FIXME Propagate to clients.
         acks_.erase(i);
     }
