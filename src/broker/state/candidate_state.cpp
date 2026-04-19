@@ -20,8 +20,6 @@ CandidateState::CandidateState(BrokerState&& state, uint64_t term, std::deque<Ne
     reset_election_timer();
 }
 
-CandidateState::~CandidateState(){}
-
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() <= term_) return;
     auto& b = broker();
@@ -162,6 +160,10 @@ void CandidateState::on_election_timeout() {
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, std::deque<NewChatMessage>());
     broker().transition(std::move(new_state));
     b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, e, i});
+}
+
+CandidateState::~CandidateState() {
+    election_timer_.cancel();
 }
 
 
