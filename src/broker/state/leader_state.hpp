@@ -11,8 +11,6 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace ba = boost::asio;
-
 namespace chat::broker {
 
 class LeaderState final : public BrokerState {
@@ -51,7 +49,6 @@ class LeaderState final : public BrokerState {
         // Replicated state management.
         bool quiescent_;
         std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;
-        uint64_t next_uuid_counter_;    
         // Liveness tracking
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
         // Pending joins with timestamps for cleanup

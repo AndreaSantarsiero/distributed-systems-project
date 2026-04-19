@@ -1,5 +1,13 @@
 #include "broker/state/broker_state.hpp"
+
+#include "broker/i_broker.hpp"
+#include "broker/config/broker_config.hpp"
+#include "broker/network/network_map.hpp"
+#include "broker/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
+
+#include <chrono>
+#include <string>
 
 namespace chat::broker {
 
@@ -8,7 +16,13 @@ std::size_t majority(std::size_t how_many) {
 }
 
 BrokerState::BrokerState(IBroker& broker) 
-: broker_(broker), log_state_(LogState(0, 0)), net_map_() {}
+: broker_(broker)
+, log_state_(LogState(0, 0))
+, net_map_()
+, client_map_()
+, client_liveness_timer_(broker_.ctx()) {
+    client_liveness_cb();
+}
 
 IBroker& BrokerState::broker() {
     return broker_;
@@ -50,6 +64,53 @@ void BrokerState::apply_entry(const Entry& entry) {
 
 void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
     Logger::get_or().log(lvl, msg, name());
+}
+
+void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
+    //Generate uuid and add to map with timestamp now.
+    auto uuid = client_map_.next_uuid();
+    auto bd = BrokerDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port()); 
+    client_map_.add(uuid, bd);
+    last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
+};
+
+void BrokerState::on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) {
+    log(LogLevel::INFO, "Client uuid: "+std::to_string(msg.client_uuid())+" gracefully disconnected.");
+    disconnect_client(msg.client_uuid());
+}
+
+void BrokerState::disconnect_client(uint64_t client_uuid) {
+    last_client_keepalive_.erase(client_uuid);
+    client_map_.remove(client_uuid);
+    //FIXME clear request id
+}
+
+void BrokerState::client_liveness_cb() {
+    auto now = std::chrono::steady_clock::now();
+    auto timeout = BrokerConfig::get().worker_liveness_timeout();
+
+    // Check clients
+    std::vector<uint64_t> dead_clients;
+    for (const auto& [uuid, last_ack] : last_client_keepalive_) {
+        if (now - last_ack > timeout) {
+            dead_clients.push_back(uuid);
+        }
+    }
+    for (uint64_t uuid : dead_clients) {
+        this->log(LogLevel::WARN, "Client uuid=" + std::to_string(uuid) + " timed out (no ack for " 
+            + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(timeout).count()) + "ms), removing from map");
+        disconnect_client(uuid);
+    }
+
+    client_liveness_timer_.expires_after(timeout);
+    client_liveness_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        client_liveness_cb();
+    });
+}
+
+BrokerState::~BrokerState() {
+    client_liveness_timer_.cancel();
 }
 
 }

@@ -23,7 +23,6 @@ namespace chat::broker {
 LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
 : BrokerState(std::move(base)), 
 quiescent_(quiescent),
-next_uuid_counter_(/*FIXME ficcare uuid piu' alto nella mappa*/0),
 append_timer_(broker().ctx()),
 liveness_timer_(broker().ctx())
 {
@@ -206,7 +205,7 @@ void LeaderState::on_endquiescence(const EndQuiescenceMessage& msg) {
 }
 
 uint64_t LeaderState::generate_uuid() {
-    return next_uuid_counter_++;
+    return broker_map().next_uuid();
 }
 
 void LeaderState::append_entry(Entry entry) {

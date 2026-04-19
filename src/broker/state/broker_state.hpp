@@ -5,34 +5,49 @@
 #include "broker/protocol/message_handler.hpp"
 #include "common/utils/logger.hpp"
 
+#include <boost/asio/steady_timer.hpp>
+#include <chrono>
+
 namespace chat::broker {
 
 class IBroker;
+
+namespace ba = boost::asio;
 
 std::size_t majority(std::size_t how_many);
 
 class BrokerState : public MessageHandler {
     public:
-        virtual ~BrokerState() = default;
+        virtual ~BrokerState();
     protected:
         BrokerState(IBroker& broker);
         BrokerState(BrokerState&& other) = default;
         BrokerState &operator=(BrokerState&& other) = delete;
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
+        // -- Normal function
         IBroker& broker();
         const IBroker& broker() const;
         LogState& log();
         BrokerMap& broker_map();
         BrokerMap& client_map();
         void apply_entry(const Entry& entry);
+        // -- Log Utilities
         constexpr virtual std::string name() const = 0;
         void log(LogLevel::Level lvl, std::string_view msg) const;
+        // -- Client Connection Handling
+        void on_clientconnreq(const ClientConnectionRequestMessage& msg) override;
+        void on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) override;
     private:
+        void disconnect_client(uint64_t uuid);
+        void client_liveness_cb();
+
         IBroker& broker_;
         LogState log_state_;
         BrokerMap net_map_;
         BrokerMap client_map_;
+        std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_client_keepalive_;
+        ba::steady_timer client_liveness_timer_;
 };
 
 } //namespace chat::broker

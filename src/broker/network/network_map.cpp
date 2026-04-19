@@ -19,7 +19,11 @@ uint16_t BrokerDescriptor::port() const {
 }
 
 BrokerMap::BrokerMap(std::unordered_map<uint64_t, BrokerDescriptor>&& map) 
-: map_(std::move(map)) {}
+: next_uuid_(0), map_(std::move(map)) {}
+
+uint64_t BrokerMap::next_uuid() const { 
+    return next_uuid_;
+}
 
 std::optional<BrokerDescriptor> BrokerMap::fetch(uint64_t uuid) const {
     auto iter = map_.find(uuid);
@@ -29,6 +33,9 @@ std::optional<BrokerDescriptor> BrokerMap::fetch(uint64_t uuid) const {
 
 void BrokerMap::add(uint64_t uuid, const BrokerDescriptor& bd) {
     map_.insert_or_assign(uuid, bd);
+    if(next_uuid_ <= uuid) {
+        next_uuid_ = uuid + 1;
+    }
 }
 
 void BrokerMap::remove(uint64_t uuid) {
