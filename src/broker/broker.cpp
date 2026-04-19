@@ -67,6 +67,7 @@ void Broker::apply_event() {
 
 void Broker::stop() {
     running_ = false;
+    ctx_.stop();
 }
 
 void Broker::reset() {
