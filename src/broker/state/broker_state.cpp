@@ -79,6 +79,11 @@ void BrokerState::on_clientdisconnect(const ClientDisconnectionRequestMessage& m
     disconnect_client(msg.client_uuid());
 }
 
+void BrokerState::reset_liveness_timestamp(uint64_t client_uuid) {
+    if(!client_map_.fetch(client_uuid).has_value()) return;
+    last_client_keepalive_[client_uuid] = std::chrono::steady_clock::now();
+}
+
 void BrokerState::disconnect_client(uint64_t client_uuid) {
     last_client_keepalive_.erase(client_uuid);
     client_map_.remove(client_uuid);

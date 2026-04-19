@@ -38,8 +38,9 @@ class BrokerState : public MessageHandler {
         // -- Client Connection Handling
         void on_clientconnreq(const ClientConnectionRequestMessage& msg) override;
         void on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) override;
+        void reset_liveness_timestamp(uint64_t client_uuid);
     private:
-        void disconnect_client(uint64_t uuid);
+        void disconnect_client(uint64_t client_uuid);
         void client_liveness_cb();
 
         IBroker& broker_;
