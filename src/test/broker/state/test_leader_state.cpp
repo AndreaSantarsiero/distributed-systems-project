@@ -204,10 +204,8 @@ TEST_F(LeaderStateTest, MapAckCreatesJoinEntry) {
     disc.set_sender(sender_ep);
     leader->on_discovery(disc);
     
-    // Assuming the generated uuid is 1
-    uint64_t assigned = 0;
-    leader->on_mapack(MapAckMessage(0));
-    leader->on_mapack(MapAckMessage(1));
+    // Since the leader's uuid is 1, the generated uuid for the joining broker is 2
+    leader->on_mapack(MapAckMessage(2));
     
     auto last_entry = TestAccessor::get_log(leader.get()).get_all_since(TestAccessor::get_log(leader.get()).latest_log_index());
     ASSERT_FALSE(last_entry.empty());
