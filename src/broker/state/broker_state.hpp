@@ -24,6 +24,7 @@ class BrokerState : public MessageHandler {
         const IBroker& broker() const;
         LogState& log();
         BrokerMap& broker_map();
+        BrokerMap& client_map();
         void apply_entry(const Entry& entry);
         constexpr virtual std::string name() const = 0;
         void log(LogLevel::Level lvl, std::string_view msg) const;
@@ -31,6 +32,7 @@ class BrokerState : public MessageHandler {
         IBroker& broker_;
         LogState log_state_;
         BrokerMap net_map_;
+        BrokerMap client_map_;
 };
 
 } //namespace chat::broker
