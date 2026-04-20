@@ -12,8 +12,8 @@ BROKER_TAG="${IMAGE_PREFIX}-broker:latest"
 TEST_TAG="${IMAGE_PREFIX}-test:latest"
 COVERAGE_TAG="${IMAGE_PREFIX}-coverage:latest"
 
-# echo "Building client image: ${CLIENT_TAG}"
-# docker build --target client -t "${CLIENT_TAG}" .
+echo "Building client image: ${CLIENT_TAG}"
+docker build --target client -t "${CLIENT_TAG}" .
 
 echo "Building broker image: ${BROKER_TAG}"
 docker build --target broker -t "${BROKER_TAG}" .
@@ -26,7 +26,7 @@ docker build --target coverage -t "${COVERAGE_TAG}" .
 
 echo ""
 echo "Built images:"
-# echo "  ${CLIENT_TAG}"
+echo "  ${CLIENT_TAG}"
 echo "  ${BROKER_TAG}"
 echo "  ${TEST_TAG}"
 echo "  ${COVERAGE_TAG}"

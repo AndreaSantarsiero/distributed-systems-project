@@ -1,37 +1,176 @@
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
+#include <map>
 #include <mutex>
-#include <random>
 #include <span>
 #include <string>
 
+#include <boost/asio/steady_timer.hpp>
+
+#include "broker/protocol/broker_message.hpp"
 #include "client/network/network.hpp"
+#include "client/protocol/client_deserializer.hpp"
+#include "client/protocol/message_handler.hpp"
 #include "client/ui/ftxui_chat_ui.hpp"
 #include "common/utils/logger.hpp"
-#include "common/utils/serialization.hpp"
 
 using namespace chat::client;
+using chat::Logger;
+using chat::LogLevel;
+namespace ba = boost::asio;
 
 namespace {
 
-constexpr uint8_t MSG_NEW_CHAT     = 100;
-constexpr uint8_t MSG_DISPLAY_CHAT = 100;
+constexpr auto KEEPALIVE_INTERVAL = std::chrono::milliseconds(100);
 
-//Time to show in the UI for each message
 std::string current_time_str() {
     auto now = std::chrono::system_clock::now();
-    auto t   = std::chrono::system_clock::to_time_t(now);
+    auto t = std::chrono::system_clock::to_time_t(now);
     struct tm local{};
     localtime_r(&t, &local);
     char buf[9];
-    std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d",
-                  local.tm_hour, local.tm_min, local.tm_sec);
+    std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d", local.tm_hour, local.tm_min, local.tm_sec);
     return buf;
 }
 
-}
+} // namespace
+
+class ClientApp : public MessageHandler {
+public:
+    ClientApp(Network& net, const std::string& broker_addr, uint16_t broker_port,
+              const std::string& username,
+              std::mutex& snapshot_mtx, chat::ui::AppStateSnapshot& snapshot,
+              chat::ui::FtxuiChatUi& ui)
+    : net_(net)
+    , broker_addr_(broker_addr)
+    , broker_port_(broker_port)
+    , username_(username)
+    , snapshot_mtx_(snapshot_mtx)
+    , snapshot_(snapshot)
+    , ui_(ui)
+    , keepalive_timer_(net.context())
+    {}
+
+    void on_connectionack(const ConnectionAckMessage& msg) override {
+        client_uuid_.store(msg.assigned_uuid());
+        latest_committed_.store(msg.committed_index());
+        connected_.store(true);
+        Logger::get_or().log(LogLevel::INFO,
+            "Connected: uuid=" + std::to_string(msg.assigned_uuid()) +
+            " committed=" + std::to_string(msg.committed_index()), "CLIENT");
+        {
+            std::lock_guard l(snapshot_mtx_);
+            snapshot_.connection = chat::ui::ConnectionStatus::Connected;
+        }
+        schedule_keepalive();
+    }
+
+    void on_sendreqack(const SendRequestAckMessage& msg) override {
+        std::lock_guard l(pending_mtx_);
+        pending_requests_.erase(msg.req_id());
+    }
+
+    void on_commsince(const CommittedSinceMessage& msg) override {
+        latest_committed_.store(msg.latest_index());
+        std::lock_guard l(snapshot_mtx_);
+        for (const auto& entry : msg.uncommitted()) {
+            if (entry.type() == ClientEntry::Type::MSG && entry.data().has_value()) {
+                const std::string payload = entry.data().value();
+                const auto sep = payload.find('\0');
+                const std::string text   = (sep != std::string::npos) ? payload.substr(0, sep)      : payload;
+                const std::string sender = (sep != std::string::npos) ? payload.substr(sep + 1)     : "";
+                snapshot_.messages.push_back({
+                    .direction = chat::ui::MessageDirection::Incoming,
+                    .sender    = sender,
+                    .text      = text,
+                    .timestamp = current_time_str(),
+                });
+            }
+        }
+    }
+
+    void send_message(const std::string& text) {
+        if (!connected_.load()) return;
+        const uint64_t req_id = next_req_id_.fetch_add(1);
+        const std::string payload = text + '\0' + username_;
+        {
+            std::lock_guard l(pending_mtx_);
+            pending_requests_[req_id] = payload;
+        }
+        chat::broker::ClientSendRequestMessage broker_msg(client_uuid_.load(), req_id, payload);
+        auto tx_buf = net_.request_tx_buffer();
+        tx_buf->resize(MAX_UDP_PACKET_SIZE);
+        const auto written = broker_msg.serialize(*tx_buf);
+        net_.send_to(
+            std::span<uint8_t>(tx_buf->data(), written),
+            broker_addr_, broker_port_,
+            [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
+                if (ec)
+                    Logger::get_or().log(LogLevel::ERROR, "Send failed: " + ec.message(), "CLIENT");
+                tx_buf->clear();
+            }
+        );
+    }
+
+    void send_disconnect() {
+        if (!connected_.exchange(false)) return;
+        chat::broker::ClientDisconnectionRequestMessage disc_msg(client_uuid_.load());
+        auto tx_buf = net_.request_tx_buffer();
+        tx_buf->resize(MAX_UDP_PACKET_SIZE);
+        const auto written = disc_msg.serialize(*tx_buf);
+        net_.send_to(
+            std::span<uint8_t>(tx_buf->data(), written),
+            broker_addr_, broker_port_,
+            [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
+                if (ec)
+                    Logger::get_or().log(LogLevel::ERROR, "Disconnect send failed: " + ec.message(), "CLIENT");
+                tx_buf->clear();
+            }
+        );
+    }
+
+private:
+    void schedule_keepalive() {
+        keepalive_timer_.expires_after(KEEPALIVE_INTERVAL);
+        keepalive_timer_.async_wait([this](boost::system::error_code ec) {
+            if (ec || !connected_.load()) return;
+            chat::broker::ClientKeepAliveMessage ka_msg(client_uuid_.load(), latest_committed_.load());
+            auto tx_buf = net_.request_tx_buffer();
+            tx_buf->resize(MAX_UDP_PACKET_SIZE);
+            const auto written = ka_msg.serialize(*tx_buf);
+            net_.send_to(
+                std::span<uint8_t>(tx_buf->data(), written),
+                broker_addr_, broker_port_,
+                [tx_buf = std::move(tx_buf)](boost::system::error_code ec2, std::size_t) mutable {
+                    if (ec2)
+                        Logger::get_or().log(LogLevel::ERROR, "Keepalive failed: " + ec2.message(), "CLIENT");
+                    tx_buf->clear();
+                }
+            );
+            schedule_keepalive();
+        });
+    }
+
+    Network& net_;
+    const std::string broker_addr_;
+    const uint16_t broker_port_;
+    const std::string username_;
+    std::mutex& snapshot_mtx_;
+    chat::ui::AppStateSnapshot& snapshot_;
+    chat::ui::FtxuiChatUi& ui_;
+    ba::steady_timer keepalive_timer_;
+
+    std::atomic<bool>     connected_{false};
+    std::atomic<uint64_t> client_uuid_{0};
+    std::atomic<uint64_t> latest_committed_{0};
+    std::atomic<uint64_t> next_req_id_{1};
+
+    std::mutex pending_mtx_;
+    std::map<uint64_t, std::string> pending_requests_;
+};
 
 int main(int argc, char* argv[]) {
     if (argc < 6) {
@@ -45,100 +184,62 @@ int main(int argc, char* argv[]) {
     const uint16_t    local_port  = static_cast<uint16_t>(std::stoi(argv[2]));
     const std::string broker_addr = argv[3];
     const uint16_t    broker_port = static_cast<uint16_t>(std::stoi(argv[4]));
-    const std::string username    = argv[5];
+    const std::string username = argv[5];
 
-    std::random_device rd;
-    std::mt19937_64 rng(rd());
-    const uint64_t client_uuid = rng();
-
-    std::mutex mtx;
+    std::mutex snapshot_mtx;
     chat::ui::AppStateSnapshot snapshot;
     snapshot.title       = "Replicated Chat";
-    snapshot.connection  = chat::ui::ConnectionStatus::Connected;
+    snapshot.connection  = chat::ui::ConnectionStatus::Connecting;
     snapshot.status_line = broker_addr + ":" + std::to_string(broker_port);
     snapshot.footer_hint = "Enter: send | Esc: quit";
 
-    // Network setup
     Network net;
     net.bind(local_addr, local_port);
 
-    net.start_reading([&](NetworkBufferFactory::Value buf, boost::asio::ip::udp::endpoint /*sender*/) {
-        SerializedIStream stream(std::span<uint8_t>(buf->data(), buf->size()));
+    chat::ui::FtxuiChatUi ui;
+    ClientApp app(net, broker_addr, broker_port, username, snapshot_mtx, snapshot, ui);
 
-        while (stream.available() >= sizeof(uint8_t)) {
-            uint8_t type;
-            stream.deserialize_numeric(type);
-
-            if (type == MSG_DISPLAY_CHAT) {
-                if (stream.available() < sizeof(uint64_t)) break;
-                uint64_t msg_uuid;
-                stream.deserialize_numeric(msg_uuid);
-                if (stream.available() < sizeof(uint16_t)) break;
-                uint16_t len;
-                stream.deserialize_numeric(len);
-                if (stream.available() < len) break;
-                std::string text(len, '\0');
-                stream.deserialize_indexed(text, len);
-
-                chat::ui::ChatMessage msg{
-                    .direction = chat::ui::MessageDirection::Incoming,
-                    // TODO da completare
-                    //.sender    = "",
-                    .text      = text,
-                    .timestamp = current_time_str(),
-                };
-                std::lock_guard l(mtx);
-                snapshot.messages.push_back(std::move(msg));
-            } else {
-                Logger::get_or().log(LogLevel::WARN,
-                    "Received unexpected message type: " + std::to_string(type), "CLIENT");
-                break;
-            }
+    net.start_reading([&app](NetworkBufferFactory::Value buf, ba::ip::udp::endpoint) {
+        MessageDeserializer deser(std::span<uint8_t>(buf->data(), buf->size()));
+        if (!deser.valid()) {
+            Logger::get_or().log(LogLevel::WARN, "Received invalid packet", "CLIENT");
+            return;
         }
+        auto msg = deser.get_message();
+        if (msg) msg->get_handled(app);
     });
 
-    // UI setup
-    chat::ui::FtxuiChatUi ui;
+    // Send connection request
+    {
+        chat::broker::ClientConnectionRequestMessage conn_req;
+        auto tx_buf = net.request_tx_buffer();
+        tx_buf->resize(MAX_UDP_PACKET_SIZE);
+        const auto written = conn_req.serialize(*tx_buf);
+        net.send_to(
+            std::span<uint8_t>(tx_buf->data(), written),
+            broker_addr, broker_port,
+            [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
+                if (ec)
+                    Logger::get_or().log(LogLevel::ERROR,
+                        "Connection request failed: " + ec.message(), "CLIENT");
+                tx_buf->clear();
+            }
+        );
+    }
 
     auto state_provider = [&]() -> chat::ui::AppStateSnapshot {
-        std::lock_guard l(mtx);
+        std::lock_guard l(snapshot_mtx);
         return snapshot;
     };
 
     auto action_handler = [&](const chat::ui::UiAction& action) {
         if (action.type == chat::ui::UiAction::Type::Quit) {
+            app.send_disconnect();
             ui.Stop();
             return;
         }
-
         if (action.type == chat::ui::UiAction::Type::SendMessage) {
-            const std::string& text = action.payload;
-
-            auto tx_buf = net.request_tx_buffer();
-            tx_buf->resize(MAX_UDP_PACKET_SIZE);
-            SerializedOStream stream(std::span<uint8_t>(tx_buf->data(), tx_buf->size()));
-
-            const uint64_t uuid = client_uuid;
-            const uint16_t len  = static_cast<uint16_t>(text.size());
-            stream.serialize_numeric(MSG_NEW_CHAT);
-            stream.serialize_numeric(uuid);
-            stream.serialize_numeric(len);
-            stream.serialize_indexed(text, len);
-
-            const std::size_t msg_size =
-                sizeof(MSG_NEW_CHAT) + sizeof(uuid) + sizeof(len) + len;
-
-            net.send_to(
-                std::span<uint8_t>(tx_buf->data(), msg_size),
-                broker_addr, broker_port,
-                [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
-                    if (ec)
-                        Logger::get_or().log(LogLevel::ERROR,
-                            "Send failed: " + ec.message(), "CLIENT");
-                    tx_buf->clear();
-                }
-            );
-
+            app.send_message(action.payload);
         }
     };
 

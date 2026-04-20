@@ -36,7 +36,7 @@ COPY . .
 # Configure & build targets using BuildKit cache to avoid redownloading dependencies
 RUN --mount=type=cache,target=/src/build \
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && \
-    # cmake --build build --target client_demo_ui -- -j$(nproc) && \
+    cmake --build build --target client_app -- -j$(nproc) && \
     cmake --build build --target broker_app -- -j$(nproc) && \
     cmake --build build --target unit_tests -- -j$(nproc) && \
     mkdir -p /out/bin && \
@@ -52,10 +52,9 @@ RUN apt-get update && \
         ca-certificates \
         && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /out/bin/client_demo_ui /usr/local/bin/client_demo_ui
+COPY --from=builder /out/bin/client_app /usr/local/bin/client_app
 
-# Allow overriding the command
-ENTRYPOINT ["/usr/local/bin/client_demo_ui"]
+ENTRYPOINT ["/usr/local/bin/client_app"]
 
 
 # --- Runtime stage: broker ---

@@ -197,15 +197,17 @@ TEST_F(LeaderStateTest, MapAckCreatesJoinEntry) {
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
     auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
-    
+
+    // Capture the UUID that will be assigned before on_discovery generates it
+    uint64_t assigned = TestAccessor::get_map(leader.get()).next_uuid();
+
     // Simulate discovery so pending_joins_ is populated
     DiscoveryMessage disc;
     auto sender_ep = boost::asio::ip::udp::endpoint(boost::asio::ip::make_address_v4("192.168.1.50"), 9000);
     disc.set_sender(sender_ep);
     leader->on_discovery(disc);
-    
-    // Since the leader's uuid is 1, the generated uuid for the joining broker is 2
-    leader->on_mapack(MapAckMessage(2));
+
+    leader->on_mapack(MapAckMessage(assigned));
     
     auto last_entry = TestAccessor::get_log(leader.get()).get_all_since(TestAccessor::get_log(leader.get()).latest_log_index());
     ASSERT_FALSE(last_entry.empty());

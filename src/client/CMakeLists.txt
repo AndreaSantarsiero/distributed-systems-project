@@ -26,5 +26,6 @@ add_executable(client_app
 
 target_link_libraries(client_app PRIVATE
     "client_lib"
+    "broker_lib"
     "common_lib"
 )
