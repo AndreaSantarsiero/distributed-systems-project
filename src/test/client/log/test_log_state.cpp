@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-using namespace chat::client;
+namespace chat::client {
 
 // ClientEntry Tests
 TEST(ClientEntry, BasicAccessorsMsg) {
@@ -151,4 +151,6 @@ TEST(ClientLogState, CommitMessage) {
     
     EXPECT_EQ(cs.commit_message(2), LogStatus::OK);
     EXPECT_EQ(cs.latest_committed(), 2u);
+}
+
 }

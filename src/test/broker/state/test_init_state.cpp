@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
-#include <thread>
 
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/init_state.hpp"
@@ -8,6 +7,7 @@
 #include "broker/state/worker_state.hpp"
 #include "broker/config/broker_config.hpp"
 
+using namespace chat;
 using namespace chat::broker;
 using namespace chat::broker::test;
 using ::testing::_;
@@ -15,7 +15,6 @@ using ::testing::Invoke;
 using ::testing::ReturnRef;
 using ::testing::Return;
 using ::testing::AtLeast;
-using ::testing::AnyNumber;
 
 class InitStateTest : public ::testing::Test {
 protected:

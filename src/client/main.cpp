@@ -10,11 +10,11 @@
 
 #include <boost/asio/steady_timer.hpp>
 
-#include "broker/protocol/broker_message.hpp"
 #include "client/network/network.hpp"
 #include "client/protocol/client_deserializer.hpp"
 #include "client/protocol/message_handler.hpp"
 #include "client/ui/ftxui_chat_ui.hpp"
+#include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
 
 using namespace chat::client;
@@ -137,7 +137,8 @@ private:
         keepalive_timer_.expires_after(KEEPALIVE_INTERVAL);
         keepalive_timer_.async_wait([this](boost::system::error_code ec) {
             if (ec || !connected_.load()) return;
-            chat::broker::ClientKeepAliveMessage ka_msg(client_uuid_.load(), latest_committed_.load());
+            //FIXME 
+            chat::broker::ClientKeepAliveMessage ka_msg(client_uuid_.load(), 0, latest_committed_.load());
             auto tx_buf = net_.request_tx_buffer();
             tx_buf->resize(MAX_UDP_PACKET_SIZE);
             const auto written = ka_msg.serialize(*tx_buf);

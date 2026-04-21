@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
-#include <thread>
 
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/init_state.hpp"
@@ -17,6 +16,8 @@ using ::testing::ReturnRef;
 using ::testing::Return;
 using ::testing::AtLeast;
 using ::testing::AnyNumber;
+
+namespace chat::broker {
 
 class TestAccessor : public BrokerState {
 public:
@@ -150,7 +151,7 @@ TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
     // We expect the worker to send a LogAckMessage back
-    EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const BrokerMessage&>())).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const Message&>())).Times(AnyNumber());
     
     std::vector<Entry> to_append;
     to_append.emplace_back(1, 1, "msg1");
@@ -197,7 +198,7 @@ TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
     // Expect the worker to forward to leader (uuid 1)
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
     auto msg = NewChatMessage(2, "routed message");
     worker->on_newmessage(msg);
@@ -236,7 +237,7 @@ TEST_F(WorkerStateTest, WorkerForwardsLeaveToLeader) {
     
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), 1, 1);
     
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
     worker->on_leave(BrokerLeaveMessage(3));
 }
@@ -265,7 +266,7 @@ TEST_F(WorkerStateTest, WorkerAppendsRetransmittedEntries) {
     std::vector<Entry> missing_entries;
     missing_entries.emplace_back(1, 1, "msg1");
     
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
     worker->on_retransmit(RetransmitMessage(1, std::move(missing_entries)));
     EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_log_index(), 1u);
@@ -283,4 +284,6 @@ TEST_F(WorkerStateTest, WorkerResetsOnMapDesync) {
     EXPECT_CALL(mock, reset()).Times(1);
     
     worker->on_logappend(LogAppendMessage(1, 1, {}));
+}
+
 }

@@ -1,7 +1,6 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/candidate_state.hpp"
 #include "common/utils/logger.hpp"
-#include "broker/protocol/broker_message.hpp"
 #include "broker/state/broker_state.hpp"
 #include "broker/state/worker_state.hpp"
 
@@ -132,6 +131,10 @@ void VoterState::on_mapack(const MapAckMessage& msg) {
 void VoterState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
     //Discovery/Leaving/Quiescence is turned off during elections.
+}
+
+void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
+    //FIXME
 }
 
 void VoterState::reset_election_timer() {

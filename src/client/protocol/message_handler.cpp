@@ -1,5 +1,6 @@
 #include "client/protocol/message_handler.hpp"
-#include "client/protocol/client_message.hpp"
+
+#include "common/protocol/client_message.hpp"
 
 #include <stdexcept>
 

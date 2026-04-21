@@ -12,7 +12,6 @@
 #include "broker/broker.hpp"
 #include "broker/log/log_state.hpp"
 #include "broker/network/network_map.hpp"
-#include "broker/protocol/broker_message.hpp"
 #include "broker/config/broker_config.hpp"
 #include "broker/state/broker_state.hpp"
 #include "broker/state/voter_state.hpp"
@@ -202,6 +201,10 @@ void LeaderState::on_map(const BrokerMapMessage& msg) {
 void LeaderState::on_endquiescence(const EndQuiescenceMessage& msg) {
     (void) msg;
     //Only way we receive this is if it's stagnant.
+}
+
+void LeaderState::on_clientsendreq(const ClientSendRequestMessage& msg) {
+    //FIXME
 }
 
 uint64_t LeaderState::generate_uuid() {

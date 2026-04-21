@@ -6,7 +6,7 @@
 #include <string>
 
 #include "broker/i_broker.hpp"
-#include "broker/protocol/broker_message.hpp"
+#include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
 #include "broker/state/candidate_state.hpp"
 #include "broker/state/voter_state.hpp"
@@ -201,6 +201,9 @@ void WorkerState::on_mapack(const MapAckMessage& msg) {
     // Ignored, we are not the leader
 }
 
+void WorkerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
+    //FIXME
+}
 
 void WorkerState::reset_leader_timeout() {
     static thread_local std::mt19937 rng{std::random_device{}()};

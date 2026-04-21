@@ -1,14 +1,13 @@
 #include <gtest/gtest.h>
-#include "client/protocol/client_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include "client/protocol/client_deserializer.hpp"
-#include "client/log/log_state.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <span>
 #include <vector>
 
-using namespace chat::client;
+namespace chat::client {
 
 static std::unique_ptr<ClientMessage> round_trip(const ClientMessage& msg) {
     std::vector<uint8_t> buf(4096, 0);
@@ -81,4 +80,6 @@ TEST(ClientMessageRoundTrip, CommittedSinceMessageWithEntries) {
     EXPECT_EQ(entries[2].index(), 12u);
     EXPECT_EQ(entries[2].type(), ClientEntry::Type::IGNORE);
     EXPECT_FALSE(entries[2].data().has_value());
+}
+
 }

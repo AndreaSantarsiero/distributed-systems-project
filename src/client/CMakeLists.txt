@@ -1,9 +1,7 @@
 add_library(client_lib STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/network/network.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/ui/ftxui_chat_ui.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/log/log_state.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/client_deserializer.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/protocol/client_message.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/protocol/message_handler.cpp"
 )
 

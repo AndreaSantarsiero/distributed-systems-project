@@ -1,7 +1,8 @@
 #include "client/protocol/client_deserializer.hpp"
 
-#include "client/protocol/client_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include "common/utils/serialization.hpp"
+
 #include <cstddef>
 #include <memory>
 #include <optional>

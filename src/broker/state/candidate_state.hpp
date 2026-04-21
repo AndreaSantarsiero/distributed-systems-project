@@ -2,7 +2,6 @@
 #define BROKER_STATE_CANDIDATE_H
 
 #include "broker/state/broker_state.hpp"
-#include "broker/protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 #include <deque>

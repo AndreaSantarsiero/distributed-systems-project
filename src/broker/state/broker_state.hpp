@@ -1,9 +1,10 @@
 #ifndef BROKER_STATE_H
 #define BROKER_STATE_H
 
+#include "broker/log/log_state.hpp"
 #include "broker/network/network_map.hpp"
-#include "broker/protocol/broker_message.hpp"
 #include "broker/protocol/message_handler.hpp"
+#include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
 
 #include <boost/asio/steady_timer.hpp>

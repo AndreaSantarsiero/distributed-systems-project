@@ -17,6 +17,8 @@ using ::testing::ReturnRef;
 using ::testing::Return;
 using ::testing::AnyNumber;
 
+namespace chat::broker {
+
 class TestAccessor : public BrokerState {
 public:
     static BrokerMap& get_map(BrokerState* state) {
@@ -180,7 +182,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     voter->on_newmessage(NewChatMessage(55, "queued message"));
 
     EXPECT_CALL(mock, transition(_)).Times(1);
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
 
     voter->on_logappend(LogAppendMessage(2, 2, {}));
 }
@@ -221,4 +223,6 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     EXPECT_CALL(mock, reset()).Times(1);
     
     voter->on_logappend(LogAppendMessage(999, 1, {}));
+}
+
 }

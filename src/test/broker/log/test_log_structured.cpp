@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-using namespace chat::broker;
+namespace chat::broker {
 
 // Helper to extract string from Entry
 std::string extract_msg(const Entry& e) {
@@ -111,4 +111,6 @@ TEST(LogStateAdvanced, BackwardsEpochSecurity) {
     // Trying to set an epoch that is lower or equal to the current one should throw an exception
     EXPECT_THROW(log_state.new_epoch(3), std::logic_error) << "Should not allow setting epoch to a lower value than current";
     EXPECT_THROW(log_state.new_epoch(5), std::logic_error) << "Should not allow setting epoch to the same value as current";
+}
+
 }

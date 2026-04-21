@@ -3,13 +3,13 @@
 
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/broker_state.hpp"
-#include "broker/log/log_state.hpp"
+#include "common/protocol/broker_message.hpp"
 
 using namespace chat::broker;
 using namespace chat::broker::test;
-using ::testing::_;
 using ::testing::ReturnRef;
-using ::testing::Return;
+
+namespace chat::broker {
 
 // A concrete implementation of BrokerState to test its protected methods
 class TestableBrokerState : public BrokerState {
@@ -27,6 +27,10 @@ public:
     
     BrokerMap& get_broker_map() {
         return broker_map();
+    }
+
+    void on_clientsendreq(const ClientSendRequestMessage& msg) override {
+        (void) msg;
     }
 };
 
@@ -54,4 +58,6 @@ TEST_F(BrokerStateTest, AppliesJoinAndLeaveEntries) {
     state.public_apply_entry(leave_entry);
     
     EXPECT_FALSE(state.get_broker_map().fetch(5).has_value()) << "Broker 5 should be removed from the map after LEAVE entry";
+}
+
 }

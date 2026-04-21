@@ -1,16 +1,14 @@
 #include <gtest/gtest.h>
-#include "broker/protocol/broker_message.hpp"
+
+#include "common/protocol/broker_message.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
-#include "broker/log/log_state.hpp"
-#include "broker/network/network_map.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <span>
 #include <vector>
 
-using namespace chat::broker;
-using namespace chat;
+namespace chat::broker {
 
 
 // Serialize a message into a buffer, then deserialize and return the result
@@ -271,7 +269,6 @@ TEST(MessageRoundTrip, NewChatMessageEmptyString) {
     EXPECT_EQ(casted->msg(), "");
 }
 
-
 // Client messages
 TEST(MessageRoundTrip, ClientConnectionRequestMessage) {
     ClientConnectionRequestMessage original;
@@ -282,7 +279,7 @@ TEST(MessageRoundTrip, ClientConnectionRequestMessage) {
 }
 
 TEST(MessageRoundTrip, ClientKeepAliveMessage) {
-    ClientKeepAliveMessage original(12345, 98765);
+    ClientKeepAliveMessage original(12345, 0, 98765);
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<ClientKeepAliveMessage*>(result.get());
@@ -309,4 +306,6 @@ TEST(MessageRoundTrip, ClientDisconnectionRequestMessage) {
     auto* casted = dynamic_cast<ClientDisconnectionRequestMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->client_uuid(), 999u);
+}
+
 }

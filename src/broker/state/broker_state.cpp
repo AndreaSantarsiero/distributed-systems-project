@@ -3,8 +3,9 @@
 #include "broker/i_broker.hpp"
 #include "broker/config/broker_config.hpp"
 #include "broker/network/network_map.hpp"
-#include "broker/protocol/broker_message.hpp"
-#include "client/protocol/client_message.hpp"
+
+#include "common/protocol/client_message.hpp"
+#include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
 
 #include <chrono>

@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
-#include "client/protocol/client_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include <vector>
 
-using namespace chat::client;
+namespace chat::client {
 
 TEST(ClientSerialization, ConnectionAckMessage) {
     ConnectionAckMessage msg(100, 200);
@@ -30,4 +30,6 @@ TEST(ClientSerialization, CommittedSinceMessageEmpty) {
     
     EXPECT_EQ(size, sizeof(uint8_t) + sizeof(uint64_t) + sizeof(uint16_t));
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::COMMITTED_SINCE));
+}
+
 }

@@ -1,7 +1,6 @@
 #include <boost/asio/ip/address_v6.hpp>
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
-#include <thread>
 
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/init_state.hpp"
@@ -16,8 +15,9 @@ using ::testing::_;
 using ::testing::Invoke;
 using ::testing::ReturnRef;
 using ::testing::Return;
-using ::testing::AtLeast;
 using ::testing::AnyNumber;
+
+namespace chat::broker {
 
 class TestAccessor : public BrokerState {
 public:
@@ -248,7 +248,7 @@ TEST_F(LeaderStateTest, RetransmitRequestFillsGap) {
     TestAccessor::get_log(leader.get()).append_message(Entry(1, 1, "test1"));
     TestAccessor::get_log(leader.get()).append_message(Entry(1, 2, "test2"));
     
-    EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const Message&>())).Times(1);
     
     // Broker 2 asks for entries from index 1
     leader->on_retransmitreq(RetransmitRequestMessage(2, 1, 1));
@@ -289,4 +289,6 @@ TEST_F(LeaderStateTest, LeaderResetsOnDesyncedYield) {
     
     // Higher epoch (2) but unknown leader uuid (999)
     leader->on_logappend(LogAppendMessage(999, 2, {}));
+}
+
 }

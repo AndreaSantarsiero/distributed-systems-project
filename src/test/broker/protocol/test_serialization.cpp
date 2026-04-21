@@ -1,12 +1,11 @@
 #include <gtest/gtest.h>
 #include "common/utils/serialization.hpp"
-#include "broker/protocol/broker_message.hpp"
+#include "common/protocol/broker_message.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
 
-using namespace chat::broker;
-
+namespace chat::broker {
 
 // Test: single numeric serialize-deserialize round-trip
 TEST(Serialization, SingleUint8RoundTrip) {
@@ -217,10 +216,10 @@ TEST(Serialization, VoteAckMessageSize) {
 }
 
 TEST(Serialization, ClientKeepAliveMessageSize) {
-    ClientKeepAliveMessage msg(12345, 999);
+    ClientKeepAliveMessage msg(12345, 0, 999);
     std::vector<uint8_t> buf(64, 0);
     auto written = msg.serialize(buf);
-    EXPECT_EQ(written, 17u);
+    EXPECT_EQ(written, 17u+8u);
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::CLIENT_KEEP_ALIVE));
 }
 
@@ -278,4 +277,6 @@ TEST(Serialization, ClientSendRequestMessageSize) {
     // Type(1) + uuid(8) + req_id(8) + msg_len(2) + msg("abc", 3) = 22 bytes
     EXPECT_EQ(written, 22u);
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::CLIENT_SEND_REQ));
+}
+
 }

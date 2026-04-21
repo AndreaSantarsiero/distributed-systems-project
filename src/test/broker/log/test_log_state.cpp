@@ -1,8 +1,13 @@
 #include <gtest/gtest.h>
-#include "broker/log/log_state.hpp"
+
+#include "common/log/entry.hpp"
+#include "common/log/log_state.hpp"
+
 #include <cstdint>
 
-using namespace chat::broker;
+namespace chat::broker {
+
+using LogState = LogState<Entry>;
 
 // LogState tests
 TEST(LogState, AppendSequential) {
@@ -180,4 +185,6 @@ TEST(Entry, SerializedSizeConsistent) {
     Entry e(0, 0, "test");
     // epoch(8) + index(8) + len_prefix(2) + msg(4) = 22
     EXPECT_EQ(e.serialized_size(), sizeof(uint64_t)*2 + sizeof(uint8_t) + sizeof(uint16_t) + 4);
+}
+
 }

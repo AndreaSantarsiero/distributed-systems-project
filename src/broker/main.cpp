@@ -1,11 +1,9 @@
 #include "broker/broker.hpp"
 #include "common/utils/logger.hpp"
 #include "broker/config/broker_config.hpp"
-#include "broker/protocol/broker_message.hpp"
 
 #include <boost/asio/signal_set.hpp>
 #include <cstdlib>
-#include <iostream>
 #include <string>
 
 int main(int argc, char** argv) {

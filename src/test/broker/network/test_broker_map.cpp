@@ -1,8 +1,7 @@
 #include <gtest/gtest.h>
 #include "broker/network/network_map.hpp"
 
-using namespace chat::broker;
-
+namespace chat::broker {
 
 // NetDescriptor tests
 TEST(NetDescriptor, BasicConstruction) {
@@ -96,4 +95,6 @@ TEST(BrokerMap, EntriesIteration) {
     EXPECT_EQ(entries.size(), 2u);
     EXPECT_TRUE(entries.count(10) > 0);
     EXPECT_TRUE(entries.count(20) > 0);
+}
+
 }

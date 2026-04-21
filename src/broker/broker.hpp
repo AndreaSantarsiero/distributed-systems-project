@@ -2,9 +2,8 @@
 #define BROKER_H
 
 #include "broker/network/network.hpp"
-#include "broker/network/network_map.hpp"
-#include "broker/protocol/broker_message.hpp"
 #include "broker/state/broker_state.hpp"
+#include "common/protocol/broker_message.hpp"
 #include "common/utils/lockqueue.hpp"
 
 #include "broker/i_broker.hpp"

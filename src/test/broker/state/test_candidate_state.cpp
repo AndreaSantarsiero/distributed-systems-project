@@ -17,6 +17,8 @@ using ::testing::ReturnRef;
 using ::testing::Return;
 using ::testing::AnyNumber;
 
+namespace chat::broker {
+
 class TestAccessor : public BrokerState {
 public:
     static BrokerMap& get_map(BrokerState* state) {
@@ -199,7 +201,7 @@ TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
     }));
     
     // We expect it to vote for the new candidate (uuid 2) and ask for retransmit
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(2);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(2);
     
     auto msg = RequestVoteMessage(2, 3, 5, 100); 
     candidate->on_requestvote(msg);
@@ -219,7 +221,7 @@ TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
     TestAccessor::get_log(candidate.get()).new_epoch(1);
     TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, "msg"));
     
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
     
     candidate->on_retransmitreq(RetransmitRequestMessage(2, 1, 1));
 }
@@ -241,7 +243,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     
     // Now a LogAppendMessage arrives from a valid leader
     EXPECT_CALL(mock, transition(_)).Times(1);
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
     
     candidate->on_logappend(LogAppendMessage(2, 3, {}));
 }
@@ -257,4 +259,6 @@ TEST_F(CandidateStateTest, CandidateResetsOnMapDesync) {
     EXPECT_CALL(mock, reset()).Times(1);
     
     candidate->on_logappend(LogAppendMessage(999, 3, {}));
+}
+
 }
