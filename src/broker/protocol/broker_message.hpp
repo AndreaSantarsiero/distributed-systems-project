@@ -229,14 +229,16 @@ class ClientConnectionRequestMessage : public BrokerMessage {
 
 class ClientKeepAliveMessage : public BrokerMessage {
     public:   
-        ClientKeepAliveMessage(uint64_t uuid, uint64_t index);
+        ClientKeepAliveMessage(uint64_t uuid, uint64_t oldest_req, uint64_t index);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t client_uuid() const;
+        uint64_t oldest_req() const;
         uint64_t latest_index() const;
         ~ClientKeepAliveMessage() override;
     private:
         uint64_t client_uuid_;
+        uint64_t oldest_req_;
         uint64_t latest_index_;
 };
 

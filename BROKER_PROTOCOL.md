@@ -191,6 +191,7 @@ C -> W point 2 point
 C -> W point 2 point
 
     - uint64_t client_uuid - uuid to properly validate request is coming from a connected user
+    - uint64_t oldest_req - oldest un-acked client req id on client side
     - uint64_t latest_index - latest committed index on client's log
 
 ### ClientSendRequestMessage

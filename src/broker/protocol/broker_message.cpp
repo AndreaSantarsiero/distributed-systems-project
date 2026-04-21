@@ -428,8 +428,9 @@ std::size_t ClientConnectionRequestMessage::serialize(std::vector<uint8_t>& buf)
 
 ClientConnectionRequestMessage::~ClientConnectionRequestMessage() {}
 
-ClientKeepAliveMessage::ClientKeepAliveMessage(uint64_t uuid, uint64_t index) 
+ClientKeepAliveMessage::ClientKeepAliveMessage(uint64_t uuid, uint64_t oldest_req, uint64_t index) 
 : client_uuid_(uuid)
+, oldest_req_(oldest_req)
 , latest_index_(index) {}
 
 void ClientKeepAliveMessage::get_handled(MessageHandler& handler) const {
@@ -441,12 +442,17 @@ std::size_t ClientKeepAliveMessage::serialize(std::vector<uint8_t>& buf) const {
     uint8_t id = (uint8_t) message_type::CLIENT_KEEP_ALIVE;
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(client_uuid_);
+    serializer.serialize_numeric(oldest_req_);
     serializer.serialize_numeric(latest_index_);
-    return sizeof(id) + sizeof(client_uuid_) + sizeof(latest_index_);
+    return sizeof(id) + sizeof(client_uuid_) + sizeof(oldest_req_) + sizeof(latest_index_);
 }
 
 uint64_t ClientKeepAliveMessage::client_uuid() const { 
     return client_uuid_;
+}
+
+uint64_t ClientKeepAliveMessage::oldest_req() const { 
+    return oldest_req_;
 }
 
 uint64_t ClientKeepAliveMessage::latest_index() const { 
