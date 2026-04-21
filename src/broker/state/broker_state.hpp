@@ -2,11 +2,13 @@
 #define BROKER_STATE_H
 
 #include "broker/network/network_map.hpp"
+#include "broker/protocol/broker_message.hpp"
 #include "broker/protocol/message_handler.hpp"
 #include "common/utils/logger.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 #include <chrono>
+#include <unordered_map>
 
 namespace chat::broker {
 
@@ -25,28 +27,33 @@ class BrokerState : public MessageHandler {
         BrokerState &operator=(BrokerState&& other) = delete;
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
+        // -- Log Utilities
+        constexpr virtual std::string name() const = 0;
+        void log(LogLevel::Level lvl, std::string_view msg) const;
         // -- Normal function
         IBroker& broker();
         const IBroker& broker() const;
         LogState& log();
         BrokerMap& broker_map();
-        BrokerMap& client_map();
         void apply_entry(const Entry& entry);
-        // -- Log Utilities
-        constexpr virtual std::string name() const = 0;
-        void log(LogLevel::Level lvl, std::string_view msg) const;
-        // -- Client Connection Handling
+        // -- Client Handling
+        BrokerMap& client_map();
+        std::unordered_map<uint64_t, uint64_t>& client_acked_req_ids();
         void on_clientconnreq(const ClientConnectionRequestMessage& msg) override;
         void on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) override;
+        void on_clientkeepalive(const ClientKeepAliveMessage &msg) override;
+        virtual void on_clientsendreq(const ClientSendRequestMessage& msg) override = 0;
         void reset_liveness_timestamp(uint64_t client_uuid);
     private:
         void disconnect_client(uint64_t client_uuid);
         void client_liveness_cb();
-
+        //Broker & log handling
         IBroker& broker_;
         LogState log_state_;
         BrokerMap net_map_;
+        //Client handling
         BrokerMap client_map_;
+        std::unordered_map<uint64_t, uint64_t> client_acked_req_ids_;
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_client_keepalive_;
         ba::steady_timer client_liveness_timer_;
 };

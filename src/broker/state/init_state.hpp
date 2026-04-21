@@ -1,9 +1,11 @@
 #ifndef BROKER_INIT_STATE_H
 #define BROKER_INIT_STATE_H
 
+#include "broker/protocol/broker_message.hpp"
 #include "broker/state/broker_state.hpp"
 
 #include <boost/asio/steady_timer.hpp>
+#include <deque>
 
 namespace chat::broker {
 
@@ -15,17 +17,15 @@ class InitBrokerState final : public BrokerState {
         InitBrokerState &operator=(const InitBrokerState& other) = delete;
         InitBrokerState &operator=(InitBrokerState&& other) = delete;
         ~InitBrokerState() override;
-
+        // -- Logger Utils
         constexpr std::string name() const override { return "INIT"; }
-
-        // discovery flow messages
+        // -- Discovery
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         void on_mapack(const MapAckMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
-
-        // messages from active network
+        // -- Normal operation
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;
@@ -34,12 +34,15 @@ class InitBrokerState final : public BrokerState {
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_newmessage(const NewChatMessage& msg) override;
-
+        // - Client Handling
+        void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
         void become_leader();
         void start_discovery_broadcast();
         void reset_expiration_timer();
         void on_discovery_expired();
+
+        std::unordered_map<uint64_t, std::deque<ClientSendRequestMessage>> client_requests_;
 
         boost::asio::steady_timer discovery_timer_;
         boost::asio::steady_timer expire_timer_;

@@ -222,11 +222,12 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
         } break;
         case message_type::CLIENT_KEEP_ALIVE: {
             if(deserializer_.available()<(sizeof(uint64_t)*2)) return invalidate();
-            uint64_t uuid, latest;
+            uint64_t uuid, req_id, latest;
             deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(req_id);
             deserializer_.deserialize_numeric(latest);
             valid_ = has_packet();
-            auto res = std::make_unique<ClientKeepAliveMessage>(uuid, latest);
+            auto res = std::make_unique<ClientKeepAliveMessage>(uuid, req_id, latest);
             return res;
         } break;
         case message_type::CLIENT_SEND_REQ: {

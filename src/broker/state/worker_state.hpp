@@ -14,30 +14,27 @@ class WorkerState final : public BrokerState {
         WorkerState(const WorkerState& other) = delete;
         WorkerState &operator=(const WorkerState& other) = delete;
         ~WorkerState() override;
-
+        // -- Logger Utils
         constexpr std::string name() const override { return "WORKER"; }
-
-        // -- Discovery-related: other brokers joining/leaving --
+        // -- Discovery
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
-
         // -- Normal operation --
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_newmessage(const NewChatMessage& msg) override;
-
         // -- Elections --
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
-
-        // -- Ignore leader and init messages --
+        // -- Dropped --
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         void on_mapack(const MapAckMessage& msg) override;
-
+        // -- Client Handling
+        void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
         void reset_leader_timeout();
         void on_leader_timeout();

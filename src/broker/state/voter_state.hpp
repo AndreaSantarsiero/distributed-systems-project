@@ -15,47 +15,24 @@ class VoterState : public BrokerState {
         VoterState(const VoterState& other) = delete;
         VoterState &operator=(const VoterState& other) = delete;
         ~VoterState() override;
-
         constexpr std::string name() const override { return "VOTER"; }
-
+        // -- Normal Operation
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_newmessage(const NewChatMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
+        // -- Dropped messages
         void on_voteack(const VoteAckMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_logack(const LogAckMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_leave(const BrokerLeaveMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_discovery(const DiscoveryMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_mapack(const MapAckMessage& msg) override;
-        /**
-         * @brief Handling of this message is to be dropped during this state.
-         */
         void on_map(const BrokerMapMessage& msg) override;
-
+        // -- Client Handling
+        void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
         void reset_election_timer();
         void on_election_timeout();

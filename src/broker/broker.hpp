@@ -32,8 +32,8 @@ class Broker : public IBroker {
         void transition(std::unique_ptr<BrokerState> new_state) override;
         //Net
         ba::ip::udp::endpoint endpoint() const override;
-        void send_to(BrokerDescriptor to, const BrokerMessage& msg) override;
-        void send_to_endpoint(const boost::asio::ip::udp::endpoint& ep, const BrokerMessage& msg) override;
+        void send_to(BrokerDescriptor to, const Message& msg) override;
+        void send_to_endpoint(const boost::asio::ip::udp::endpoint& ep, const Message& msg) override;
         void send_broadcast(const BrokerMessage& msg) override;
         
         //State management

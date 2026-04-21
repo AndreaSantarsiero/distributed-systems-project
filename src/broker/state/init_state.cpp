@@ -1,9 +1,12 @@
 #include "broker/state/init_state.hpp"
 
 #include <boost/asio/error.hpp>
+#include <optional>
 #include <random>
+#include <string>
 
 #include "broker/i_broker.hpp"
+#include "broker/protocol/broker_message.hpp"
 #include "broker/state/worker_state.hpp"
 #include "common/utils/logger.hpp"
 #include "broker/state/leader_state.hpp"
@@ -106,6 +109,10 @@ void InitBrokerState::on_retransmit(const RetransmitMessage& msg) {
 void InitBrokerState::on_newmessage(const NewChatMessage& msg) {
     (void) msg;
     //We are not in a network yet!
+}
+
+void InitBrokerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
+    //FIXME
 }
 
 void InitBrokerState::become_leader() {

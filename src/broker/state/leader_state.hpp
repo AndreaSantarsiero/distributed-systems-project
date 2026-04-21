@@ -37,6 +37,8 @@ class LeaderState final : public BrokerState {
         void on_voteack(const VoteAckMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
+        // - Client Handling
+        void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
         uint64_t generate_uuid();
         void append_entry(Entry entry);
