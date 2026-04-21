@@ -16,6 +16,7 @@ CandidateState::CandidateState(BrokerState&& state, uint64_t term, std::deque<Ne
 , queue_(to_send)
 , term_(term)
 , election_timer_(broker().ctx()) {
+    votes_.insert(broker().uuid());
     reset_election_timer();
 }
 

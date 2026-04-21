@@ -242,7 +242,7 @@ void LeaderState::check_quorum() {
         quiescent_ = false;
         broker().send_broadcast(EndQuiescenceMessage{log().current_epoch()});
         log().new_epoch(log().current_epoch()+1);
-    } else if(!quiescent_ && broker_map().size() <= BrokerConfig::get().min_brokers_for_operation()) {
+    } else if(!quiescent_ && broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         this->log(LogLevel::INFO, "Quorum not obtainable. Entering quiescence.");
         quiescent_ = true;
     }
