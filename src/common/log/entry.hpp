@@ -1,0 +1,38 @@
+#ifndef UTILS_BROKER_LOG_ENTRY_H
+#define UTILS_BROKER_LOG_ENTRY_H
+
+#include "common/net/net_descriptor.hpp"
+
+#include <string>
+#include <variant>
+
+namespace chat::broker {
+
+using ChatMessage = std::string;
+
+using EntryData = std::variant<ChatMessage, NetDescriptor, uint64_t>; 
+
+class Entry {
+    public:
+        enum class Type : uint8_t {
+            MSG, 
+            JOIN, 
+            LEAVE,
+        };
+
+        Entry() {};
+        Entry(uint64_t epoch, uint64_t index, EntryData data);
+        std::size_t serialized_size() const;
+        uint64_t epoch() const;
+        uint64_t index() const;
+        Type type() const;
+        EntryData data() const;
+    private:
+        uint64_t epoch_;
+        uint64_t index_;
+        EntryData data_;
+};
+
+} //namespace chat::broker
+
+#endif //UTILS_BROKER_LOG_ENTRY_H
