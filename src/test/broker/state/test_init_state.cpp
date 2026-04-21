@@ -74,8 +74,8 @@ TEST_F(InitStateTest, ReceivesMapAndAcks) {
     auto state = std::make_unique<InitBrokerState>(mock);
     
     // Simulate leader responding with a BrokerMapMessage
-    auto e1 = BrokerDescriptor(1, "127.0.0.1", 8000);
-    auto e2 = BrokerDescriptor(1234, "127.0.0.1", 8001);
+    auto e1 = NetDescriptor(1, "127.0.0.1", 8000);
+    auto e2 = NetDescriptor(1234, "127.0.0.1", 8001);
     auto msg = BrokerMapMessage(1234, 1, 1, {e1, e2});
     state->on_map(msg);
     
@@ -100,8 +100,8 @@ TEST_F(InitStateTest, DoesntTransitionToWorkerOnLogAppend) {
     auto state = std::make_unique<InitBrokerState>(mock);
     
     // Simulate leader responding with a BrokerMapMessage
-    auto e1 = BrokerDescriptor(1, "127.0.0.1", 8000);
-    auto e2 = BrokerDescriptor(1234, "127.0.0.1", 8001);
+    auto e1 = NetDescriptor(1, "127.0.0.1", 8000);
+    auto e2 = NetDescriptor(1234, "127.0.0.1", 8001);
     auto msg_map = BrokerMapMessage(1234, 1, 1, {e1, e2});
     state->on_map(msg_map);
     

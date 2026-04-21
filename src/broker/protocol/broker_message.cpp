@@ -304,7 +304,7 @@ std::size_t DiscoveryMessage::serialize(std::vector<uint8_t>& buf) const {
 
 DiscoveryMessage::~DiscoveryMessage(){};
 
-BrokerMapMessage::BrokerMapMessage(uint64_t assigned, uint64_t leader, uint64_t epoch, std::vector<BrokerDescriptor>&& map) 
+BrokerMapMessage::BrokerMapMessage(uint64_t assigned, uint64_t leader, uint64_t epoch, std::vector<NetDescriptor>&& map) 
 : assigned_(assigned), leader_(leader), epoch_(epoch), map_(map) {}
 
 void BrokerMapMessage::get_handled(MessageHandler& handler) const {
@@ -344,7 +344,7 @@ uint64_t BrokerMapMessage::epoch() const {
     return epoch_;
 }
 
-const std::vector<BrokerDescriptor>& BrokerMapMessage::map() const {
+const std::vector<NetDescriptor>& BrokerMapMessage::map() const {
     return map_;
 }
 

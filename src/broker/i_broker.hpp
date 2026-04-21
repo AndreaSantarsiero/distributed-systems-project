@@ -19,7 +19,7 @@ public:
     
     // Net
     virtual ba::ip::udp::endpoint endpoint() const = 0;
-    virtual void send_to(BrokerDescriptor to, const Message& msg) = 0;
+    virtual void send_to(NetDescriptor to, const Message& msg) = 0;
     virtual void send_to_endpoint(const boost::asio::ip::udp::endpoint& ep, const Message& msg) = 0;
     virtual void send_broadcast(const BrokerMessage& msg) = 0;
     

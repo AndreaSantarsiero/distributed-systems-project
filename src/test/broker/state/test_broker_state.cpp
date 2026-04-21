@@ -42,7 +42,7 @@ TEST_F(BrokerStateTest, AppliesJoinAndLeaveEntries) {
     
     TestableBrokerState state(mock);
     
-    BrokerDescriptor new_broker(5, "127.0.0.1", 8080);
+    NetDescriptor new_broker(5, "127.0.0.1", 8080);
     Entry join_entry(1, 1, new_broker);
     
     // Applying the JOIN entry should ADD the broker to the map

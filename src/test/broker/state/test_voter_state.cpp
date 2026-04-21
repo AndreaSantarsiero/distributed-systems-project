@@ -49,9 +49,9 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     // We start as a voter that already voted for candidate 2 in term 1
     auto voter = std::make_unique<VoterState>(
@@ -76,9 +76,9 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
@@ -101,8 +101,8 @@ TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
@@ -124,8 +124,8 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
@@ -147,8 +147,8 @@ TEST_F(VoterStateTest, YieldsToLogCommit) {
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
@@ -170,8 +170,8 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
@@ -180,7 +180,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     voter->on_newmessage(NewChatMessage(55, "queued message"));
 
     EXPECT_CALL(mock, transition(_)).Times(1);
-    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
 
     voter->on_logappend(LogAppendMessage(2, 2, {}));
 }
@@ -192,8 +192,8 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()

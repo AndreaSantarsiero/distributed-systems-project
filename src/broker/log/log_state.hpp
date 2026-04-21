@@ -18,7 +18,7 @@ enum class LogStatus : uint8_t {
 
 using ChatMessage = std::string;
 
-using EntryData = std::variant<ChatMessage, BrokerDescriptor, uint64_t>; 
+using EntryData = std::variant<ChatMessage, NetDescriptor, uint64_t>; 
 
 class Entry {
     public:

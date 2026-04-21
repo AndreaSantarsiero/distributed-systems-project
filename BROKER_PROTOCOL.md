@@ -93,7 +93,7 @@ W -> L (will be forwarded to leader if needed)
 ### LogAppendMessage 
 L -> W broadcast
 
-    /* EntryData = variant of (std::string (msg), BrokerDescriptor (broker_join), uint64_t (broker_leave)) */
+    /* EntryData = variant of (std::string (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
     /* Entry = {uint64_t epoch, uint64_t index, EntryData}*/
     - uint64_t leader_uuid 
     - uint64_t current_epoch
@@ -125,7 +125,7 @@ W -> L point 2 point
 ### RetransmitMessage
 L -> W point 2 point
 
-    /* EntryData = variant of (std::string (msg), BrokerDescriptor (broker_join), uint64_t (broker_leave)) */
+    /* EntryData = variant of (std::string (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
     /* Entry = {uint64_t epoch, uint64_t index, EntryData}*/
     - std::vector<Entry> - vector of retransmitted entries
 
@@ -150,10 +150,10 @@ W -> L broadcast
 ### BrokerMapMessage
 L -> W point 2 point 
 
-    /* BrokerDescriptor = {uint64_t uuid, std::string address, uint16_t port} */
+    /* NetDescriptor = {uint64_t uuid, std::string address, uint16_t port} */
     - uint64_t uuid - uuid the leader assigned the new broker.
     - uint64_t lead - uuid of current leader.
-    - std::vector<BrokerDescriptor> - list of brokers active as of now.
+    - std::vector<NetDescriptor> - list of brokers active as of now.
     /* Map built by broker iterating through vec, to simplify serialization */
 
 ### MapAckMessage
@@ -232,7 +232,7 @@ Until the new broker receives the BrokerMapMessage, it doesn't have a leader-ass
 
 ### MapAck Routing
 
-After accepting the map, the incoming broker sends a MapAckMessage to the current leader using the address and port of the BrokerDescriptor whose UUID matches the lead field of the BrokerMapMessage.
+After accepting the map, the incoming broker sends a MapAckMessage to the current leader using the address and port of the NetDescriptor whose UUID matches the lead field of the BrokerMapMessage.
 
 ### EndQuiescence Delivery
 

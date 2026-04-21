@@ -4,9 +4,9 @@
 using namespace chat::broker;
 
 
-// BrokerDescriptor tests
-TEST(BrokerDescriptor, BasicConstruction) {
-    BrokerDescriptor bd(42, "192.168.1.10", 8080);
+// NetDescriptor tests
+TEST(NetDescriptor, BasicConstruction) {
+    NetDescriptor bd(42, "192.168.1.10", 8080);
     EXPECT_EQ(bd.uuid(), 42u);
     EXPECT_EQ(bd.address(), "192.168.1.10");
     EXPECT_EQ(bd.port(), 8080);
@@ -16,8 +16,8 @@ TEST(BrokerDescriptor, BasicConstruction) {
 // BrokerMap tests
 TEST(BrokerMap, AddAndFetch) {
     BrokerMap map;
-    map.add(1, BrokerDescriptor(1, "10.0.0.1", 5000));
-    map.add(2, BrokerDescriptor(2, "10.0.0.2", 5001));
+    map.add(1, NetDescriptor(1, "10.0.0.1", 5000));
+    map.add(2, NetDescriptor(2, "10.0.0.2", 5001));
 
     auto d1 = map.fetch(1);
     ASSERT_TRUE(d1.has_value());
@@ -38,7 +38,7 @@ TEST(BrokerMap, FetchNonExistent) {
 
 TEST(BrokerMap, Remove) {
     BrokerMap map;
-    map.add(1, BrokerDescriptor(1, "10.0.0.1", 5000));
+    map.add(1, NetDescriptor(1, "10.0.0.1", 5000));
     EXPECT_EQ(map.size(), 1u);
 
     map.remove(1);
@@ -48,16 +48,16 @@ TEST(BrokerMap, Remove) {
 
 TEST(BrokerMap, RemoveNonExistentIsNoop) {
     BrokerMap map;
-    map.add(1, BrokerDescriptor(1, "10.0.0.1", 5000));
+    map.add(1, NetDescriptor(1, "10.0.0.1", 5000));
     map.remove(999); // should not crash
     EXPECT_EQ(map.size(), 1u);
 }
 
 TEST(BrokerMap, Clear) {
     BrokerMap map;
-    map.add(1, BrokerDescriptor(1, "a", 1));
-    map.add(2, BrokerDescriptor(2, "b", 2));
-    map.add(3, BrokerDescriptor(3, "c", 3));
+    map.add(1, NetDescriptor(1, "a", 1));
+    map.add(2, NetDescriptor(2, "b", 2));
+    map.add(3, NetDescriptor(3, "c", 3));
     EXPECT_EQ(map.size(), 3u);
 
     map.clear();
@@ -66,8 +66,8 @@ TEST(BrokerMap, Clear) {
 
 TEST(BrokerMap, AddOverwritesExisting) {
     BrokerMap map;
-    map.add(1, BrokerDescriptor(1, "old_addr", 1000));
-    map.add(1, BrokerDescriptor(1, "new_addr", 2000));
+    map.add(1, NetDescriptor(1, "old_addr", 1000));
+    map.add(1, NetDescriptor(1, "new_addr", 2000));
 
     EXPECT_EQ(map.size(), 1u);
     auto d = map.fetch(1);
@@ -79,9 +79,9 @@ TEST(BrokerMap, AddOverwritesExisting) {
 TEST(BrokerMap, SizeTracking) {
     BrokerMap map;
     EXPECT_EQ(map.size(), 0u);
-    map.add(1, BrokerDescriptor(1, "a", 1));
+    map.add(1, NetDescriptor(1, "a", 1));
     EXPECT_EQ(map.size(), 1u);
-    map.add(2, BrokerDescriptor(2, "b", 2));
+    map.add(2, NetDescriptor(2, "b", 2));
     EXPECT_EQ(map.size(), 2u);
     map.remove(1);
     EXPECT_EQ(map.size(), 1u);
@@ -89,8 +89,8 @@ TEST(BrokerMap, SizeTracking) {
 
 TEST(BrokerMap, EntriesIteration) {
     BrokerMap map;
-    map.add(10, BrokerDescriptor(10, "x", 100));
-    map.add(20, BrokerDescriptor(20, "y", 200));
+    map.add(10, NetDescriptor(10, "x", 100));
+    map.add(20, NetDescriptor(20, "y", 200));
 
     const auto& entries = map.entries();
     EXPECT_EQ(entries.size(), 2u);

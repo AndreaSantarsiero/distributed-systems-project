@@ -38,7 +38,7 @@ bool MessageDeserializer::deserialize_entry(Entry& e) {
             deserializer_.deserialize_indexed(addr, addr_len);
             uint16_t port;
             deserializer_.deserialize_numeric(port);
-            e = Entry(epoch, index, BrokerDescriptor(uuid, addr, port));
+            e = Entry(epoch, index, NetDescriptor(uuid, addr, port));
             break;
         }
         case Entry::Type::LEAVE: { 
@@ -173,7 +173,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             deserializer_.deserialize_numeric(epoch);
             uint16_t map_size;
             deserializer_.deserialize_numeric(map_size);
-            std::vector<BrokerDescriptor> map(map_size);
+            std::vector<NetDescriptor> map(map_size);
             for(auto& ref : map) {
                 if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
                 uint64_t uuid;
@@ -185,7 +185,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 std::string addr(address_len, 0);
                 deserializer_.deserialize_indexed(addr, address_len);
                 deserializer_.deserialize_numeric(port);
-                ref = BrokerDescriptor(uuid, addr, port);
+                ref = NetDescriptor(uuid, addr, port);
             }
             valid_ = has_packet();
             auto res = std::make_unique<BrokerMapMessage>(assigned, leader, epoch, std::move(map));

@@ -85,7 +85,7 @@ ba::ip::udp::endpoint Broker::endpoint() const {
     return net_.local_endpoint();
 }
 
-void Broker::send_to(BrokerDescriptor to, const Message& msg) {
+void Broker::send_to(NetDescriptor to, const Message& msg) {
     auto tx_buf = net_.request_tx_buffer();
     tx_buf->resize(MAX_UDP_PACKET_SIZE);
     auto msg_size = msg.serialize(tx_buf);

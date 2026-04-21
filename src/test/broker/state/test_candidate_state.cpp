@@ -50,9 +50,9 @@ TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     
     // Simulate a 3-broker cluster: uuid 2, 3, 5 (ourselves), majority(3) = 2
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     // Create candidate for term 1
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 1, std::deque<chat::broker::NewChatMessage>());
@@ -91,9 +91,9 @@ TEST_F(CandidateStateTest, IgnoresDuplicateVotes) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     
     // 3-broker cluster
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 1, std::deque<chat::broker::NewChatMessage>());
     
@@ -116,9 +116,9 @@ TEST_F(CandidateStateTest, IgnoresVotesFromWrongTerm) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     
     // 3-broker cluster
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>());
     
@@ -142,9 +142,9 @@ TEST_F(CandidateStateTest, YieldsToLeaderOfHigherTerm) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     
     // 3-broker cluster
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(3, BrokerDescriptor(3, "127.0.0.1", 8081));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); // candidate for term 2
     
@@ -166,8 +166,8 @@ TEST_F(CandidateStateTest, YieldsToLogCommit) {
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
     
@@ -188,8 +188,8 @@ TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
     
@@ -199,7 +199,7 @@ TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
     }));
     
     // We expect it to vote for the new candidate (uuid 2) and ask for retransmit
-    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(2);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(2);
     
     auto msg = RequestVoteMessage(2, 3, 5, 100); 
     candidate->on_requestvote(msg);
@@ -212,14 +212,14 @@ TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
     TestAccessor::get_log(candidate.get()).new_epoch(1);
     TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, "msg"));
     
-    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
     
     candidate->on_retransmitreq(RetransmitRequestMessage(2, 1, 1));
 }
@@ -231,8 +231,8 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
-    TestAccessor::get_map(init_state.get()).add(2, BrokerDescriptor(2, "127.0.0.1", 8080));
-    TestAccessor::get_map(init_state.get()).add(5, BrokerDescriptor(5, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2, std::deque<chat::broker::NewChatMessage>()); 
     
@@ -241,7 +241,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     
     // Now a LogAppendMessage arrives from a valid leader
     EXPECT_CALL(mock, transition(_)).Times(1);
-    EXPECT_CALL(mock, send_to(::testing::Property(&BrokerDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const BrokerMessage&>())).Times(1);
     
     candidate->on_logappend(LogAppendMessage(2, 3, {}));
 }

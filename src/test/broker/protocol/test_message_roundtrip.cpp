@@ -198,9 +198,9 @@ TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
 }
 
 
-// Messages with vector<BrokerDescriptor> payload
+// Messages with vector<NetDescriptor> payload
 TEST(MessageRoundTrip, BrokerMapMessage) {
-    std::vector<BrokerDescriptor> descriptors;
+    std::vector<NetDescriptor> descriptors;
     descriptors.emplace_back(1, "10.0.0.1", 5000);
     descriptors.emplace_back(2, "10.0.0.2", 5001);
 
@@ -224,7 +224,7 @@ TEST(MessageRoundTrip, BrokerMapMessage) {
 }
 
 TEST(MessageRoundTrip, LogSerializeJoin) {
-    std::vector<Entry> e{Entry(4,5,BrokerDescriptor(10, "WOW", 25565))};
+    std::vector<Entry> e{Entry(4,5,NetDescriptor(10, "WOW", 25565))};
     LogAppendMessage original(2, 3, std::move(e));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
@@ -236,7 +236,7 @@ TEST(MessageRoundTrip, LogSerializeJoin) {
     EXPECT_EQ(entry[0].epoch(), 4);
     EXPECT_EQ(entry[0].index(), 5);
     auto data = std::get<(uint8_t)Entry::Type::JOIN>(entry[0].data());
-    auto mock = BrokerDescriptor(10, "WOW", 25565);
+    auto mock = NetDescriptor(10, "WOW", 25565);
     EXPECT_EQ(data.address(), mock.address());
     EXPECT_EQ(data.port(), mock.port());
     EXPECT_EQ(data.uuid(), mock.uuid());

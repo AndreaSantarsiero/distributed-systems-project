@@ -31,7 +31,7 @@ liveness_timer_(broker().ctx())
         broker().set_uuid(generate_uuid());
     }
     auto ep = broker().endpoint();
-    broker_map().add(broker().uuid(), BrokerDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
+    broker_map().add(broker().uuid(), NetDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
     for(auto& ref : broker_map().entries()) {
         last_ack_time_[ref.first] = std::chrono::steady_clock::now();
     }
@@ -45,7 +45,7 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     uint64_t new_uuid = generate_uuid();
     auto sender = msg.sender();
 
-    std::vector<BrokerDescriptor> descriptors;
+    std::vector<NetDescriptor> descriptors;
     for(const auto& pair : broker_map().entries()) {
         descriptors.push_back(pair.second);
     }
@@ -64,7 +64,7 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
 
     log().new_epoch(log().current_epoch()+1);
     
-    BrokerDescriptor new_bd{msg.uuid(), sender.address().to_string(), sender.port()};
+    NetDescriptor new_bd{msg.uuid(), sender.address().to_string(), sender.port()};
     broker_map().add(msg.uuid(), new_bd);
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
     

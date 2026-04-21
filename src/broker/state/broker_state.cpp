@@ -78,7 +78,7 @@ void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
 
 void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     auto uuid = client_map_.next_uuid();
-    auto bd = BrokerDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port()); 
+    auto bd = NetDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port()); 
     client_map_.add(uuid, bd);
     last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
     client_acked_req_ids_[uuid] = 0;
