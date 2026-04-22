@@ -74,7 +74,7 @@ void VoterState::on_newmessage(const NewChatMessage& msg) {
 }
 
 void VoterState::on_requestvote(const RequestVoteMessage& msg) {
-    if(msg.term() <= term_) return;
+    if(msg.term() < term_) return;
     if(msg.log_index() < voted_index_) return;
     if(msg.log_index() == voted_index_ && msg.uuid() < voted_) return;
 

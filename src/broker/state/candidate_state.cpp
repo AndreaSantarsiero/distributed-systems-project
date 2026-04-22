@@ -67,7 +67,7 @@ void CandidateState::on_newmessage(const NewChatMessage& msg) {
 }
 
 void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
-    if(msg.term() <= term_) return;
+    if(msg.term() < term_) return;
     if(msg.log_index() < log().latest_log_index()) return;
     if(msg.log_index() == log().latest_log_index() && msg.uuid() < broker().uuid()) return;
     this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
