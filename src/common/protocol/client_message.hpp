@@ -38,13 +38,15 @@ class ConnectionAckMessage : public ClientMessage {
 
 class SendRequestAckMessage : public ClientMessage {
     public:
-        SendRequestAckMessage(uint64_t req_id);
+        SendRequestAckMessage(uint64_t req_id, bool result);
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         void get_handled(MessageHandler& handler) const override;
         uint64_t req_id() const;
+        bool result() const;
         ~SendRequestAckMessage() override;
     private:
         uint64_t req_id_;
+        bool result_;
 };
 
 class CommittedSinceMessage : public ClientMessage {

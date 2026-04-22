@@ -31,12 +31,13 @@ TEST(ClientMessageRoundTrip, ConnectionAckMessage) {
 }
 
 TEST(ClientMessageRoundTrip, SendRequestAckMessage) {
-    SendRequestAckMessage original(55555);
+    SendRequestAckMessage original(55555, true);
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<SendRequestAckMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->req_id(), 55555u);
+    EXPECT_EQ(casted->result(), true);
 }
 
 TEST(ClientMessageRoundTrip, CommittedSinceMessageEmpty) {

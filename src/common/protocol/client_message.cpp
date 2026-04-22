@@ -4,6 +4,7 @@
 
 #include "common/utils/serialization.hpp"
 #include "common/log/client_entry.hpp"
+#include <cstdint>
 
 namespace chat::client {
 
@@ -55,15 +56,18 @@ uint64_t ConnectionAckMessage::committed_index() const {
 
 ConnectionAckMessage::~ConnectionAckMessage() {}
 
-SendRequestAckMessage::SendRequestAckMessage(uint64_t req_id) 
-: req_id_(req_id) {}
+SendRequestAckMessage::SendRequestAckMessage(uint64_t req_id, bool result) 
+: req_id_(req_id)
+, result_(result) {}
 
 std::size_t SendRequestAckMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::SEND_REQ_ACK;
     serializer.serialize_numeric(id);
+    uint8_t res = result_;
+    serializer.serialize_numeric(res);
     serializer.serialize_numeric(req_id_);
-    return sizeof(id) + sizeof(req_id_);
+    return sizeof(id) + sizeof(uint8_t) + sizeof(req_id_);
 }
 
 void SendRequestAckMessage::get_handled(MessageHandler& handler) const {
@@ -72,6 +76,10 @@ void SendRequestAckMessage::get_handled(MessageHandler& handler) const {
 
 uint64_t SendRequestAckMessage::req_id() const {
     return req_id_;
+}
+
+bool SendRequestAckMessage::result() const {
+    return result_;
 }
 
 SendRequestAckMessage::~SendRequestAckMessage() {}

@@ -61,7 +61,9 @@ std::unique_ptr<ClientMessage> MessageDeserializer::get_message() {
             if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
             uint64_t req_id;
             deserializer_.deserialize_numeric(req_id);
-            auto res = std::make_unique<SendRequestAckMessage>(req_id);
+            uint8_t result;
+            deserializer_.deserialize_numeric(result);
+            auto res = std::make_unique<SendRequestAckMessage>(req_id, result);
             return res;
         }
         case message_type::COMMITTED_SINCE: {
