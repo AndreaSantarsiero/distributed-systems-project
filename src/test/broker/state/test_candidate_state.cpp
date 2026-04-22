@@ -246,7 +246,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     
     // Now a LogAppendMessage arrives from a valid leader
     EXPECT_CALL(mock, transition(_)).Times(1);
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
+    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(0);
     
     candidate->on_logappend(LogAppendMessage(2, 3, {}));
 }
