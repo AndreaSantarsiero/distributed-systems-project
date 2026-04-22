@@ -16,6 +16,7 @@
 #include "broker/state/broker_state.hpp"
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
+#include "common/protocol/broker_message.hpp"
 
 namespace chat::broker {
 
@@ -110,7 +111,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
         return;
     }
 
-    if(msg.index() > log().next_index()) {
+    if(msg.index() >= log().next_index()) {
         log(LogLevel::INFO, "Recieved ack for non-existant committed entry ("+std::to_string(msg.epoch())+"."+std::to_string(msg.index())+") from uuid: "+std::to_string(msg.uuid()));
         return;
     }
@@ -141,12 +142,15 @@ void LeaderState::on_logcommit(const LogCommitMessage& msg) {
     }
 }
 
-void LeaderState::on_newmessage(const NewChatMessage& msg) {
+void LeaderState::on_sendreq(const SendReqMessage& msg) {
+    /*FIXME
+    
     if(quiescent_) {
         log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
         return;
     }
     append_entry(Entry(log().current_epoch(), log().next_index(), msg.msg()));
+    */
 }
 
 void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
@@ -176,7 +180,7 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
         return;
     }
     auto new_state = std::make_unique<VoterState>(
-        std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), std::deque<NewChatMessage>()
+        std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
     );
     b.transition(std::move(new_state));
     b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));

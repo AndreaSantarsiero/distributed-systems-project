@@ -8,6 +8,7 @@
 #include "broker/state/candidate_state.hpp"
 #include "broker/config/broker_config.hpp"
 #include "broker/config/broker_config.hpp"
+#include "common/protocol/broker_message.hpp"
 
 using namespace chat::broker;
 using namespace chat::broker::test;
@@ -57,7 +58,7 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
 
     // We start as a voter that already voted for candidate 2 in term 1
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
 
     // Another candidate (uuid 3) asks for a vote for a NEWER term (term 2)
@@ -83,7 +84,7 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
 
     // It should transition to WorkerState
@@ -107,7 +108,7 @@ TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
 
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
@@ -130,7 +131,7 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_epoch=*/0, /*voted_index=*/0
     );
 
     // Should not send anything back
@@ -153,7 +154,7 @@ TEST_F(VoterStateTest, YieldsToLogCommit) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
 
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
@@ -176,10 +177,10 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
 
-    voter->on_newmessage(NewChatMessage(55, "queued message"));
+    voter->on_sendreq(SendReqMessage(55, 0, 0,"queued message"));
 
     EXPECT_CALL(mock, transition(_)).Times(1);
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
@@ -198,7 +199,7 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
     TestAccessor::get_log(voter.get()).new_epoch(1);
     
@@ -217,7 +218,7 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     
     auto init_state = std::make_unique<InitBrokerState>(mock);
     auto voter = std::make_unique<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0, std::deque<NewChatMessage>()
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_epoch=*/0, /*voted_index=*/0
     );
     
     EXPECT_CALL(mock, reset()).Times(1);

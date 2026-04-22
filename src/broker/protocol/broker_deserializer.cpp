@@ -1,5 +1,6 @@
 #include "broker/protocol/broker_deserializer.hpp"
 
+#include "common/protocol/broker_message.hpp"
 #include "common/utils/serialization.hpp"
 
 #include <cstddef>
@@ -64,10 +65,12 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
     uint8_t type;
     deserializer_.deserialize_numeric(type);
     switch((message_type)type) {
-        case message_type::NEW_CHAT: {
-            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
-            uint64_t uuid;
+        case message_type::SEND_REQ: {
+            if(deserializer_.available()<(sizeof(uint64_t)*3+sizeof(uint16_t))) return invalidate();
+            uint64_t uuid, req, last;
             deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(req);
+            deserializer_.deserialize_numeric(last);
             uint16_t msg_len;
             deserializer_.deserialize_numeric(msg_len);
             if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
@@ -75,7 +78,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             msg.resize(msg_len);
             deserializer_.deserialize_indexed(msg, msg_len);
             valid_ = has_packet();
-            auto res = std::make_unique<NewChatMessage>(uuid, msg);
+            auto res = std::make_unique<SendReqMessage>(uuid, req, last, msg);
             return res;
         } break;
         case message_type::LOG_APPEND: {
@@ -96,12 +99,13 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
         } break;
         case message_type::LOG_ACK: {
             if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
-            uint64_t uuid, epoch, index;
+            uint64_t uuid, last_acked, epoch, index;
             deserializer_.deserialize_numeric(uuid);
+            deserializer_.deserialize_numeric(last_acked);
             deserializer_.deserialize_numeric(epoch);
             deserializer_.deserialize_numeric(index);
             valid_ = has_packet();
-            auto res = std::make_unique<LogAckMessage>(uuid, epoch, index);
+            auto res = std::make_unique<LogAckMessage>(uuid, last_acked, epoch, index);
             return res;
         } break;
         case message_type::LOG_COMMIT: {

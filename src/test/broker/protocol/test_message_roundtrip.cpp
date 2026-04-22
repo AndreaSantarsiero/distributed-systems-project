@@ -76,12 +76,13 @@ TEST(MessageRoundTrip, VoteAckMessage) {
 }
 
 TEST(MessageRoundTrip, LogAckMessage) {
-    LogAckMessage original(100, 200, 300);
+    LogAckMessage original(100, 0, 200, 300);
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<LogAckMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 100u);
+    EXPECT_EQ(casted->last_acked(), 0u);
     EXPECT_EQ(casted->epoch(), 200u);
     EXPECT_EQ(casted->index(), 300u);
 }
@@ -123,10 +124,10 @@ TEST(MessageRoundTrip, RequestVoteMessage) {
 
 // Messages with string fields
 TEST(MessageRoundTrip, NewChatMessage) {
-    NewChatMessage original(42, "Hello, distributed world!");
+    SendReqMessage original(42, 0, 0, "Hello, distributed world!");
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
-    auto* casted = dynamic_cast<NewChatMessage*>(result.get());
+    auto* casted = dynamic_cast<SendReqMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 42u);
     EXPECT_EQ(casted->msg(), "Hello, distributed world!");
@@ -260,10 +261,10 @@ TEST(MessageRoundTrip, LogSerializeLeave) {
 
 // Edge case: empty string
 TEST(MessageRoundTrip, NewChatMessageEmptyString) {
-    NewChatMessage original(1, "");
+    SendReqMessage original(1, 0, 0, "");
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
-    auto* casted = dynamic_cast<NewChatMessage*>(result.get());
+    auto* casted = dynamic_cast<SendReqMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 1u);
     EXPECT_EQ(casted->msg(), "");

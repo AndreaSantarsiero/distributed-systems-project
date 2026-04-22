@@ -13,7 +13,8 @@ namespace chat::broker {
 class MessageHandler;
 
 enum class message_type : uint8_t {
-    NEW_CHAT = 100,
+    SEND_REQ = 100,
+    REQ_ACK,
     LOG_APPEND,
     LOG_ACK,
     LOG_COMMIT,
@@ -44,17 +45,36 @@ class BrokerMessage : public Message {
         boost::asio::ip::udp::endpoint sender() const { return sender_ep_; }
 };
 
-class NewChatMessage : public BrokerMessage {
+class SendReqMessage : public BrokerMessage {
     public:    
-        NewChatMessage(uint64_t uuid, ChatMessage msg);
+        SendReqMessage(uint64_t uuid, uint64_t req_id, uint64_t last_acked, ChatMessage msg);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t uuid() const;
+        uint64_t req_id() const;
+        uint64_t last_acked() const;
         ChatMessage msg() const;
-        ~NewChatMessage() override;
+        ~SendReqMessage() override;
     private:
         uint64_t uuid_;
+        uint64_t req_id_;
+        uint64_t last_acked_;
         ChatMessage msg_;
+};
+
+class RequestAckMessage : public BrokerMessage {
+    public:
+        RequestAckMessage(uint64_t epoch, uint64_t req_id, uint64_t assigned_index);
+        void get_handled(MessageHandler& handler) const override;
+        std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t epoch() const;
+        uint64_t req_id() const;
+        uint64_t assigned() const;
+        ~RequestAckMessage() override;
+    private:
+        uint64_t epoch_;
+        uint64_t req_id_;
+        uint64_t assigned_;
 };
 
 class LogAppendMessage : public BrokerMessage {
@@ -74,15 +94,17 @@ class LogAppendMessage : public BrokerMessage {
 
 class LogAckMessage : public BrokerMessage {
     public:
-        LogAckMessage(uint64_t uuid, uint64_t epoch, uint64_t index);
+        LogAckMessage(uint64_t uuid, uint64_t last_acked, uint64_t epoch, uint64_t index);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t uuid() const;
+        uint64_t last_acked() const;
         uint64_t epoch() const;
         uint64_t index() const;
         ~LogAckMessage() override;
     private:
         uint64_t uuid_;
+        uint64_t last_acked_;
         uint64_t epoch_;
         uint64_t index_;
 };

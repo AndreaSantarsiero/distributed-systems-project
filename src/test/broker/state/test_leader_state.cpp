@@ -8,6 +8,7 @@
 #include "broker/state/worker_state.hpp"
 #include "broker/state/voter_state.hpp"
 #include "broker/config/broker_config.hpp"
+#include "common/protocol/broker_message.hpp"
 
 using namespace chat::broker;
 using namespace chat::broker::test;
@@ -147,7 +148,7 @@ TEST_F(LeaderStateTest, HandlesWorkerLivenessTimeout) {
     ctx.run_for(std::chrono::milliseconds(30));
 
     // Broker 3 sends an ack to reset its liveness timer
-    auto ack3 = LogAckMessage(3, 1, 0);
+    auto ack3 = LogAckMessage(3, 0, 1, 0);
     leader->on_logack(ack3);
     
     // Wait another 30ms
@@ -172,17 +173,16 @@ TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     
     auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
-    
+
     // Send a new chat message
-    NewChatMessage msg(999, "Hello world");
-    leader->on_newmessage(msg);
+    SendReqMessage msg(999, 5, 4, "Hello world");
+    leader->on_sendreq(msg);
     
-    auto next_index = TestAccessor::get_log(leader.get()).next_index() - 1; // It was appended
+    auto next_index = TestAccessor::get_log(leader.get()).next_index(); // It was appended
     EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_log_index(), next_index);
     EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), 0u) << "Should not be committed yet";
-    
     // Ack from broker 2 (should be enough for quorum since we have 3 brokers in total)
-    leader->on_logack(LogAckMessage(2, 1, next_index));
+    leader->on_logack(LogAckMessage(2, 1, 1, next_index));
     
     EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), next_index) << "Should be committed now";
 }

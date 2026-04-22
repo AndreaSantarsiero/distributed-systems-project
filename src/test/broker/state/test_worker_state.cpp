@@ -7,6 +7,7 @@
 #include "broker/state/candidate_state.hpp"
 #include "broker/state/voter_state.hpp"
 #include "broker/config/broker_config.hpp"
+#include "common/protocol/broker_message.hpp"
 
 using namespace chat::broker;
 using namespace chat::broker::test;
@@ -200,8 +201,8 @@ TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
     // Expect the worker to forward to leader (uuid 1)
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
-    auto msg = NewChatMessage(2, "routed message");
-    worker->on_newmessage(msg);
+    auto msg = SendReqMessage(2, 0, 0, "routed message");
+    worker->on_sendreq(msg);
 }
 
 // Test: Worker transitions to VoterState on receiving a valid RequestVoteMessage

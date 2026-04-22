@@ -1,4 +1,5 @@
 #include "broker/protocol/message_handler.hpp"
+#include "common/protocol/broker_message.hpp"
 
 #include <stdexcept>
 
@@ -6,9 +7,9 @@ namespace chat::broker {
 
 MessageHandler::MessageHandler() {}
 
-void MessageHandler::on_newmessage(const NewChatMessage& msg){
+void MessageHandler::on_sendreq(const SendReqMessage& msg){
     (void) msg;
-    throw std::logic_error("Called unimplemented inherited broker message handler for 'NewChatMessage'");
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'SendReqMessage'");
 }
 
 void MessageHandler::on_logappend(const LogAppendMessage& msg){

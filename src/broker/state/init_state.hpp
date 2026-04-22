@@ -2,6 +2,7 @@
 #define BROKER_INIT_STATE_H
 
 #include "broker/state/broker_state.hpp"
+#include "common/protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 #include <deque>
@@ -25,6 +26,7 @@ class InitBrokerState final : public BrokerState {
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
         // -- Normal operation
+        void on_sendreq(const SendReqMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;
@@ -32,7 +34,6 @@ class InitBrokerState final : public BrokerState {
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
-        void on_newmessage(const NewChatMessage& msg) override;
         // - Client Handling
         void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:

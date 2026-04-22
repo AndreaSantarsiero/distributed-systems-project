@@ -47,6 +47,14 @@ BrokerMap& BrokerState::client_map() {
     return client_map_;
 }
 
+uint64_t BrokerState::generate_next_broker_req() const {
+    return acked_req_id_ + pending_reqs_.size() + 1;
+}
+
+uint64_t BrokerState::last_acked_req() const {
+    return acked_req_id_;
+}
+
 std::unordered_map<uint64_t, uint64_t>& BrokerState::client_acked_req_ids() {
     return client_acked_req_ids_;
 }

@@ -69,11 +69,11 @@ TEST(DeserializerErrors, VoteAckMessageTruncated) {
     test_invalid_buffer(buf);
 }
 
-TEST(DeserializerErrors, NewChatMessageTruncatedString) {
-    // Requires type(1) + uuid(8) + msg_len(2) = 11 bytes minimum
-    std::vector<uint8_t> buf(11, 0);
-    buf[0] = static_cast<uint8_t>(message_type::NEW_CHAT);
-    buf[9] = 5; buf[10] = 0; // claims 5 bytes for string
+TEST(DeserializerErrors, SendReqTruncatedString) {
+    // Requires type(1) + uuid(8) + req(8) + last(8) + msg_len(2) = 27 bytes minimum
+    std::vector<uint8_t> buf(27, 0);
+    buf[0] = static_cast<uint8_t>(message_type::SEND_REQ);
+    buf[25] = 5; buf[26] = 0; // claims 5 bytes for string
     test_invalid_buffer(buf); 
 }
 

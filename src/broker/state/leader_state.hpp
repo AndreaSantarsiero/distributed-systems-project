@@ -2,6 +2,7 @@
 #define BROKER_LEADER_STATE_H
 
 #include "broker/state/broker_state.hpp"
+#include "common/protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/ip/udp.hpp>
@@ -25,10 +26,10 @@ class LeaderState final : public BrokerState {
         void on_mapack(const MapAckMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         // -- Normal operation --
+        void on_sendreq(const SendReqMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
-        void on_newmessage(const NewChatMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
         // -- Dropped messages

@@ -5,15 +5,15 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
 #include "broker/i_broker.hpp" 
+#include "common/protocol/broker_message.hpp"
 
 #include <memory>
 #include <random>
 
 namespace chat::broker {
 
-CandidateState::CandidateState(BrokerState&& state, uint64_t term, std::deque<NewChatMessage> to_send)
+CandidateState::CandidateState(BrokerState&& state, uint64_t term)
 : BrokerState(std::move(state))
-, queue_(to_send)
 , term_(term)
 , election_timer_(broker().ctx()) {
     votes_.insert(broker().uuid());
@@ -22,7 +22,6 @@ CandidateState::CandidateState(BrokerState&& state, uint64_t term, std::deque<Ne
 
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() <= term_) return;
-    auto& b = broker();
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -31,14 +30,10 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
     }
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     this->broker().transition(std::move(newstate));
-    for(auto& ref : queue_) {
-        b.send_to(leader_desc.value(), ref);
-    }
 }
 
 void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     if(msg.epoch() <= term_) return;
-    auto& b = broker();
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
     if(!leader_desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -47,9 +42,6 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     }
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     this->broker().transition(std::move(newstate));
-    for(auto& ref : queue_) {
-        b.send_to(leader_desc.value(), ref);
-    }
 }
 
 void CandidateState::on_retransmitreq(const RetransmitRequestMessage& msg) {
@@ -60,10 +52,6 @@ void CandidateState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     auto to_send = log().get_all_since(msg.index());
     auto retransmit = RetransmitMessage(broker().uuid(), std::move(to_send));
     broker().send_to(dest.value(), retransmit);
-}
-
-void CandidateState::on_newmessage(const NewChatMessage& msg) {
-    queue_.emplace_back(msg);
 }
 
 void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
@@ -81,7 +69,7 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     auto e = log().latest_log_epoch();
     auto i = log().latest_log_index();
     
-    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), queue_);
+    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index());
     broker().transition(std::move(new_state));
     
     b.send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
@@ -95,15 +83,16 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     this->log(LogLevel::DEBUG, "Received vote ack from " + std::to_string(msg.uuid()) + ", total block=" + std::to_string(votes_.size()));
     if(votes_.size() < majority(broker_map().size())) return;
     this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
-    auto queued = std::move(queue_);
     auto& b = broker();
     auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1, false);
-    auto* leader = new_state.get();
     b.transition(std::move(new_state));
-    for(auto& ref : queued) {
-        leader->on_newmessage(ref);
-    }
 }
+
+void CandidateState::on_sendreq(const SendReqMessage& msg) {
+    (void) msg;
+    //Dropped, we cannot act on it.
+}
+
 
 void CandidateState::on_retransmit(const RetransmitMessage& msg) {
     (void) msg;
@@ -161,7 +150,7 @@ void CandidateState::on_election_timeout() {
     auto& b = broker();
     auto e = log().latest_log_epoch();
     auto i = log().latest_log_index();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, std::deque<NewChatMessage>());
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
     broker().transition(std::move(new_state));
     b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, e, i});
 }

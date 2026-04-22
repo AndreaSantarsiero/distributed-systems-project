@@ -2,6 +2,7 @@
 #define BROKER_WORKER_STATE_H
 
 #include "broker/state/broker_state.hpp"
+#include "common/protocol/broker_message.hpp"
 
 #include <cstdint>
 #include <boost/asio/steady_timer.hpp>
@@ -20,10 +21,10 @@ class WorkerState final : public BrokerState {
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
         // -- Normal operation --
+        void on_sendreq(const SendReqMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
-        void on_newmessage(const NewChatMessage& msg) override;
         // -- Elections --
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;

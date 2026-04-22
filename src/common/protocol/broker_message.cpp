@@ -41,36 +41,63 @@ std::size_t serialize_entry(SerializedOStream& serializer, const Entry& e) {
     return e.serialized_size();
 }
 
-NewChatMessage::NewChatMessage(uint64_t uuid, ChatMessage msg)
-: uuid_(uuid), msg_(msg) {}
+SendReqMessage::SendReqMessage(uint64_t uuid, uint64_t req_id, uint64_t last_acked, ChatMessage msg)
+: uuid_(uuid)
+, req_id_(req_id)
+, last_acked_(last_acked)
+, msg_(msg) {}
 
-void NewChatMessage::get_handled(MessageHandler& handler) const {
-    handler.on_newmessage(*this);
+void SendReqMessage::get_handled(MessageHandler& handler) const {
+    handler.on_sendreq(*this);
 }
 
-std::size_t NewChatMessage::serialize(std::vector<uint8_t>& buf) const {
+std::size_t SendReqMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
-    uint8_t id = (uint8_t) message_type::NEW_CHAT;
+    uint8_t id = (uint8_t) message_type::SEND_REQ;
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(uuid_);
+    serializer.serialize_numeric(req_id_);
+    serializer.serialize_numeric(last_acked_);
     uint16_t size = msg_.size();
     serializer.serialize_numeric(size);
     serializer.serialize_indexed(msg_, size);
-    return sizeof(id) + sizeof(uuid_) + sizeof(size) + sizeof(ChatMessage::value_type)*size;
+    return sizeof(id) + sizeof(uuid_) + sizeof(req_id_) + sizeof(last_acked_) + sizeof(size) + sizeof(ChatMessage::value_type)*size;
 }
 
-uint64_t NewChatMessage::uuid() const {
+uint64_t SendReqMessage::uuid() const {
     return uuid_;
 }
 
-ChatMessage NewChatMessage::msg() const {
+uint64_t SendReqMessage::req_id() const {
+    return req_id_;
+}
+
+uint64_t SendReqMessage::last_acked() const {
+    return last_acked_;
+}
+
+ChatMessage SendReqMessage::msg() const {
     return msg_;
 }
 
-NewChatMessage::~NewChatMessage(){};
+SendReqMessage::~SendReqMessage(){};
+
+//RequestAck Constructor
+
+//RequestAck handled
+
+//RequestAck serialize
+
+//RequestAck accessor epoch
+
+//RequestAck getter req
+
+//RequestAck getter index
 
 LogAppendMessage::LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append)
-: leader_uuid_(leader_uuid), current_epoch_(current_epoch), to_append_(std::move(to_append)) {}
+: leader_uuid_(leader_uuid)
+, current_epoch_(current_epoch)
+, to_append_(std::move(to_append)) {}
 
 void LogAppendMessage::get_handled(MessageHandler& handler) const {
     handler.on_logappend(*this);
@@ -105,8 +132,11 @@ const std::vector<Entry>& LogAppendMessage::to_append() const {
 
 LogAppendMessage::~LogAppendMessage(){};
 
-LogAckMessage::LogAckMessage(uint64_t uuid, uint64_t epoch, uint64_t index) 
-: uuid_(uuid), epoch_(epoch), index_(index) {}
+LogAckMessage::LogAckMessage(uint64_t uuid, uint64_t last_acked, uint64_t epoch, uint64_t index) 
+: uuid_(uuid)
+, last_acked_(last_acked)
+, epoch_(epoch)
+, index_(index) {}
 
 void LogAckMessage::get_handled(MessageHandler& handler) const {
     handler.on_logack(*this);
@@ -117,13 +147,18 @@ std::size_t LogAckMessage::serialize(std::vector<uint8_t>& buf) const {
     uint8_t id = (uint8_t) message_type::LOG_ACK;
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(uuid_);
+    serializer.serialize_numeric(last_acked_);
     serializer.serialize_numeric(epoch_);
     serializer.serialize_numeric(index_);    
-    return sizeof(id) + sizeof(uuid_) + sizeof(epoch_) + sizeof(index_);
+    return sizeof(id) + sizeof(uuid_) + sizeof(last_acked_) + sizeof(epoch_) + sizeof(index_);
 }
 
 uint64_t LogAckMessage::uuid() const {
     return uuid_;
+}
+
+uint64_t LogAckMessage::last_acked() const {
+    return last_acked_;
 }
 
 uint64_t LogAckMessage::epoch() const {
@@ -137,7 +172,9 @@ uint64_t LogAckMessage::index() const {
 LogAckMessage::~LogAckMessage(){};
 
 LogCommitMessage::LogCommitMessage(uint64_t leader_uuid, uint64_t epoch, uint64_t index) 
-: leader_uuid_(leader_uuid), epoch_(epoch), index_(index) {}
+: leader_uuid_(leader_uuid)
+, epoch_(epoch)
+, index_(index) {}
 
 void LogCommitMessage::get_handled(MessageHandler& handler) const {
     handler.on_logcommit(*this);
@@ -168,7 +205,9 @@ uint64_t LogCommitMessage::index() const {
 LogCommitMessage::~LogCommitMessage(){};
 
 RetransmitRequestMessage::RetransmitRequestMessage(uint64_t uuid, uint64_t epoch, uint64_t index)
-: uuid_(uuid), epoch_(epoch), index_(index) {}
+: uuid_(uuid)
+, epoch_(epoch)
+, index_(index) {}
 
 void RetransmitRequestMessage::get_handled(MessageHandler& handler) const {
     handler.on_retransmitreq(*this);
@@ -199,7 +238,8 @@ uint64_t RetransmitRequestMessage::index() const {
 RetransmitRequestMessage::~RetransmitRequestMessage(){};
 
 RetransmitMessage::RetransmitMessage(uint64_t leader_uuid, std::vector<Entry>&& retransmitted) 
-: leader_uuid_(leader_uuid), retransmitted_(retransmitted) {}
+: leader_uuid_(leader_uuid)
+, retransmitted_(retransmitted) {}
 
 void RetransmitMessage::get_handled(MessageHandler& handler) const {
     handler.on_retransmit(*this);
@@ -230,7 +270,10 @@ const std::vector<Entry>& RetransmitMessage::retransmitted() const {
 RetransmitMessage::~RetransmitMessage(){};
 
 RequestVoteMessage::RequestVoteMessage(uint64_t uuid, uint64_t term, uint64_t log_epoch, uint64_t log_index) 
-: uuid_(uuid), term_(term), log_epoch_(log_epoch), log_index_(log_index) {}
+: uuid_(uuid)
+, term_(term)
+, log_epoch_(log_epoch)
+, log_index_(log_index) {}
 
 void RequestVoteMessage::get_handled(MessageHandler& handler) const {
     handler.on_requestvote(*this);
@@ -266,7 +309,8 @@ uint64_t RequestVoteMessage::log_index() const {
 RequestVoteMessage::~RequestVoteMessage(){}
 
 VoteAckMessage::VoteAckMessage(uint64_t uuid, uint64_t term)
-: uuid_(uuid), term_(term) {}
+: uuid_(uuid)
+, term_(term) {}
 
 void VoteAckMessage::get_handled(MessageHandler& handler) const {
     handler.on_voteack(*this);
@@ -305,7 +349,10 @@ std::size_t DiscoveryMessage::serialize(std::vector<uint8_t>& buf) const {
 DiscoveryMessage::~DiscoveryMessage(){};
 
 BrokerMapMessage::BrokerMapMessage(uint64_t assigned, uint64_t leader, uint64_t epoch, std::vector<NetDescriptor>&& map) 
-: assigned_(assigned), leader_(leader), epoch_(epoch), map_(map) {}
+: assigned_(assigned)
+, leader_(leader)
+, epoch_(epoch)
+, map_(map) {}
 
 void BrokerMapMessage::get_handled(MessageHandler& handler) const {
     handler.on_map(*this);

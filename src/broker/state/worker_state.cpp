@@ -39,6 +39,21 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     log().new_epoch(msg.epoch());
 }
 
+void WorkerState::on_sendreq(const SendReqMessage& msg) {
+    /*FIXME
+    if(quiescent_) {
+        log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
+        return;
+    }
+    auto dest = broker_map().fetch(leader_uuid_);
+    if(!dest.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }
+    broker().send_to(dest.value(), msg);*/
+}
+
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() < log().current_epoch()) return;
     reset_leader_timeout();
@@ -57,12 +72,12 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
     //Heartbeat ack
     if (msg.to_append().empty()) {
         log(LogLevel::DEBUG, "Sending heartbeat ack!");
-        broker().send_to(leader_desc.value(), LogAckMessage{broker().uuid(), UINT64_MAX, UINT64_MAX});
+        broker().send_to(leader_desc.value(), LogAckMessage{broker().uuid(), last_acked_req(), UINT64_MAX, UINT64_MAX});
         return;
     }
 
     for(auto& ref : msg.to_append()) {
-        broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), ref.epoch(), ref.index()));
+        broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), last_acked_req(),  ref.epoch(), ref.index()));
         if(ref.index() <= log().latest_log_index()) continue;
         
         if(log().append_message(ref) == LogStatus::OK) {
@@ -120,22 +135,8 @@ void WorkerState::on_retransmit(const RetransmitMessage& msg) {
             broker().reset();
             return;
         }
-        broker().send_to(dest.value(), LogAckMessage{broker().uuid(), entry.epoch(), entry.index()});
+        broker().send_to(dest.value(), LogAckMessage{broker().uuid(), last_acked_req(), entry.epoch(), entry.index()});
     }
-}
-
-void WorkerState::on_newmessage(const NewChatMessage& msg) {
-    if(quiescent_) {
-        log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
-        return;
-    }
-    auto dest = broker_map().fetch(leader_uuid_);
-    if(!dest.has_value()) {
-        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
-        broker().reset();
-        return;
-    }
-    broker().send_to(dest.value(), msg);
 }
 
 void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
@@ -155,7 +156,7 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
         auto log_epoch = log().latest_log_epoch();
         auto log_index = log().latest_log_index();
         auto new_state = std::make_unique<VoterState>(
-            std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index(), std::deque<NewChatMessage>()
+            std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
         );
         b.transition(std::move(new_state));
         b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
@@ -165,7 +166,7 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
         auto& b = broker();
         auto log_epoch = log().latest_log_epoch();
         auto log_index = log().latest_log_index();
-        auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1, std::deque<NewChatMessage>());
+        auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1);
         b.transition(std::move(new_state));
         b.send_broadcast(RequestVoteMessage(b.uuid(), msg.term()+1, log_epoch, log_index));
     }
@@ -223,7 +224,7 @@ void WorkerState::on_leader_timeout() {
     auto epoch = log().current_epoch();
     auto log_epoch = log().latest_log_epoch();
     auto log_index = log().latest_log_index();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), epoch + 1, std::deque<NewChatMessage>());
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), epoch + 1);
     b.transition(std::move(new_state));
     b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log_epoch, log_index});
 }

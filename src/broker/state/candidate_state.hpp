@@ -2,16 +2,16 @@
 #define BROKER_STATE_CANDIDATE_H
 
 #include "broker/state/broker_state.hpp"
+#include "common/protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
-#include <deque>
 #include <set>
 
 namespace chat::broker {
 
 class CandidateState : public BrokerState {
     public:
-        CandidateState(BrokerState&& base, uint64_t term, std::deque<NewChatMessage> to_send);
+        CandidateState(BrokerState&& base, uint64_t term);
         CandidateState(const CandidateState& other) = delete;
         CandidateState &operator=(const CandidateState& other) = delete;
         ~CandidateState() override;
@@ -21,10 +21,10 @@ class CandidateState : public BrokerState {
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
-        void on_newmessage(const NewChatMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         // -- Dropped messages
+        void on_sendreq(const SendReqMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
@@ -39,7 +39,6 @@ class CandidateState : public BrokerState {
         void on_election_timeout();
 
         std::set<uint64_t> votes_;
-        std::deque<NewChatMessage> queue_;
         uint64_t term_;
 
         boost::asio::steady_timer election_timer_;

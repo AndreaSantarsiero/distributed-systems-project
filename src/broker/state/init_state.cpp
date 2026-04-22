@@ -11,7 +11,6 @@
 #include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
 
-
 namespace chat::broker {
 
 InitBrokerState::InitBrokerState(IBroker& broker)
@@ -49,6 +48,11 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     expire_timer_.cancel();
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch());
     b.transition(std::move(new_state));
+}
+\
+void InitBrokerState::on_sendreq(const SendReqMessage& msg) {
+    (void) msg;
+    //We are not in a network yet!
 }
 
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
@@ -102,11 +106,6 @@ void InitBrokerState::on_retransmitreq(const RetransmitRequestMessage& msg) {
 }
 
 void InitBrokerState::on_retransmit(const RetransmitMessage& msg) {
-    (void) msg;
-    //We are not in a network yet!
-}
-
-void InitBrokerState::on_newmessage(const NewChatMessage& msg) {
     (void) msg;
     //We are not in a network yet!
 }

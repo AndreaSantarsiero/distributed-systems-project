@@ -226,10 +226,10 @@ TEST(Serialization, ClientKeepAliveMessageSize) {
 
 // Messages with three uint64_t fields: type(1) + 3*field(8) = 25
 TEST(Serialization, LogAckMessageSize) {
-    LogAckMessage msg(1, 2, 3);
+    LogAckMessage msg(1, 5, 2, 3);
     std::vector<uint8_t> buf(64, 0);
     auto written = msg.serialize(buf);
-    EXPECT_EQ(written, 25u);
+    EXPECT_EQ(written, 33u);
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::LOG_ACK));
 }
 
@@ -262,12 +262,12 @@ TEST(Serialization, RequestVoteMessageSize) {
 
 // Messages with string payload
 TEST(Serialization, NewChatMessageSize) {
-    NewChatMessage msg(42, "hello");
+    SendReqMessage msg(42, 0, 0, "hello");
     std::vector<uint8_t> buf(64, 0);
     auto written = msg.serialize(buf);
     // Type(1) + uuid(8) + msg_len(2) + msg("hello", 5) = 16 bytes
-    EXPECT_EQ(written, 16u);
-    EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::NEW_CHAT));
+    EXPECT_EQ(written, 32u);
+    EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::SEND_REQ));
 }
 
 TEST(Serialization, ClientSendRequestMessageSize) {
