@@ -13,6 +13,7 @@
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
 
+#include "client/config/client_config.hpp"
 #include "client/network/network.hpp"
 #include "client/protocol/client_deserializer.hpp"
 #include "client/protocol/message_handler.hpp"
@@ -27,8 +28,6 @@ namespace ba = boost::asio;
 
 namespace {
 
-constexpr auto KEEPALIVE_INTERVAL = std::chrono::milliseconds(100);
-constexpr auto RETRY_INTERVAL     = std::chrono::milliseconds(500);
 
 std::string current_time_str() {
     auto now = std::chrono::system_clock::now();
@@ -57,6 +56,7 @@ public:
     , ui_(ui)
     , keepalive_timer_(net.context())
     , retry_timer_(net.context())
+    , liveness_timer_(net.context())
     {}
 
     void on_connectionack(const ConnectionAckMessage& msg) override {
@@ -71,6 +71,7 @@ public:
             snapshot_.connection = chat::ui::ConnectionStatus::Connected;
         }
         schedule_keepalive();
+        reset_liveness_timer();
     }
 
     void on_sendreqack(const SendRequestAckMessage& msg) override {
@@ -90,9 +91,11 @@ public:
             retry_timer_.cancel();
             if (has_pending) schedule_retry();
         });
+        reset_liveness_timer();
     }
 
     void on_commsince(const CommittedSinceMessage& msg) override {
+        reset_liveness_timer();
         latest_committed_.store(msg.latest_index());
         std::lock_guard l(snapshot_mtx_);
         for (const auto& entry : msg.uncommitted()) {
@@ -161,7 +164,7 @@ private:
     }
 
     void schedule_retry() {
-        retry_timer_.expires_after(RETRY_INTERVAL);
+        retry_timer_.expires_after(ClientConfig::get().retry_interval());
         retry_timer_.async_wait([this](boost::system::error_code ec) {
             if (ec || !connected_.load()) return;
             std::vector<std::pair<uint64_t, std::string>> to_retry;
@@ -176,8 +179,23 @@ private:
         });
     }
 
+    void reset_liveness_timer() {
+        ba::post(net_.context(), [this]() {
+            liveness_timer_.expires_after(ClientConfig::get().broker_timeout());
+            liveness_timer_.async_wait([this](boost::system::error_code ec) {
+                if (ec || !connected_.load()) return;
+                connected_.store(false);
+                Logger::get_or().log(LogLevel::WARN, "Broker timeout, disconnected", "CLIENT");
+                {
+                    std::lock_guard l(snapshot_mtx_);
+                    snapshot_.connection = chat::ui::ConnectionStatus::Disconnected;
+                }
+            });
+        });
+    }
+
     void schedule_keepalive() {
-        keepalive_timer_.expires_after(KEEPALIVE_INTERVAL);
+        keepalive_timer_.expires_after(ClientConfig::get().keepalive_interval());
         keepalive_timer_.async_wait([this](boost::system::error_code ec) {
             if (ec || !connected_.load()) return;
             uint64_t oldest_req;
@@ -211,6 +229,7 @@ private:
     chat::ui::FtxuiChatUi& ui_;
     ba::steady_timer keepalive_timer_;
     ba::steady_timer retry_timer_;
+    ba::steady_timer liveness_timer_;
 
     std::atomic<bool>     connected_{false};
     std::atomic<uint64_t> client_uuid_{0};
