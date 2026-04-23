@@ -149,9 +149,9 @@ TEST(MessageRoundTrip, LogAppendMessageEmpty) {
 
 TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
     std::vector<Entry> entries;
-    entries.emplace_back(0, 0, "first");
-    entries.emplace_back(0, 1, "second");
-    entries.emplace_back(1, 0, "third");
+    entries.emplace_back(0, 0, 0, 0, "first");
+    entries.emplace_back(0, 1, 0, 0, "second");
+    entries.emplace_back(1, 0, 0, 0, "third");
 
     LogAppendMessage original(99, 1, std::move(entries));
     auto result = round_trip(original);
@@ -179,7 +179,7 @@ TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
 
 TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
     std::vector<Entry> entries;
-    entries.emplace_back(2, 5, "retransmitted");
+    entries.emplace_back(2, 5, 0, 0, "retransmitted");
 
     RetransmitMessage original(77, std::move(entries));
     auto result = round_trip(original);
@@ -223,7 +223,7 @@ TEST(MessageRoundTrip, BrokerMapMessage) {
 }
 
 TEST(MessageRoundTrip, LogSerializeJoin) {
-    std::vector<Entry> e{Entry(4,5,NetDescriptor(10, "WOW", 25565))};
+    std::vector<Entry> e{Entry(4, 5, 0, 0, NetDescriptor(10, "WOW", 25565))};
     LogAppendMessage original(2, 3, std::move(e));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
@@ -242,7 +242,7 @@ TEST(MessageRoundTrip, LogSerializeJoin) {
 }
 
 TEST(MessageRoundTrip, LogSerializeLeave) {
-    std::vector<Entry> e{Entry(4,5, (uint64_t)1001)};
+    std::vector<Entry> e{Entry(4, 5, 0, 0, (uint64_t)1001)};
     LogAppendMessage original(2, 3, std::move(e));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);

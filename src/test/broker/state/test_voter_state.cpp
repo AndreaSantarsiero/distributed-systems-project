@@ -204,7 +204,7 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     TestAccessor::get_log(voter.get()).new_epoch(1);
     
     std::vector<Entry> missing_entries;
-    missing_entries.emplace_back(1, 1, "msg1");
+    missing_entries.emplace_back(1, 1, 0, 0, "msg1");
     
     voter->on_retransmit(RetransmitMessage(1, std::move(missing_entries)));
     EXPECT_EQ(TestAccessor::get_log(voter.get()).latest_log_index(), 1u);

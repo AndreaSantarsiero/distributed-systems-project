@@ -69,7 +69,7 @@ void LeaderState::on_mapack(const MapAckMessage& msg) {
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
     
     this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(msg.uuid()) + " from " + sender.address().to_string());
-    append_entry(Entry(log().current_epoch(), log().next_index(), new_bd));
+    append_entry(Entry(log().current_epoch(), log().next_index(), broker().uuid(), UINT64_MAX, new_bd));
     check_quorum();
 }
 
@@ -257,7 +257,7 @@ void LeaderState::remove_broker(uint64_t uuid, const std::string& reason) {
     broker_map().remove(uuid);
     last_ack_time_.erase(uuid);
     log().new_epoch(log().current_epoch()+1);
-    append_entry(Entry(log().current_epoch(), log().next_index(), uuid));
+    append_entry(Entry(log().current_epoch(), log().next_index(), broker().uuid(), UINT64_MAX, uuid));
     this->log(LogLevel::INFO, "Broker uuid=" + std::to_string(uuid) + " removed from map (" + reason + ")");
     check_quorum();
 }

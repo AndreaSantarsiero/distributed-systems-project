@@ -222,7 +222,7 @@ TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2); 
     TestAccessor::get_log(candidate.get()).new_epoch(1);
-    TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, "msg"));
+    TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, 0, 0, "msg"));
     
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
     

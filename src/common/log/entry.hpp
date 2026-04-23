@@ -21,15 +21,19 @@ class Entry {
         };
 
         Entry() {};
-        Entry(uint64_t epoch, uint64_t index, EntryData data);
+        Entry(uint64_t epoch, uint64_t index, uint64_t sender, uint64_t req_id, EntryData data);
         std::size_t serialized_size() const;
         uint64_t epoch() const;
         uint64_t index() const;
+        uint64_t sender() const;
+        uint64_t req_id() const;
         Type type() const;
         EntryData data() const;
     private:
         uint64_t epoch_;
         uint64_t index_;
+        uint64_t sender_;
+        uint64_t req_id_;
         EntryData data_;
 };
 

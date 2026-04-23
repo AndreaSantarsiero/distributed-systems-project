@@ -9,7 +9,6 @@
 
 #include <boost/asio/steady_timer.hpp>
 #include <chrono>
-#include <deque>
 #include <unordered_map>
 
 namespace chat::broker {
@@ -57,9 +56,8 @@ class BrokerState : public MessageHandler {
         LogState log_state_;
         BrokerMap net_map_;
         // -- Broker to broker requests
-        std::deque<SendReqMessage> pending_reqs_;
+        std::unordered_map<uint64_t, SendReqMessage> pending_reqs_;
         std::unordered_map<uint64_t, uint64_t> index_to_req_;
-        //pair is client id - req id
         std::unordered_map<uint64_t, std::pair<uint64_t, uint64_t>> breq_to_clientreq_;
         uint64_t acked_req_id_;
         // -- Client handling

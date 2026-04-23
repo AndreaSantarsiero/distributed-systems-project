@@ -47,14 +47,14 @@ TEST_F(BrokerStateTest, AppliesJoinAndLeaveEntries) {
     TestableBrokerState state(mock);
     
     NetDescriptor new_broker(5, "127.0.0.1", 8080);
-    Entry join_entry(1, 1, new_broker);
+    Entry join_entry(1, 1, 0, 0, new_broker);
     
     // Applying the JOIN entry should ADD the broker to the map
     state.public_apply_entry(join_entry);
     
     EXPECT_TRUE(state.get_broker_map().fetch(5).has_value()) << "Broker 5 should be in the map after JOIN entry";
     
-    Entry leave_entry(1, 2, uint64_t(5));
+    Entry leave_entry(1, 2, 0, 0, uint64_t(5));
     state.public_apply_entry(leave_entry);
     
     EXPECT_FALSE(state.get_broker_map().fetch(5).has_value()) << "Broker 5 should be removed from the map after LEAVE entry";

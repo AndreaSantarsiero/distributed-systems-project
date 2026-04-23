@@ -245,8 +245,8 @@ TEST_F(LeaderStateTest, RetransmitRequestFillsGap) {
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1, false);
     
-    TestAccessor::get_log(leader.get()).append_message(Entry(1, 1, "test1"));
-    TestAccessor::get_log(leader.get()).append_message(Entry(1, 2, "test2"));
+    TestAccessor::get_log(leader.get()).append_message(Entry(1, 1, 0, 0, "test1"));
+    TestAccessor::get_log(leader.get()).append_message(Entry(1, 2, 0, 0, "test2"));
     
     EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const Message&>())).Times(1);
     

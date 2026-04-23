@@ -2,8 +2,12 @@
 
 namespace chat::broker {
 
-Entry::Entry(uint64_t epoch, uint64_t index, EntryData data) 
-: epoch_(epoch), index_(index), data_(data) {}
+Entry::Entry(uint64_t epoch, uint64_t index, uint64_t sender, uint64_t req_id, EntryData data) 
+: epoch_(epoch)
+, index_(index)
+, sender_(sender)
+, req_id_(req_id)
+, data_(data) {}
 
 std::size_t Entry::serialized_size() const {
     std::size_t data_length = 0;
@@ -18,7 +22,7 @@ std::size_t Entry::serialized_size() const {
         data_length = sizeof(uint64_t);
         break;
     }
-    return sizeof(epoch_) + sizeof(index_) + sizeof(uint8_t) + data_length;
+    return sizeof(epoch_) + sizeof(index_) + sizeof(sender_) + sizeof(req_id_) + sizeof(uint8_t) + data_length;
 }
 
 uint64_t Entry::epoch() const {
@@ -27,6 +31,14 @@ uint64_t Entry::epoch() const {
 
 uint64_t Entry::index() const {
     return index_;
+}
+
+uint64_t Entry::sender() const {
+    return sender_;
+}
+
+uint64_t Entry::req_id() const {
+    return req_id_;
 }
 
 Entry::Type Entry::type() const {

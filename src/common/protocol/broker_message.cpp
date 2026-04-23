@@ -14,6 +14,8 @@ BrokerMessage::~BrokerMessage(){};
 std::size_t serialize_entry(SerializedOStream& serializer, const Entry& e) {
     serializer.serialize_numeric(e.epoch());
     serializer.serialize_numeric(e.index());
+    serializer.serialize_numeric(e.sender());
+    serializer.serialize_numeric(e.req_id());
     serializer.serialize_numeric(static_cast<uint8_t>(e.type()));
     switch(e.type()) {
         case Entry::Type::MSG: {
