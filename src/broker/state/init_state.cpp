@@ -9,6 +9,7 @@
 #include "broker/state/leader_state.hpp"
 #include "broker/config/broker_config.hpp"
 #include "common/protocol/broker_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include "common/utils/logger.hpp"
 
 namespace chat::broker {
@@ -111,7 +112,12 @@ void InitBrokerState::on_retransmit(const RetransmitMessage& msg) {
 }
 
 void InitBrokerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
-    //FIXME
+    auto client_desc = client_map().fetch(msg.client_uuid());
+    if(!client_desc.has_value()) {
+        log(LogLevel::WARN, "Received request from invalid client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        return;
+    }
+    broker().send_to(client_desc.value(), client::SendRequestAckMessage(msg.req_id(), false));
 }
 
 void InitBrokerState::become_leader() {
