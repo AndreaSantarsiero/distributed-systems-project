@@ -180,8 +180,12 @@ private:
         keepalive_timer_.expires_after(KEEPALIVE_INTERVAL);
         keepalive_timer_.async_wait([this](boost::system::error_code ec) {
             if (ec || !connected_.load()) return;
-            //FIXME
-            chat::broker::ClientKeepAliveMessage ka_msg(client_uuid_.load(), 0, latest_committed_.load());
+            uint64_t oldest_req;
+            {
+                std::lock_guard l(pending_mtx_);
+                oldest_req = pending_requests_.empty() ? 0 : pending_requests_.front().first;
+            }
+            chat::broker::ClientKeepAliveMessage ka_msg(client_uuid_.load(), oldest_req, latest_committed_.load());
             auto tx_buf = net_.request_tx_buffer();
             tx_buf->resize(MAX_UDP_PACKET_SIZE);
             const auto written = ka_msg.serialize(*tx_buf);
