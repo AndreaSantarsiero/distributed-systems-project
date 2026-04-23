@@ -3,11 +3,14 @@
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
-#include <map>
+#include <deque>
 #include <mutex>
 #include <span>
 #include <string>
+#include <utility>
+#include <vector>
 
+#include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
 
 #include "client/network/network.hpp"
@@ -25,6 +28,7 @@ namespace ba = boost::asio;
 namespace {
 
 constexpr auto KEEPALIVE_INTERVAL = std::chrono::milliseconds(100);
+constexpr auto RETRY_INTERVAL     = std::chrono::milliseconds(500);
 
 std::string current_time_str() {
     auto now = std::chrono::system_clock::now();
@@ -52,6 +56,7 @@ public:
     , snapshot_(snapshot)
     , ui_(ui)
     , keepalive_timer_(net.context())
+    , retry_timer_(net.context())
     {}
 
     void on_connectionack(const ConnectionAckMessage& msg) override {
@@ -69,8 +74,17 @@ public:
     }
 
     void on_sendreqack(const SendRequestAckMessage& msg) override {
-        std::lock_guard l(pending_mtx_);
-        pending_requests_.erase(msg.req_id());
+        bool has_pending;
+        {
+            std::lock_guard l(pending_mtx_);
+            while (!pending_requests_.empty() && pending_requests_.front().first <= msg.req_id())
+                pending_requests_.pop_front();
+            has_pending = !pending_requests_.empty();
+        }
+        ba::post(net_.context(), [this, has_pending]() {
+            retry_timer_.cancel();
+            if (has_pending) schedule_retry();
+        });
     }
 
     void on_commsince(const CommittedSinceMessage& msg) override {
@@ -96,23 +110,15 @@ public:
         if (!connected_.load()) return;
         const uint64_t req_id = next_req_id_.fetch_add(1);
         const std::string payload = text + '\0' + username_;
+        bool was_empty;
         {
             std::lock_guard l(pending_mtx_);
-            pending_requests_[req_id] = payload;
+            was_empty = pending_requests_.empty();
+            pending_requests_.emplace_back(req_id, payload);
         }
-        chat::broker::ClientSendRequestMessage broker_msg(client_uuid_.load(), req_id, payload);
-        auto tx_buf = net_.request_tx_buffer();
-        tx_buf->resize(MAX_UDP_PACKET_SIZE);
-        const auto written = broker_msg.serialize(*tx_buf);
-        net_.send_to(
-            std::span<uint8_t>(tx_buf->data(), written),
-            broker_addr_, broker_port_,
-            [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
-                if (ec)
-                    Logger::get_or().log(LogLevel::ERROR, "Send failed: " + ec.message(), "CLIENT");
-                tx_buf->clear();
-            }
-        );
+        do_send_request(req_id, payload);
+        if (was_empty)
+            ba::post(net_.context(), [this]() { schedule_retry(); });
     }
 
     void send_disconnect() {
@@ -133,11 +139,43 @@ public:
     }
 
 private:
+    void do_send_request(uint64_t req_id, const std::string& payload) {
+        chat::broker::ClientSendRequestMessage broker_msg(client_uuid_.load(), req_id, payload);
+        auto tx_buf = net_.request_tx_buffer();
+        tx_buf->resize(MAX_UDP_PACKET_SIZE);
+        const auto written = broker_msg.serialize(*tx_buf);
+        net_.send_to(
+            std::span<uint8_t>(tx_buf->data(), written),
+            broker_addr_, broker_port_,
+            [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
+                if (ec)
+                    Logger::get_or().log(LogLevel::ERROR, "Send failed: " + ec.message(), "CLIENT");
+                tx_buf->clear();
+            }
+        );
+    }
+
+    void schedule_retry() {
+        retry_timer_.expires_after(RETRY_INTERVAL);
+        retry_timer_.async_wait([this](boost::system::error_code ec) {
+            if (ec || !connected_.load()) return;
+            std::vector<std::pair<uint64_t, std::string>> to_retry;
+            {
+                std::lock_guard l(pending_mtx_);
+                to_retry.assign(pending_requests_.begin(), pending_requests_.end());
+            }
+            if (to_retry.empty()) return;
+            for (const auto& [req_id, payload] : to_retry)
+                do_send_request(req_id, payload);
+            schedule_retry();
+        });
+    }
+
     void schedule_keepalive() {
         keepalive_timer_.expires_after(KEEPALIVE_INTERVAL);
         keepalive_timer_.async_wait([this](boost::system::error_code ec) {
             if (ec || !connected_.load()) return;
-            //FIXME 
+            //FIXME
             chat::broker::ClientKeepAliveMessage ka_msg(client_uuid_.load(), 0, latest_committed_.load());
             auto tx_buf = net_.request_tx_buffer();
             tx_buf->resize(MAX_UDP_PACKET_SIZE);
@@ -163,6 +201,7 @@ private:
     chat::ui::AppStateSnapshot& snapshot_;
     chat::ui::FtxuiChatUi& ui_;
     ba::steady_timer keepalive_timer_;
+    ba::steady_timer retry_timer_;
 
     std::atomic<bool>     connected_{false};
     std::atomic<uint64_t> client_uuid_{0};
@@ -170,7 +209,7 @@ private:
     std::atomic<uint64_t> next_req_id_{1};
 
     std::mutex pending_mtx_;
-    std::map<uint64_t, std::string> pending_requests_;
+    std::deque<std::pair<uint64_t, std::string>> pending_requests_;
 };
 
 int main(int argc, char* argv[]) {
