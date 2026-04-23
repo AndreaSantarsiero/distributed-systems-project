@@ -25,6 +25,9 @@ public:
     static BrokerMap& get_map(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->broker_map();
     }
+    static BrokerMap& get_client_map(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->client_map();
+    }
     static LogState& get_log(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->log();
     }
@@ -196,13 +199,14 @@ TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
+    TestAccessor::get_client_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8081));
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
     // Expect the worker to forward to leader (uuid 1)
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
-    auto msg = SendReqMessage(2, 0, 0, "routed message");
-    worker->on_sendreq(msg);
+    auto msg = ClientSendRequestMessage(1, 1, "routed message");
+    worker->on_clientsendreq(msg);
 }
 
 // Test: Worker transitions to VoterState on receiving a valid RequestVoteMessage

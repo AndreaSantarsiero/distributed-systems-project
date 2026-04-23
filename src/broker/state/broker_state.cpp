@@ -9,8 +9,10 @@
 #include "common/utils/logger.hpp"
 
 #include <chrono>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace chat::broker {
 
@@ -47,16 +49,76 @@ BrokerMap& BrokerState::client_map() {
     return client_map_;
 }
 
+std::vector<SendReqMessage>& BrokerState::get_pending_requests() {
+    return pending_reqs_;
+}
+
+void BrokerState::map_index_to_req(uint64_t index, uint64_t req_id) {
+    if(req_id != acked_req_id_ + 1) {
+        log(LogLevel::ERROR, "Attempted ack out of order index: "+std::to_string(index));
+        return;
+    }
+    index_to_req_[index] = req_id;
+    acked_req_id_ = req_id;
+}
+
+void BrokerState::commit_request_id(uint64_t index) {
+    if(!index_to_req_.contains(index)) {
+        log(LogLevel::ERROR, "Attempted commit invalid index: "+std::to_string(index));
+        return;
+    }
+    auto breq = index_to_req_[index];
+    auto& [client, client_req] = breq_to_clientreq_[breq];
+    auto client_it = client_map_.fetch(client);
+    auto [latest, how_many] =  client_req_status_[client];
+
+    if(!client_it.has_value()) {
+        log(LogLevel::WARN, "Committing req of disconnected client: "+std::to_string(client));
+    }
+
+    index_to_req_.erase(index);
+    breq_to_clientreq_.erase(breq);
+    pending_reqs_.erase(pending_reqs_.begin());
+
+    if(how_many > 1) {
+        client_req_status_[client] = std::pair(client_req, how_many-1);
+    } else if(!client_it.has_value()) {
+        client_req_status_.erase(client);
+    }
+    
+    acked_req_id_++;
+
+    if(client_it.has_value()) {
+        broker().send_to(client_it.value(), client::SendRequestAckMessage(client_req, true));
+    }
+}    
+
+uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) {
+    auto [latest_acked, how_many] = client_req_status_[msg.client_uuid()];
+    auto client_desc = client_map_.fetch(msg.client_uuid()).value();
+    if(msg.req_id() <= latest_acked) {
+        log(LogLevel::WARN, "Received duplicate from client uuid: "+std::to_string(msg.client_uuid())+", sending cumulative ack");
+        broker().send_to(client_desc, client::SendRequestAckMessage(latest_acked, true));
+        return UINT64_MAX;
+    }
+    if(msg.req_id() != latest_acked + how_many + 1) {
+        log(LogLevel::WARN, "Received out of order request from client uuid: "+std::to_string(msg.client_uuid()));
+        return UINT64_MAX;
+    }
+    auto id = generate_next_broker_req();
+    pending_reqs_.emplace_back(broker().uuid(), id, last_acked_req(), msg.msg());
+    breq_to_clientreq_[id] = std::pair(msg.client_uuid(), msg.req_id());
+    client_req_status_[msg.client_uuid()].second++;
+    acked_req_id_++;
+    return id;
+}
+
 uint64_t BrokerState::generate_next_broker_req() const {
     return acked_req_id_ + pending_reqs_.size() + 1;
 }
 
 uint64_t BrokerState::last_acked_req() const {
     return acked_req_id_;
-}
-
-std::unordered_map<uint64_t, uint64_t>& BrokerState::client_acked_req_ids() {
-    return client_acked_req_ids_;
 }
 
 void BrokerState::apply_entry(const Entry& entry) {
@@ -90,7 +152,7 @@ void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     auto bd = NetDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port()); 
     client_map_.add(uuid, bd);
     last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
-    client_acked_req_ids_[uuid] = 0;
+    client_req_status_[uuid] = std::pair(0, 0);
 };
 
 void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
@@ -99,7 +161,7 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
         log(LogLevel::WARN, "received keep alive from non-existant uuid: "+std::to_string(client_it->uuid()));
         return;
     }
-    auto latest_ack = client_acked_req_ids().find(msg.client_uuid())->second;
+    auto latest_ack = client_req_status_[msg.client_uuid()].first;
     if(msg.oldest_req() < latest_ack) { 
         log(LogLevel::INFO, "Sent client uuid: "+std::to_string(client_it->uuid())+" a cumulative ack to request id: "+std::to_string(latest_ack));
         broker().send_to(client_it.value(), client::SendRequestAckMessage(latest_ack, true));
@@ -131,7 +193,9 @@ void BrokerState::reset_liveness_timestamp(uint64_t client_uuid) {
 void BrokerState::disconnect_client(uint64_t client_uuid) {
     last_client_keepalive_.erase(client_uuid);
     client_map_.remove(client_uuid);
-    client_acked_req_ids_.erase(client_uuid);   
+    if(client_req_status_[client_uuid].second == 0) {
+        client_req_status_.erase(client_uuid);  
+    } 
 }
 
 void BrokerState::client_liveness_cb() {

@@ -62,21 +62,6 @@ class SendReqMessage : public BrokerMessage {
         ChatMessage msg_;
 };
 
-class RequestAckMessage : public BrokerMessage {
-    public:
-        RequestAckMessage(uint64_t epoch, uint64_t req_id, uint64_t assigned_index);
-        void get_handled(MessageHandler& handler) const override;
-        std::size_t serialize(std::vector<uint8_t>& buf) const override;
-        uint64_t epoch() const;
-        uint64_t req_id() const;
-        uint64_t assigned() const;
-        ~RequestAckMessage() override;
-    private:
-        uint64_t epoch_;
-        uint64_t req_id_;
-        uint64_t assigned_;
-};
-
 class LogAppendMessage : public BrokerMessage {
     public:
         LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append);

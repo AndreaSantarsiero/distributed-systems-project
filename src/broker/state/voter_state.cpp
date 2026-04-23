@@ -87,11 +87,6 @@ void VoterState::on_sendreq(const SendReqMessage& msg) {
     //Dropped
 }
 
-void VoterState::on_reqack(const RequestAckMessage& msg) {
-    (void) msg;
-    //Dropped, we cannot act on it.
-}
-
 void VoterState::on_voteack(const VoteAckMessage& msg) {
     (void) msg;
     //I'm a voter, Receiving a vote ack means it was a past vote that I got beaten on.
@@ -131,8 +126,13 @@ void VoterState::on_map(const BrokerMapMessage& msg) {
 }
 
 void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
-    //FIXME
-    
+    auto client_it = client_map().fetch(msg.client_uuid());
+    if(!client_it.has_value()) {
+        log(LogLevel::WARN, "Received send request from invalid client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        return;
+    }
+    reset_liveness_timestamp(msg.client_uuid());
+    store_client_request(msg);
 }
 
 void VoterState::reset_election_timer() {

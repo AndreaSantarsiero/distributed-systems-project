@@ -84,18 +84,6 @@ ChatMessage SendReqMessage::msg() const {
 
 SendReqMessage::~SendReqMessage(){};
 
-//RequestAck Constructor
-
-//RequestAck handled
-
-//RequestAck serialize
-
-//RequestAck accessor epoch
-
-//RequestAck getter req
-
-//RequestAck getter index
-
 LogAppendMessage::LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append)
 : leader_uuid_(leader_uuid)
 , current_epoch_(current_epoch)

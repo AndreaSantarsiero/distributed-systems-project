@@ -56,11 +56,6 @@ void InitBrokerState::on_sendreq(const SendReqMessage& msg) {
     //We are not in a network yet!
 }
 
-void InitBrokerState::on_reqack(const RequestAckMessage& msg) {
-    (void) msg;
-    //Dropped, we cannot act on it.
-}
-
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
     (void) msg;
     //We are not in a network yet!

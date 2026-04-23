@@ -64,9 +64,9 @@ std::size_t SendRequestAckMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::SEND_REQ_ACK;
     serializer.serialize_numeric(id);
+    serializer.serialize_numeric(req_id_);
     uint8_t res = result_;
     serializer.serialize_numeric(res);
-    serializer.serialize_numeric(req_id_);
     return sizeof(id) + sizeof(uint8_t) + sizeof(req_id_);
 }
 

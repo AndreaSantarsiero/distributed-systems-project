@@ -33,7 +33,6 @@ class LeaderState final : public BrokerState {
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
         // -- Dropped messages
-        void on_reqack(const RequestAckMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
@@ -48,7 +47,9 @@ class LeaderState final : public BrokerState {
         void check_quorum();
         void log_append_cb();
         void liveness_cb();
-
+        
+        // Request Handling.
+        std::unordered_map<uint64_t, uint64_t> last_acked_;
         // Replicated state management.
         bool quiescent_;
         std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;

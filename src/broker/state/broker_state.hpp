@@ -38,10 +38,14 @@ class BrokerState : public MessageHandler {
         BrokerMap& broker_map();
         void apply_entry(const Entry& entry);
         // -- Request Handling
+        std::vector<SendReqMessage>& get_pending_requests();
+        void map_index_to_req(uint64_t index, uint64_t req);
+        void commit_request_id(uint64_t index);
         uint64_t generate_next_broker_req() const;
         uint64_t last_acked_req() const;
         // -- Client Handling
         BrokerMap& client_map();
+        uint64_t store_client_request(const ClientSendRequestMessage& msg);
         std::unordered_map<uint64_t, uint64_t>& client_acked_req_ids();
         void on_clientconnreq(const ClientConnectionRequestMessage& msg) override;
         void on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) override;
@@ -62,7 +66,8 @@ class BrokerState : public MessageHandler {
         uint64_t acked_req_id_;
         // -- Client handling
         BrokerMap client_map_;
-        std::unordered_map<uint64_t, uint64_t> client_acked_req_ids_;
+        // last acked - how many ongoing.
+        std::unordered_map<uint64_t, std::pair<uint64_t, uint64_t>> client_req_status_;
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_client_keepalive_;
         ba::steady_timer client_liveness_timer_;
 };

@@ -27,7 +27,6 @@ class InitBrokerState final : public BrokerState {
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
         // -- Dropped
         void on_sendreq(const SendReqMessage& msg) override;
-        void on_reqack(const RequestAckMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;

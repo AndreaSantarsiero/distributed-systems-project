@@ -178,13 +178,12 @@ TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
     SendReqMessage msg(999, 5, 4, "Hello world");
     leader->on_sendreq(msg);
     
-    auto next_index = TestAccessor::get_log(leader.get()).next_index(); // It was appended
-    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_log_index(), next_index);
+    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_log_index(), 1u);
     EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), 0u) << "Should not be committed yet";
     // Ack from broker 2 (should be enough for quorum since we have 3 brokers in total)
-    leader->on_logack(LogAckMessage(2, 1, 1, next_index));
+    leader->on_logack(LogAckMessage(2, 1, 1, 1));
     
-    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), next_index) << "Should be committed now";
+    EXPECT_EQ(TestAccessor::get_log(leader.get()).latest_committed(), 1u) << "Should be committed now";
 }
 
 // Test: Leader receiving MapAckMessage appends a JOIN entry

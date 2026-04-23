@@ -7,6 +7,7 @@
 
 #include "broker/i_broker.hpp"
 #include "common/protocol/broker_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include "common/utils/logger.hpp"
 #include "broker/state/candidate_state.hpp"
 #include "broker/state/voter_state.hpp"
@@ -39,10 +40,6 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     log().new_epoch(msg.epoch());
 }
 
-void WorkerState::on_reqack(const RequestAckMessage& msg) {
-    
-}
-
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
     if(msg.current_epoch() < log().current_epoch()) return;
     reset_leader_timeout();
@@ -68,13 +65,19 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
     for(auto& ref : msg.to_append()) {
         broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), last_acked_req(),  ref.epoch(), ref.index()));
         if(ref.index() <= log().latest_log_index()) continue;
-        
+        if(ref.sender() == broker().uuid()) {
+            map_index_to_req(ref.index(), ref.req_id());
+        }
         if(log().append_message(ref) == LogStatus::OK) {
             apply_entry(ref);
             log(LogLevel::INFO, "Appended and applied message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
         }
     }
-    
+
+    auto requests = get_pending_requests();
+    for(auto& ref : requests) {
+        broker().send_to(leader_desc.value(), ref);
+    }
 }
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
@@ -91,7 +94,7 @@ void WorkerState::on_logcommit(const LogCommitMessage& msg) {
 
     for(std::size_t i = log().latest_committed() + 1; i <= msg.index(); i++) {
         auto status = log().commit_message(i);
-        //FIXME Propagate to clients.
+        commit_request_id(i);
         if(status == LogStatus::OUT_OF_SEQUENCE) {
             missing = true;
             break;
@@ -117,6 +120,8 @@ void WorkerState::on_retransmit(const RetransmitMessage& msg) {
     for (auto& entry : msg.retransmitted()) {
         if(entry.index() <= log().latest_log_index()) continue;
         log().append_message(entry);
+        map_index_to_req(entry.index(), entry.req_id());
+        commit_request_id(entry.index());
         apply_entry(entry);
         auto dest = broker_map().fetch(leader_uuid_);
         if(!dest.has_value()) {
@@ -197,7 +202,31 @@ void WorkerState::on_mapack(const MapAckMessage& msg) {
 }
 
 void WorkerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
-    //FIXME
+    auto client_it = client_map().fetch(msg.client_uuid());
+    if(!client_it.has_value()) {
+        log(LogLevel::WARN, "Received send request from invalid client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        return;
+    }
+    reset_liveness_timestamp(msg.client_uuid());
+    if(quiescent_) {   
+        log(LogLevel::WARN, "QUIESCENCE: Refusing request from client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        broker().send_to(client_it.value(), client::SendRequestAckMessage(msg.req_id(), false));
+        return;
+    }
+
+    auto id = store_client_request(msg);
+    if(id == UINT64_MAX) {
+        return;
+    }
+
+    auto desc = broker_map().fetch(leader_uuid_);
+    if(!desc.has_value()) {
+        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
+        broker().reset();
+        return;
+    }   
+    auto requests = get_pending_requests(); 
+    broker().send_to(desc.value(), requests.front());
 }
 
 void WorkerState::reset_leader_timeout() {

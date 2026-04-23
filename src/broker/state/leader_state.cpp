@@ -32,13 +32,28 @@ liveness_timer_(broker().ctx())
     }
     auto ep = broker().endpoint();
     broker_map().add(broker().uuid(), NetDescriptor(broker().uuid(), ep.address().to_string(), ep.port()));
-    for(auto& ref : broker_map().entries()) {
-        last_ack_time_[ref.first] = std::chrono::steady_clock::now();
+    for(auto& [uuid, descriptor] : broker_map().entries()) {
+        last_ack_time_[uuid] = std::chrono::steady_clock::now();
+        last_acked_[uuid] = 0;
     }
+
+    for(auto& ref : log().get_all_since(log().latest_committed())) {
+        last_acked_[ref.sender()] = ref.req_id();
+    }
+
     log().new_epoch(epoch);
     this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(log().current_epoch()) + ", quiescent=" + std::to_string(quiescent_) + ")");
     liveness_cb();
     log_append_cb();
+
+    for(auto& ref : get_pending_requests()) {
+        auto index = log().next_index();
+        auto entry = Entry(log().current_epoch(), index, broker().uuid(), ref.req_id(), ref.req_id());    
+        log().append_message(entry);
+        map_index_to_req(index, ref.req_id());
+        apply_entry(entry);
+    }
+
 }
 
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
@@ -100,7 +115,12 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
         log(LogLevel::DEBUG, "Received stagnant ack");
         return;
     }
-    
+
+    auto& last_acked = last_acked_[msg.uuid()];
+    if (last_acked < msg.last_acked()) {
+        last_acked = msg.last_acked();
+    }
+
     //Is it an ack we need?
     if(msg.index() == UINT64_MAX) {
         return;
@@ -128,7 +148,6 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
         if(acks_[i].size() < maj) break;
         log().commit_message(i);
         broker().send_broadcast(LogCommitMessage(broker().uuid(), log().current_epoch(), i));
-        //FIXME Propagate to clients.
         acks_.erase(i);
     }
 
@@ -143,14 +162,30 @@ void LeaderState::on_logcommit(const LogCommitMessage& msg) {
 }
 
 void LeaderState::on_sendreq(const SendReqMessage& msg) {
-    /*FIXME
-    
     if(quiescent_) {
         log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
         return;
     }
-    append_entry(Entry(log().current_epoch(), log().next_index(), msg.msg()));
-    */
+    //check if in order
+    auto& last_acked = last_acked_[msg.uuid()];
+    if (last_acked < msg.last_acked()) {
+        last_acked = msg.last_acked();
+    }
+
+    if(msg.req_id() < last_acked) {
+        log(LogLevel::WARN, "Received obsolete send request from broker uuid: "+std::to_string(msg.uuid())+", dropped!");
+        return;
+    }
+    else if(msg.req_id() != last_acked + 1) {
+        log(LogLevel::WARN, "Received out of order send request from broker uuid: "+std::to_string(msg.uuid())+", dropped!");
+        return;
+    } 
+
+    auto index = log().next_index();
+    auto entry = Entry(log().current_epoch(), index, broker().uuid(), msg.req_id(), msg.msg());    
+    append_entry(entry);
+    apply_entry(entry);
+    last_acked++;
 }
 
 void LeaderState::on_retransmitreq(const RetransmitRequestMessage& msg) {
@@ -186,11 +221,6 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
     b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
 }
 
-void LeaderState::on_reqack(const RequestAckMessage& msg) {
-    (void) msg;
-    //Dropped, we cannot act on it.
-}
-
 void LeaderState::on_retransmit(const RetransmitMessage& msg) {
     (void) msg;
     //Only way we receive this is if it's stagnant.
@@ -213,7 +243,22 @@ void LeaderState::on_endquiescence(const EndQuiescenceMessage& msg) {
 }
 
 void LeaderState::on_clientsendreq(const ClientSendRequestMessage& msg) {
-    //FIXME
+    auto client_it = client_map().fetch(msg.client_uuid());
+    if(!client_it.has_value()) {
+        log(LogLevel::WARN, "Received send request from invalid client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        return;
+    }
+    reset_liveness_timestamp(msg.client_uuid());
+
+    auto req_id = store_client_request(msg);
+    if(req_id == UINT64_MAX) {
+        return;
+    }
+    auto index = log().next_index();
+    auto entry = Entry(log().current_epoch(), index, broker().uuid(), req_id, msg.msg());    
+    append_entry(entry);
+    map_index_to_req(index, req_id);
+    apply_entry(entry);
 }
 
 uint64_t LeaderState::generate_uuid() {

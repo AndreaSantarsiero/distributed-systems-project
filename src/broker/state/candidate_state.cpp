@@ -93,11 +93,6 @@ void CandidateState::on_sendreq(const SendReqMessage& msg) {
     //Dropped, we cannot act on it.
 }
 
-void CandidateState::on_reqack(const RequestAckMessage& msg) {
-    (void) msg;
-    //Dropped, we cannot act on it.
-}
-
 void CandidateState::on_retransmit(const RetransmitMessage& msg) {
     (void) msg;
     //If i received this, this means I wasn't up to par. ERROR
@@ -134,7 +129,13 @@ void CandidateState::on_mapack(const MapAckMessage& msg) {
 }
 
 void CandidateState::on_clientsendreq(const ClientSendRequestMessage& msg) {
-    //FIXME
+    auto client_it = client_map().fetch(msg.client_uuid());
+    if(!client_it.has_value()) {
+        log(LogLevel::WARN, "Received send request from invalid client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        return;
+    }
+    reset_liveness_timestamp(msg.client_uuid());
+    store_client_request(msg);
 }
 
 void CandidateState::reset_election_timer() {
