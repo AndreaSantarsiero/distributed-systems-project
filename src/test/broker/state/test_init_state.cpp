@@ -75,7 +75,7 @@ TEST_F(InitStateTest, ReceivesMapAndAcks) {
     // Simulate leader responding with a BrokerMapMessage
     auto e1 = NetDescriptor(1, "127.0.0.1", 8000);
     auto e2 = NetDescriptor(1234, "127.0.0.1", 8001);
-    auto msg = BrokerMapMessage(1234, 1, 1, {e1, e2});
+    auto msg = BrokerMapMessage(1234, 1, 1, 1, {e1, e2});
     state->on_map(msg);
     
     // After on_map, map_received_ is true
@@ -101,7 +101,7 @@ TEST_F(InitStateTest, DoesntTransitionToWorkerOnLogAppend) {
     // Simulate leader responding with a BrokerMapMessage
     auto e1 = NetDescriptor(1, "127.0.0.1", 8000);
     auto e2 = NetDescriptor(1234, "127.0.0.1", 8001);
-    auto msg_map = BrokerMapMessage(1234, 1, 1, {e1, e2});
+    auto msg_map = BrokerMapMessage(1234, 1, 1, 1, {e1, e2});
     state->on_map(msg_map);
     
     // After storing the map, the node receives a LogAppend from the leader indicating the network is proceeding
