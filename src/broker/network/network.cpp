@@ -106,7 +106,7 @@ void Network::_read() {
             if(recv_bytes == 0) {
                 Logger::get_or().log(LogLevel::ERROR, "Received 0 bytes", "NETWORK");
             } else if (*sender_ep == local_ep_) {
-                Logger::get_or().log(LogLevel::DEBUG, "Silently dropped hardware loopback from self (" + sender_ep->address().to_string() + ":" + std::to_string(sender_ep->port()) + ")", "NETWORK");
+                // Logger::get_or().log(LogLevel::DEBUG, "Silently dropped hardware loopback from self (" + sender_ep->address().to_string() + ":" + std::to_string(sender_ep->port()) + ")", "NETWORK");
             } else {
                 read_handler_(std::move(rx_buf), *sender_ep);
             }
