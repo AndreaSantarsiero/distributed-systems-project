@@ -10,9 +10,11 @@ namespace chat::broker {
 
 bool MessageDeserializer::deserialize_entry(Entry& e) {
     if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint8_t))) return false;
-    uint64_t epoch, index;                
+    uint64_t epoch, index, uuid, req;                
     deserializer_.deserialize_numeric(epoch);
     deserializer_.deserialize_numeric(index);
+    deserializer_.deserialize_numeric(uuid);
+    deserializer_.deserialize_numeric(req);
     uint8_t type;
     deserializer_.deserialize_numeric(type);
     switch(static_cast<Entry::Type>(type)){
@@ -23,7 +25,7 @@ bool MessageDeserializer::deserialize_entry(Entry& e) {
             if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return false;
             ChatMessage msg(msg_len, 0);
             deserializer_.deserialize_indexed(msg, msg_len);
-            e = Entry(epoch, index, msg);
+            e = Entry(epoch, index, uuid, req, msg);
             break;
         }
         case Entry::Type::JOIN: {
@@ -37,14 +39,14 @@ bool MessageDeserializer::deserialize_entry(Entry& e) {
             deserializer_.deserialize_indexed(addr, addr_len);
             uint16_t port;
             deserializer_.deserialize_numeric(port);
-            e = Entry(epoch, index, NetDescriptor(uuid, addr, port));
+            e = Entry(epoch, index, uuid, UINT64_MAX, NetDescriptor(uuid, addr, port));
             break;
         }
         case Entry::Type::LEAVE: { 
             if(deserializer_.available()<(sizeof(uint64_t))) return false;
             uint64_t uuid;
             deserializer_.deserialize_numeric(uuid);
-            e = Entry(epoch, index, uuid);
+            e = Entry(epoch, index, uuid, UINT64_MAX, uuid);
             break;
         }
     }
