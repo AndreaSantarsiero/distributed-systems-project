@@ -152,10 +152,11 @@ void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
 
 void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     auto uuid = client_map_.next_uuid();
-    auto bd = NetDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port()); 
+    auto bd = NetDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port());
     client_map_.add(uuid, bd);
     last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
     client_req_status_[uuid] = std::pair(0, 0);
+    broker().send_to_endpoint(msg.sender(), client::ConnectionAckMessage(uuid, log().latest_committed()));
 };
 
 void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
