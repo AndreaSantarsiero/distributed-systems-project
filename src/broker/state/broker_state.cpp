@@ -85,11 +85,12 @@ void BrokerState::commit_request_id(uint64_t index) {
     if(how_many > 1) {
         client_req_status_[client] = std::pair(client_req, how_many-1);
     } else if(!client_it.has_value()) {
+        log(LogLevel::INFO, "Cleared last pending index for dead client: "+std::to_string(client)+", cleaning");
         client_req_status_.erase(client);
     }
     
     acked_req_id_++;
-
+    
     if(client_it.has_value()) {
         broker().send_to(client_it.value(), client::SendRequestAckMessage(client_req, true));
     }
