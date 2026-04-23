@@ -15,6 +15,16 @@ namespace chat::broker {
 CandidateState::CandidateState(BrokerState&& state, uint64_t term)
 : BrokerState(std::move(state))
 , term_(term)
+, times_(0)
+, election_timer_(broker().ctx()) {
+    votes_.insert(broker().uuid());
+    reset_election_timer();
+}
+
+CandidateState::CandidateState(BrokerState&& state, uint64_t term, uint64_t times_reset)
+: BrokerState(std::move(state))
+, term_(term)
+, times_(times_reset)
 , election_timer_(broker().ctx()) {
     votes_.insert(broker().uuid());
     reset_election_timer();
@@ -151,11 +161,15 @@ void CandidateState::reset_election_timer() {
 }
 
 void CandidateState::on_election_timeout() {
+    if(times_ == MAX_TIMES) {
+        broker().reset();
+        return;
+    }
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
     auto e = log().latest_log_epoch();
     auto i = log().latest_log_index();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1);
+    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, times_+1);
     broker().transition(std::move(new_state));
     b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, e, i});
 }

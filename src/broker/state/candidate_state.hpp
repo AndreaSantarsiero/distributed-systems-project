@@ -7,11 +7,14 @@
 #include <boost/asio/steady_timer.hpp>
 #include <set>
 
+#define MAX_TIMES 3
+
 namespace chat::broker {
 
 class CandidateState : public BrokerState {
     public:
         CandidateState(BrokerState&& base, uint64_t term);
+        CandidateState(BrokerState&& base, uint64_t term, uint64_t times_reset);
         CandidateState(const CandidateState& other) = delete;
         CandidateState &operator=(const CandidateState& other) = delete;
         ~CandidateState() override;
@@ -40,6 +43,7 @@ class CandidateState : public BrokerState {
 
         std::set<uint64_t> votes_;
         uint64_t term_;
+        uint64_t times_;
 
         boost::asio::steady_timer election_timer_;
 };
