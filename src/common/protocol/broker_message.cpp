@@ -384,7 +384,7 @@ uint64_t BrokerMapMessage::epoch() const {
 }
 
 uint64_t BrokerMapMessage::starting() const {
-    return epoch_;
+    return starting_index_;
 }
 
 const std::vector<NetDescriptor>& BrokerMapMessage::map() const {
