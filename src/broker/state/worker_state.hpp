@@ -12,6 +12,7 @@ namespace chat::broker {
 class WorkerState final : public BrokerState {
     public:
         WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch);
+        WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch, uint64_t first_index);
         WorkerState(const WorkerState& other) = delete;
         WorkerState &operator=(const WorkerState& other) = delete;
         ~WorkerState() override;

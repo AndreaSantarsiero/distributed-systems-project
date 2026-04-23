@@ -171,10 +171,11 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
         } break;
         case message_type::MAP_SEND: {
             if(deserializer_.available()<(sizeof(uint64_t)*3+sizeof(uint16_t))) return invalidate();
-            uint64_t assigned, leader, epoch;
+            uint64_t assigned, leader, epoch, starting;
             deserializer_.deserialize_numeric(assigned);
             deserializer_.deserialize_numeric(leader);
             deserializer_.deserialize_numeric(epoch);
+            deserializer_.deserialize_numeric(starting);
             uint16_t map_size;
             deserializer_.deserialize_numeric(map_size);
             std::vector<NetDescriptor> map(map_size);
@@ -192,7 +193,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 ref = NetDescriptor(uuid, addr, port);
             }
             valid_ = has_packet();
-            auto res = std::make_unique<BrokerMapMessage>(assigned, leader, epoch, std::move(map));
+            auto res = std::make_unique<BrokerMapMessage>(assigned, leader, epoch, starting, std::move(map));
             return res;
         } break;
         case message_type::MAP_ACK: {

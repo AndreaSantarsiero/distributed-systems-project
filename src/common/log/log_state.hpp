@@ -37,6 +37,7 @@ class LogState {
         LogStatus append_message(Entry entry);
         LogStatus commit_message(uint64_t);
         std::vector<Entry> get_all_since(uint64_t index) const;
+        void first_index(uint64_t first_index);
         void new_epoch(uint64_t epoch);
         std::optional<Entry> get_index(uint64_t index) const;
         uint64_t get_epoch(uint64_t index) const;
@@ -99,6 +100,12 @@ std::vector<Entry> LogState<Entry>::get_all_since(uint64_t index) const {
         res.insert(res.end(), log_.at(e).begin(), log_.at(e).end());
     } 
     return res;
+}
+
+template<class Entry>
+void LogState<Entry>::first_index(uint64_t first_index) {
+    if(first_index <= starting_index_) throw std::logic_error("Cannot go back in index.");
+    starting_index_ = first_index;
 }
 
 template<class Entry>

@@ -47,7 +47,7 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     auto& b = broker();
     discovery_timer_.cancel();
     expire_timer_.cancel();
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch());
+    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch(), msg.starting());
     b.transition(std::move(new_state));
 }
 \

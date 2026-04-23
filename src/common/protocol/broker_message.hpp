@@ -177,18 +177,20 @@ class DiscoveryMessage : public BrokerMessage {
 
 class BrokerMapMessage : public BrokerMessage {
     public:
-        BrokerMapMessage(uint64_t assigned, uint64_t leader, uint64_t epoch_, std::vector<NetDescriptor>&& map);
+        BrokerMapMessage(uint64_t assigned, uint64_t leader, uint64_t epoch_, uint64_t starting_index, std::vector<NetDescriptor>&& map);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t assigned() const;
         uint64_t leader() const;
         uint64_t epoch() const;
+        uint64_t starting() const;
         const std::vector<NetDescriptor>& map() const;
         ~BrokerMapMessage() override;
     private:
         uint64_t assigned_;
         uint64_t leader_;
         uint64_t epoch_;
+        uint64_t starting_index_;
         std::vector<NetDescriptor> map_;
 };
 

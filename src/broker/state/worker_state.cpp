@@ -24,6 +24,17 @@ leader_timeout_timer_(broker().ctx())
     reset_leader_timeout();
 }
 
+WorkerState::WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch, uint64_t first_index)
+: BrokerState(std::move(base)),
+leader_uuid_(leader),
+leader_timeout_timer_(broker().ctx())
+{
+    log().new_epoch(epoch);
+    log().first_index(first_index);
+    reset_leader_timeout();
+}
+
+
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
     this->log(LogLevel::INFO, "Broker " + std::to_string(msg.uuid()) + " gracefully left, sending to leader!");
     auto leader_desc = broker_map().fetch(leader_uuid_);
