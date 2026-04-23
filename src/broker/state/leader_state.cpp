@@ -186,6 +186,11 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
     b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
 }
 
+void LeaderState::on_reqack(const RequestAckMessage& msg) {
+    (void) msg;
+    //Dropped, we cannot act on it.
+}
+
 void LeaderState::on_retransmit(const RetransmitMessage& msg) {
     (void) msg;
     //Only way we receive this is if it's stagnant.

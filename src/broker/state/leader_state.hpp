@@ -33,6 +33,7 @@ class LeaderState final : public BrokerState {
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_requestvote(const RequestVoteMessage& msg) override;
         // -- Dropped messages
+        void on_reqack(const RequestAckMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;

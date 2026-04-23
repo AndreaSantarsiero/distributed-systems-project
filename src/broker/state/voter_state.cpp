@@ -87,6 +87,11 @@ void VoterState::on_sendreq(const SendReqMessage& msg) {
     //Dropped
 }
 
+void VoterState::on_reqack(const RequestAckMessage& msg) {
+    (void) msg;
+    //Dropped, we cannot act on it.
+}
+
 void VoterState::on_voteack(const VoteAckMessage& msg) {
     (void) msg;
     //I'm a voter, Receiving a vote ack means it was a past vote that I got beaten on.

@@ -93,6 +93,10 @@ void CandidateState::on_sendreq(const SendReqMessage& msg) {
     //Dropped, we cannot act on it.
 }
 
+void CandidateState::on_reqack(const RequestAckMessage& msg) {
+    (void) msg;
+    //Dropped, we cannot act on it.
+}
 
 void CandidateState::on_retransmit(const RetransmitMessage& msg) {
     (void) msg;

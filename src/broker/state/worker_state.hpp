@@ -21,7 +21,7 @@ class WorkerState final : public BrokerState {
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
         // -- Normal operation --
-        void on_sendreq(const SendReqMessage& msg) override;
+        void on_reqack(const RequestAckMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
@@ -29,6 +29,7 @@ class WorkerState final : public BrokerState {
         void on_requestvote(const RequestVoteMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
         // -- Dropped --
+        void on_sendreq(const SendReqMessage& msg) override;
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;

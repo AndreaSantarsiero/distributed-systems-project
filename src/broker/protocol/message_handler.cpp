@@ -12,6 +12,11 @@ void MessageHandler::on_sendreq(const SendReqMessage& msg){
     throw std::logic_error("Called unimplemented inherited broker message handler for 'SendReqMessage'");
 }
 
+void MessageHandler::on_reqack(const RequestAckMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'RequestAckMessage'");
+}
+
 void MessageHandler::on_logappend(const LogAppendMessage& msg){
     (void) msg;
     throw std::logic_error("Called unimplemented inherited broker message handler for 'LogAppendMessage'");

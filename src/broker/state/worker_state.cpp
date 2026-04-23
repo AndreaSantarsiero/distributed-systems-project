@@ -39,19 +39,8 @@ void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     log().new_epoch(msg.epoch());
 }
 
-void WorkerState::on_sendreq(const SendReqMessage& msg) {
-    /*FIXME
-    if(quiescent_) {
-        log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
-        return;
-    }
-    auto dest = broker_map().fetch(leader_uuid_);
-    if(!dest.has_value()) {
-        log(LogLevel::ERROR, "Broker map out of sync, resetting!");
-        broker().reset();
-        return;
-    }
-    broker().send_to(dest.value(), msg);*/
+void WorkerState::on_reqack(const RequestAckMessage& msg) {
+    
 }
 
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
@@ -170,6 +159,11 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
         b.transition(std::move(new_state));
         b.send_broadcast(RequestVoteMessage(b.uuid(), msg.term()+1, log_epoch, log_index));
     }
+}
+
+void WorkerState::on_sendreq(const SendReqMessage& msg) {
+    (void) msg;
+    //Dropped
 }
 
 void WorkerState::on_voteack(const VoteAckMessage& msg) {

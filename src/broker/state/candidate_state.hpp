@@ -25,6 +25,7 @@ class CandidateState : public BrokerState {
         void on_voteack(const VoteAckMessage& msg) override;
         // -- Dropped messages
         void on_sendreq(const SendReqMessage& msg) override;
+        void on_reqack(const RequestAckMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
