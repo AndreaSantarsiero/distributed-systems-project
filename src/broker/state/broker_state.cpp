@@ -90,7 +90,7 @@ void BrokerState::commit_request_id(uint64_t index) {
     }
     
     acked_req_id_++;
-    
+
     if(client_it.has_value()) {
         broker().send_to(client_it.value(), client::SendRequestAckMessage(client_req, true));
     }
@@ -105,7 +105,7 @@ uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) 
         return UINT64_MAX;
     }
     if(msg.req_id() != latest_acked + how_many + 1) {
-        log(LogLevel::WARN, "Received out of order request from client uuid: "+std::to_string(msg.client_uuid()));
+        log(LogLevel::WARN, "Received out of order request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid()));
         return UINT64_MAX;
     }
     auto id = generate_next_broker_req();
