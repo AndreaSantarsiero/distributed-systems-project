@@ -58,13 +58,13 @@ void BrokerState::map_index_to_req(uint64_t index, uint64_t req_id) {
         log(LogLevel::ERROR, "Attempted ack out of order index: "+std::to_string(index));
         return;
     }
+    log(LogLevel::INFO, "Mapped broker request id: "+std::to_string(req_id)+" to log_index: "+std::to_string(index));
     index_to_req_[index] = req_id;
     acked_req_id_ = req_id;
 }
 
 void BrokerState::commit_request_id(uint64_t index) {
     if(!index_to_req_.contains(index)) {
-        log(LogLevel::ERROR, "Attempted commit invalid index: "+std::to_string(index));
         return;
     }
     auto breq = index_to_req_[index];
@@ -75,6 +75,8 @@ void BrokerState::commit_request_id(uint64_t index) {
     if(!client_it.has_value()) {
         log(LogLevel::WARN, "Committing req of disconnected client: "+std::to_string(client));
     }
+
+    log(LogLevel::INFO, "Committed index: "+std::to_string(index)+" which corresponds to req id: "+std::to_string(client_req));
 
     index_to_req_.erase(index);
     breq_to_clientreq_.erase(breq);
