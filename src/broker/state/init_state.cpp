@@ -78,12 +78,14 @@ void InitBrokerState::on_endquiescence(const EndQuiescenceMessage& msg) {
 
 void InitBrokerState::on_requestvote(const RequestVoteMessage& msg) {
     (void) msg;
-    //We are not in a network yet!
+    reset_expiration_timer();
+    //We are not in a network yet, but election ongoing, lets wait!.
 }
 
 void InitBrokerState::on_voteack(const VoteAckMessage& msg) {
     (void) msg;
-    //We are not in a network yet!
+    reset_expiration_timer();
+    //We are not in a network yet, but election ongoing, lets wait!.
 }
 
 void InitBrokerState::on_logappend(const LogAppendMessage& msg) {
