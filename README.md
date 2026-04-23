@@ -22,75 +22,42 @@ This project implements a distributed chat infrastructure where multiple **Broke
 ---
 
 ## Technical Constraints
-* **Language:** C++20
+* **Language:** C++23
 * **Networking:** Pure Sockets (TCP/UDP) or RMI (as per project rules).
-* **Build System:** CMake
+* **Build System:** CMake 4.2
 
 ---
 
-## How to Build
-1. Create a build directory
+## How to Build with Docker
+1. Build Docker images
     ```bash
-    mkdir build && cd build
+    ./build_images.sh
     ```
 
-2. Configure the project
+2. Run test docker image
     ```bash
-    cmake ..
+    docker run --rm replicated-chat-test:latest
     ```
 
-3. Compile
+3. Run coverage docker image
     ```bash
-    make
+    docker run --rm replicated-chat-coverage:latest
     ```
 
 
 
 ---
 
-## Project structure
-- boost asio per gestione eventi asincroni
-- implementare protocollo custom sui broker (riadattando RAFT)
-- gestione istanze con Docker su tre PC connessi alla stessa rete
-- creazione UI carina sul client
-- documentazione delle parti più importanti
-- identificazione client con username + UUID (fatto in locale all'avvio del client)
-- identificazione broker con UUID più IP e Porta della rete LAN
-
-## Implementation
-- definire tutte le tipologie di messaggi e dividerli in common e broker-only
-- implementare sequenza di discovery e elezione leader
-- implemenatre sequenza di consenso distribuito
-
-## Docker containerization
-- creazione immagini client e broker
-- creazione di n container basati sulla stessa client-image o broker-image
-- avviare e stoppare container su richiesta del prof a colloquio
-
-
-## Message types
-1) common
-    - **join:** client --> broker
-    - **ping:** client <-> broker
-    - **send message request:** client --> broker
-    - **message notification:** broker --> allClients
-
-2) broker-only
-    - **leader discovery:** broker --> allBrokers
-    - **leader response:** leader --> broker
-
-    - **start elections:** broker --> allBrokers
-    - **vote:** broker -> allBrokers
-    - **new leader announcement:** leader --> allBrokers
-
-    - **forward message request:** broker --> leader
-    - **add message to log:** leader --> allBrokers
-    - **add message ACK:** broker --> leader
-    - **message commit request:** leader --> allBrokers
-    - **commit ACK:** broker --> leader
-
-
-## Divisione progetto
-- Santa: messaggi + definire logica del protocollo
-- Igna: client e broker discovery
-- Scura: logica elezioni e macchina a stati
+## Fix da sistemare
+1. [scura] elezioni leader falliscono dopo averlo killato più di una volta (faccio partire 4 broker, killo il leader, aspetto che finiscono le elezioni, riaccendo il quarto, rikillo il leader e così via..)
+2. [scura] fixare loop Voter - Candidate "yelding election"
+3. [igna] client non aggiorna disconnected quando il broker crasha e continua a inviare messaggi sulla rete
+4. [igna] sistemare ping client - broker
+5. [igna] aggiungere ClientConfig tramite file .env
+6. [santa] client non comunica con il broker fuori dalla broker LAN
+7. [igna] la rete non committa i messaggi del client
+8. [igna] far apparire i propri messaggi a destra nella ui del client
+9. [santa] script run_client.sh più capire come gestire più reti sullo stesso broker tramite docker
+10. [santa] provare a runnare una rete di broker su più pc diversi
+11. [santa] aggiornare il broker state diagram
+12. [santa] capire quale documentazione portare all'orale
