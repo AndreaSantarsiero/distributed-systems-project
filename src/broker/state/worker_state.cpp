@@ -65,7 +65,7 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
     for(auto& ref : msg.to_append()) {
         broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), last_acked_req(),  ref.epoch(), ref.index()));
         if(ref.index() <= log().latest_log_index()) continue;
-        if(ref.sender() == broker().uuid()) {
+        if(ref.sender() == broker().uuid() && ref.req_id() != UINT64_MAX) {
             map_index_to_req(ref.index(), ref.req_id());
         }
         if(log().append_message(ref) == LogStatus::OK) {

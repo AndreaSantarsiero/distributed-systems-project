@@ -121,9 +121,8 @@ void InitBrokerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
 }
 
 void InitBrokerState::become_leader() {
-    // 
     auto& b = broker();
-    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=1, epoch=1)");
+    this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=0, epoch=1)");
     auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/1, /*quiescent=*/true);
     b.transition(std::move(new_state));
 }
