@@ -77,8 +77,13 @@ public:
         bool has_pending;
         {
             std::lock_guard l(pending_mtx_);
-            while (!pending_requests_.empty() && pending_requests_.front().first <= msg.req_id())
-                pending_requests_.pop_front();
+            if (msg.result()) {
+                while (!pending_requests_.empty() && pending_requests_.front().first <= msg.req_id())
+                    pending_requests_.pop_front();
+            } else {
+                if (!pending_requests_.empty() && pending_requests_.front().first == msg.req_id())
+                    pending_requests_.pop_front();
+            }
             has_pending = !pending_requests_.empty();
         }
         ba::post(net_.context(), [this, has_pending]() {
