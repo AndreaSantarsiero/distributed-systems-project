@@ -71,7 +71,6 @@ public:
             snapshot_.connection = chat::ui::ConnectionStatus::Connected;
         }
         schedule_keepalive();
-        reset_liveness_timer();
     }
 
     void on_sendreqack(const SendRequestAckMessage& msg) override {
@@ -216,6 +215,7 @@ private:
                     tx_buf->clear();
                 }
             );
+            reset_liveness_timer();
             schedule_keepalive();
         });
     }

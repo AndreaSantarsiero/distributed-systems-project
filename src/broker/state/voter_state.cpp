@@ -134,10 +134,8 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     store_client_request(msg);
 }
 
-bool CandidateState::is_better(uint64_t my_index, uint64_t their_index, uint64_t uuid) {
-    if(my_index < their_index) return true;
-    if(my_index == their_index && broker().uuid() < uuid) return true;
-    return false;
+bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t /*uuid*/) {
+    return my_index <= their_index;
 }
 
 void VoterState::reset_election_timer() {
