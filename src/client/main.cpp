@@ -218,7 +218,6 @@ private:
                     tx_buf->clear();
                 }
             );
-            reset_liveness_timer();
             schedule_keepalive();
         });
     }
