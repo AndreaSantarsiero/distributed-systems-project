@@ -71,14 +71,19 @@ This script automatically sets the container to use the `chat_macvlan` network, 
 
 ## 4) Run the client
 
-On any PC where you want to run a client, use a similar Docker run command attached to the macvlan network with an independent IP. For example:
+To simplify running clients, you can use the provided `run_client.sh` script. You must assign a unique, free IP on your LAN for each client container.
 
 ```bash
-docker run -it --rm --network chat_macvlan --ip 192.168.1.203 \
-  --name client01 replicated-chat-client:latest \
-  --broker-ip 192.168.1.201 --broker-port 5000
+./run_client.sh <IP_ADDRESS> <CONTAINER_NAME> <BROKER_IP> <USERNAME>
 ```
-*(Ensure you implement argument parsing for --broker-ip and --broker-port in your client code if needed)*
+
+**Example:**
+
+```bash
+./run_client.sh 192.168.1.203 client01 192.168.1.201 alice
+```
+
+This script automatically sets the container to use the `chat_macvlan` network, assigns the specified IP, and connects to the given broker IP.
 
 ---
 
