@@ -103,8 +103,11 @@ public:
                 const auto sep = payload.find('\0');
                 const std::string text   = (sep != std::string::npos) ? payload.substr(0, sep)      : payload;
                 const std::string sender = (sep != std::string::npos) ? payload.substr(sep + 1)     : "";
+                const auto dir = (sender == username_)
+                    ? chat::ui::MessageDirection::Outgoing
+                    : chat::ui::MessageDirection::Incoming;
                 snapshot_.messages.push_back({
-                    .direction = chat::ui::MessageDirection::Incoming,
+                    .direction = dir,
                     .sender    = sender,
                     .text      = text,
                     .timestamp = current_time_str(),

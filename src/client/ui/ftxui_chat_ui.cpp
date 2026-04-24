@@ -324,7 +324,7 @@ namespace chat::ui {
                 window(text(panel_label), messages_content->Render()) | flex;
 
             Element compose_panel = show_logs
-                ? window(text("Compose"), text(" Log view — press Tab or click [ Chat ] to return") | dim)
+                ? window(text("Compose"), text(" Log view — click [ Chat ] to return") | dim)
                 : window(text("Compose"),
                     hbox(Elements{
                         text(" "),
