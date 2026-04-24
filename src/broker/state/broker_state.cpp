@@ -166,7 +166,7 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
         return;
     }
     auto latest_ack = client_req_status_[msg.client_uuid()].first;
-    if(msg.oldest_req() < latest_ack) { 
+    if(msg.oldest_req() > 0 && msg.oldest_req() <= latest_ack) {
         log(LogLevel::INFO, "Sent client uuid: "+std::to_string(client_it->uuid())+" a cumulative ack to request id: "+std::to_string(latest_ack));
         broker().send_to(client_it.value(), client::SendRequestAckMessage(latest_ack, true));
     }
