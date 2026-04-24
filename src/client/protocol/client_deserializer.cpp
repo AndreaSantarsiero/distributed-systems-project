@@ -58,7 +58,7 @@ std::unique_ptr<ClientMessage> MessageDeserializer::get_message() {
             return res;
         }
         case message_type::SEND_REQ_ACK: {
-            if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
+            if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint8_t))) return invalidate();
             uint64_t req_id;
             deserializer_.deserialize_numeric(req_id);
             uint8_t result;

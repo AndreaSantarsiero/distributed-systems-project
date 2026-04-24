@@ -39,6 +39,14 @@ TEST(DeserializerErrors, LogAppendMessageTruncated) {
     test_invalid_buffer(buf);
 }
 
+TEST(DeserializerErrors, LogAppendMessageUnderflowExposure) {
+    // Requires header(19) + entry(33) = 52 bytes minimum, but we provide only 37
+    std::vector<uint8_t> buf(37, 0);
+    buf[0] = static_cast<uint8_t>(message_type::LOG_APPEND);
+    buf[17] = 1; buf[18] = 0; // 1 entry
+    test_invalid_buffer(buf);
+}
+
 TEST(DeserializerErrors, LogAppendMessageCorruptedEntries) {
     // Provide header + entries_size(1) but no entry data
     std::vector<uint8_t> buf(19, 0);

@@ -9,7 +9,7 @@
 namespace chat::broker {
 
 bool MessageDeserializer::deserialize_entry(Entry& e) {
-    if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint8_t))) return false;
+    if(deserializer_.available()<(sizeof(uint64_t)*4+sizeof(uint8_t))) return false;
     uint64_t epoch, index, uuid, req;                
     deserializer_.deserialize_numeric(epoch);
     deserializer_.deserialize_numeric(index);
@@ -100,7 +100,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             return res;
         } break;
         case message_type::LOG_ACK: {
-            if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
+            if(deserializer_.available()<(sizeof(uint64_t)*4)) return invalidate();
             uint64_t uuid, last_acked, epoch, index;
             deserializer_.deserialize_numeric(uuid);
             deserializer_.deserialize_numeric(last_acked);
