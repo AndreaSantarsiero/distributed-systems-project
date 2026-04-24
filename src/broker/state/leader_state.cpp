@@ -148,6 +148,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
         if(acks_[i].size() < maj) break;
         log().commit_message(i);
         broker().send_broadcast(LogCommitMessage(broker().uuid(), log().current_epoch(), i));
+        commit_request_id(i);
         acks_.erase(i);
     }
 

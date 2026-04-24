@@ -80,7 +80,8 @@ void BrokerState::commit_request_id(uint64_t index) {
 
     index_to_req_.erase(index);
     breq_to_clientreq_.erase(breq);
-    pending_reqs_.erase(pending_reqs_.begin());
+    if (!pending_reqs_.empty())
+        pending_reqs_.erase(pending_reqs_.begin());
 
     if(how_many > 1) {
         client_req_status_[client] = std::pair(client_req, how_many-1);
@@ -90,8 +91,6 @@ void BrokerState::commit_request_id(uint64_t index) {
     } else {
         client_req_status_[client] = std::pair(client_req, 0);
     }
-    
-    acked_req_id_++;
 
     if(client_it.has_value()) {
         broker().send_to(client_it.value(), client::SendRequestAckMessage(client_req, true));
@@ -114,7 +113,6 @@ uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) 
     pending_reqs_.emplace_back(broker().uuid(), id, last_acked_req(), msg.msg());
     breq_to_clientreq_[id] = std::pair(msg.client_uuid(), msg.req_id());
     client_req_status_[msg.client_uuid()].second++;
-    acked_req_id_++;
     return id;
 }
 
@@ -173,8 +171,9 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
         broker().send_to(client_it.value(), client::SendRequestAckMessage(latest_ack, true));
     }
     if(msg.latest_index() < log().latest_committed()) {
-        auto log_copy = log().get_all_since(msg.latest_index());
-        std::vector<client::ClientEntry> copy(log_copy.size());
+        auto log_copy = log().get_all_since(msg.latest_index() + 1);
+        std::vector<client::ClientEntry> copy;
+        copy.reserve(log_copy.size());
         for(std::size_t i = 0; i < log_copy.size(); i++) {
             std::optional<ChatMessage> data = std::nullopt;
             if(log_copy[i].type()==Entry::Type::MSG) {
@@ -182,7 +181,7 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
             }
             copy.emplace_back(log_copy[i].epoch(), log_copy[i].index(), data);
         }
-        broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_log_index(), std::move(copy)));
+        broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_committed(), std::move(copy)));
     }
 }
 
