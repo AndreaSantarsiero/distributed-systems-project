@@ -62,9 +62,8 @@ void VoterState::on_retransmit(const RetransmitMessage& msg) {
 
 void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() < term_) return;
-    if(msg.log_index() < voted_index_) return;
-    if(msg.log_index() == voted_index_ && msg.uuid() < voted_) return;
-
+    if(!is_better(log().latest_log_index(), msg.log_index(), msg.uuid())) return;
+    
     voted_ = msg.uuid();
     term_ = msg.term();
     voted_epoch_ = msg.log_epoch();
@@ -133,6 +132,12 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     }
     reset_liveness_timestamp(msg.client_uuid());
     store_client_request(msg);
+}
+
+bool CandidateState::is_better(uint64_t my_index, uint64_t their_index, uint64_t uuid) {
+    if(my_index < their_index) return true;
+    if(my_index == their_index && broker().uuid() < uuid) return true;
+    return false;
 }
 
 void VoterState::reset_election_timer() {

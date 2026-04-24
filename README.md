@@ -50,7 +50,7 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 ## Fix da sistemare
 1. [scura] elezioni leader falliscono dopo averlo killato più di una volta (faccio partire 4 broker, killo il leader, aspetto che finiscono le elezioni, riaccendo il quarto, rikillo il leader e così via..)
-2. [scura] fixare loop Voter - Candidate "yelding election"
+2. [scura] fixare loop Voter - Candidate "yelding election"1
 3. [igna] client non aggiorna disconnected quando il broker crasha e continua a inviare messaggi sulla rete
 4. [igna] sistemare ping client - broker
 5. [igna] aggiungere ClientConfig tramite file .env

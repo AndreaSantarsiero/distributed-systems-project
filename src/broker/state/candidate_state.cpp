@@ -66,8 +66,13 @@ void CandidateState::on_retransmitreq(const RetransmitRequestMessage& msg) {
 
 void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() < term_) return;
-    if(msg.log_index() < log().latest_log_index()) return;
-    if(msg.log_index() == log().latest_log_index() && msg.uuid() < broker().uuid()) return;
+    bool better = is_better(log().latest_log_index(), msg.log_index(), msg.uuid());
+    if(!better) {
+        this->log(LogLevel::INFO, "Someone worse on higher term, matching and sending request_vote." + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
+        term_ = msg.term();
+        broker().send_broadcast(RequestVoteMessage(broker().uuid(), term_, log().latest_log_epoch(), log().latest_log_index()));
+        return;
+    }
     this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
     auto desc = broker_map().fetch(msg.uuid());
     if(!desc.has_value()) {
@@ -146,6 +151,12 @@ void CandidateState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     }
     reset_liveness_timestamp(msg.client_uuid());
     store_client_request(msg);
+}
+
+bool CandidateState::is_better(uint64_t my_index, uint64_t their_index, uint64_t uuid) {
+    if(my_index < their_index) return true;
+    if(my_index == their_index && broker().uuid() < uuid) return true;
+    return false;
 }
 
 void CandidateState::reset_election_timer() {

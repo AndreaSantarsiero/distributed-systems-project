@@ -33,6 +33,7 @@ class VoterState : public BrokerState {
         // -- Client Handling
         void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
+        bool is_better(uint64_t log_index, uint64_t their_index, uint64_t uuid);
         void reset_election_timer();
         void on_election_timeout();
 
