@@ -8,6 +8,7 @@
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/elements.hpp>
 #include "client/ui/ftxui_chat_ui.hpp"
+#include "common/utils/logger.hpp"
 
 
 
@@ -81,21 +82,43 @@ namespace chat::ui {
         }
 
 
-        Element MakeTitleBar(const AppStateSnapshot& st) {
-            Element title = text(st.title) | bold;
-            Element status = text("[" + ToStatusLabel(st.connection) + "]") | dim;
 
-            Element status_line = st.status_line.empty()
-                ? text("")
-                : text(st.status_line) | dim;
+        Color LogLevelColor(chat::LogLevel::Level lvl) {
+            switch (lvl) {
+                case chat::LogLevel::DEBUG: return Color::GrayDark;
+                case chat::LogLevel::INFO:  return Color::White;
+                case chat::LogLevel::WARN:  return Color::Yellow;
+                case chat::LogLevel::ERROR: return Color::Red;
+                case chat::LogLevel::FATAL: return Color::RedLight;
+                default:                    return Color::White;
+            }
+        }
 
-            Element content = vbox(Elements{
-                hbox(Elements{ title, filler(), status }),
-                status_line,
-            });
+        std::string LogLevelStr(chat::LogLevel::Level lvl) {
+            switch (lvl) {
+                case chat::LogLevel::DEBUG: return "DBG";
+                case chat::LogLevel::INFO:  return "INF";
+                case chat::LogLevel::WARN:  return "WRN";
+                case chat::LogLevel::ERROR: return "ERR";
+                case chat::LogLevel::FATAL: return "FAT";
+                default:                    return "???";
+            }
+        }
 
-            // We avoid "| padding" for compatibility reasons
-            return Pad(content, 1, 1, 0, 0) | border;
+        Element MakeLogsDocument(const std::vector<chat::LogEntry>& entries, float /*scroll_y*/) {
+            if (entries.empty())
+                return text("No log entries yet.") | dim;
+
+            Elements lines;
+            lines.reserve(entries.size());
+            for (const auto& e : entries) {
+                Color c = LogLevelColor(e.level);
+                Element level_tag = text("[" + LogLevelStr(e.level) + "]") | color(c);
+                Element ctx  = e.context.empty() ? text("") : text(" " + e.context + " |") | dim;
+                Element body = text(" " + e.message) | color(c);
+                lines.push_back(hbox(Elements{ level_tag, ctx, body }));
+            }
+            return vbox(std::move(lines));
         }
 
 
@@ -212,6 +235,8 @@ namespace chat::ui {
         std::string input_text;
         float scroll_y = 1.0f;        // 0 = top, 1 = bottom
         bool follow_tail = true;      // auto-follow bottom when new messages arrive
+        bool show_logs = false;
+        std::vector<chat::LogEntry> log_entries;
 
         auto send_current_input = [&] {
             auto is_space = [](unsigned char c) { return std::isspace(c) != 0; };
@@ -240,15 +265,31 @@ namespace chat::ui {
         auto input = Input(&input_text, "Type a message...");
         auto send_button = Button("Send", send_current_input);
 
+        ButtonOption toggle_opts;
+        toggle_opts.transform = [&](const EntryState&) -> Element {
+            std::string label = show_logs ? "[ Chat ]" : "[ Logs ]";
+            return text(label) | bold | inverted;
+        };
+        auto toggle_component = Button("", [&] {
+            show_logs = !show_logs;
+            scroll_y = 1.0f;
+            follow_tail = true;
+        }, toggle_opts);
+
         auto composer = Container::Horizontal(Components{
             input,
             send_button,
         });
 
+        auto top_bar_container = Container::Horizontal(Components{
+            toggle_component,
+        });
 
         // Messages renderer (scrollable area)
         auto messages_content = Renderer([&] {
-            Element doc = MakeMessagesDocument(snapshot, scroll_y);
+            Element doc = show_logs
+                ? MakeLogsDocument(log_entries, scroll_y)
+                : MakeMessagesDocument(snapshot, scroll_y);
 
             return doc
                 | focusPositionRelative(0.f, scroll_y)
@@ -260,19 +301,31 @@ namespace chat::ui {
 
         // Root container: TAB navigation between input and button
         auto root_container = Container::Vertical(Components{
+            top_bar_container,
             composer,
         });
 
 
         // Main renderer composing title + messages + composer
         auto main_renderer = Renderer(root_container, [&]() -> Element {
-            Element title = MakeTitleBar(snapshot);
+            // Build title bar inline so toggle_component->Render() is embedded
+            Element status = text("[" + ToStatusLabel(snapshot.connection) + "]") | dim;
+            Element status_line = snapshot.status_line.empty()
+                ? text("")
+                : text(snapshot.status_line) | dim;
+            Element title_content = vbox(Elements{
+                hbox(Elements{ text(snapshot.title) | bold, filler(), status, text("  "), toggle_component->Render() }),
+                status_line,
+            });
+            Element title = Pad(title_content, 1, 1, 0, 0) | border;
 
+            std::string panel_label = show_logs ? "Logs" : "Messages";
             Element messages_panel =
-                window(text("Messages"), messages_content->Render()) | flex;
+                window(text(panel_label), messages_content->Render()) | flex;
 
-            Element compose_panel =
-                window(text("Compose"),
+            Element compose_panel = show_logs
+                ? window(text("Compose"), text(" Log view — press Tab or click [ Chat ] to return") | dim)
+                : window(text("Compose"),
                     hbox(Elements{
                         text(" "),
                         input->Render() | flex,
@@ -281,10 +334,10 @@ namespace chat::ui {
                         text(" "),
                     }));
 
-            Element footer = snapshot.footer_hint.empty()
-                ? text("Enter: send | PgUp/PgDn: scroll | End: follow | Esc/Ctrl+C: quit") | dim
-                : text(snapshot.footer_hint) | dim;
-
+            std::string footer_str = show_logs
+                ? "PgUp/PgDn: scroll | End: follow | Click [Chat] to return | Esc/Ctrl+C: quit"
+                : "Enter: send | PgUp/PgDn: scroll | End: follow | Click [Logs] for debug | Esc/Ctrl+C: quit";
+            Element footer = text(footer_str) | dim;
             Element footer_box = Pad(footer, 1, 1, 0, 0) | border;
 
             return vbox(Elements{
@@ -304,14 +357,15 @@ namespace chat::ui {
                 if (state_provider) {
                     snapshot = state_provider();
                     const std::size_t now = snapshot.messages.size();
-                    if (now > last_message_count && follow_tail) {
+                    if (now > last_message_count && follow_tail && !show_logs) {
                         scroll_y = 1.0f;
                     }
                     last_message_count = now;
                 }
+                log_entries = chat::Logger::get_or().get_recent_logs();
+                if (follow_tail && show_logs) scroll_y = 1.0f;
                 return true;
             }
-
 
             // Quit keys
             if (e == Event::Escape || IsCtrlC(e)) {

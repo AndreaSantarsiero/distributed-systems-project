@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 namespace chat {
@@ -44,6 +45,14 @@ void Logger::log(LogLevel lvl, std::string_view msg, std::string_view context){
         log_file_ << final_message;
         log_file_.flush();
     }
+    recent_logs_.push_back({lvl, std::string(context), std::string(msg)});
+    if(recent_logs_.size() > MAX_RECENT)
+        recent_logs_.pop_front();
+}
+
+std::vector<LogEntry> Logger::get_recent_logs() const {
+    std::lock_guard<std::mutex> lck(mx_);
+    return {recent_logs_.begin(), recent_logs_.end()};
 }
 
 void Logger::set_log_file(std::string file_path) {

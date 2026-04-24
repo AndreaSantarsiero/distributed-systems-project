@@ -87,6 +87,8 @@ void BrokerState::commit_request_id(uint64_t index) {
     } else if(!client_it.has_value()) {
         log(LogLevel::INFO, "Cleared last pending index for dead client: "+std::to_string(client)+", cleaning");
         client_req_status_.erase(client);
+    } else {
+        client_req_status_[client] = std::pair(client_req, 0);
     }
     
     acked_req_id_++;

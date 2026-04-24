@@ -1,10 +1,12 @@
 #ifndef UTILS_LOGGER_H
 #define UTILS_LOGGER_H
 
+#include <deque>
 #include <fstream>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace chat {
 
@@ -29,21 +31,30 @@ class LogLevel
         Level lvl_;
 };
 
+struct LogEntry {
+    LogLevel::Level level;
+    std::string     context;
+    std::string     message;
+};
+
 class Logger {
     public:
         static Logger& get_or(LogLevel lvl = LogLevel::INFO);
         void log(LogLevel lvl, std::string_view msg, std::string_view context = "");
         void set_log_file(std::string file_path);
         void set_lvl(LogLevel lvl);
+        std::vector<LogEntry> get_recent_logs() const;
         ~Logger();
     private:
+        static constexpr std::size_t MAX_RECENT = 500;
         //Singleton
         explicit Logger(LogLevel lvl);
         static Logger* instance_;
         //Instance fields
-        std::mutex mx_;
+        mutable std::mutex mx_;
         std::ofstream log_file_;
         LogLevel lvl_;
+        std::deque<LogEntry> recent_logs_;
 };
 
 } //namespace chat
