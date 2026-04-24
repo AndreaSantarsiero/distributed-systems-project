@@ -183,7 +183,7 @@ void LeaderState::on_sendreq(const SendReqMessage& msg) {
     } 
 
     auto index = log().next_index();
-    auto entry = Entry(log().current_epoch(), index, broker().uuid(), msg.req_id(), msg.msg());    
+    auto entry = Entry(log().current_epoch(), index, msg.uuid(), msg.req_id(), msg.msg());
     append_entry(entry);
     apply_entry(entry);
     last_acked++;

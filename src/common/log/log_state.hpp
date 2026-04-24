@@ -75,6 +75,8 @@ template<class Entry>
 LogStatus LogState<Entry>::append_message(Entry entry) {
     if(entry.epoch() < latest_log_epoch_ || entry.index() != latest_log_index_ + 1) return LogStatus::OUT_OF_SEQUENCE;
     log_[entry.epoch()].emplace_back(entry);
+    if (spans_[entry.epoch()].second == 0)
+        spans_[entry.epoch()].first = entry.index();
     spans_[entry.epoch()].second++;
     latest_log_epoch_ = entry.epoch();
     latest_log_index_++;
@@ -93,6 +95,7 @@ std::vector<Entry> LogState<Entry>::get_all_since(uint64_t index) const {
     if(index <= starting_index_ || index > latest_log_index_) return std::vector<Entry>();
     std::vector<Entry> res;
     auto epoch = get_epoch(index);
+    if (epoch == UINT64_MAX) return res;
     const auto& [starting, len] = spans_.at(epoch);
     auto offset = index - starting;
     res.insert(res.end(), log_.at(epoch).begin() + offset, log_.at(epoch).end());
