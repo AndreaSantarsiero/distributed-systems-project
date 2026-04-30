@@ -20,9 +20,8 @@
 
 namespace chat::broker {
 
-LeaderState::LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent)
-: BrokerState(std::move(base)), 
-quiescent_(quiescent),
+LeaderState::LeaderState(BrokerState&& base, uint64_t epoch)
+: BrokerState(std::move(base)),
 append_timer_(broker().ctx()),
 liveness_timer_(broker().ctx())
 {
@@ -42,7 +41,7 @@ liveness_timer_(broker().ctx())
     }
 
     log().new_epoch(epoch);
-    this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(log().current_epoch()) + ", quiescent=" + std::to_string(quiescent_) + ")");
+    this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(log().current_epoch()) + ", quiescent=" + std::to_string(is_quiescent()) + ")");
     liveness_cb();
     log_append_cb();
 
@@ -111,8 +110,8 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     }
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
 
-    if (quiescent_) {
-        log(LogLevel::DEBUG, "Received stagnant ack");
+    if (is_quiescent()) {
+        log(LogLevel::DEBUG, "Received quiescent keep alive ack");
         return;
     }
 
@@ -163,7 +162,7 @@ void LeaderState::on_logcommit(const LogCommitMessage& msg) {
 }
 
 void LeaderState::on_sendreq(const SendReqMessage& msg) {
-    if(quiescent_) {
+    if(is_quiescent()) {
         log(LogLevel::INFO, "Received message during quiescence from uuid: " + std::to_string(msg.uuid()) + ", dropped");
         return;
     }
@@ -292,14 +291,15 @@ void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
 }
 
 void LeaderState::check_quorum() {
-    if (quiescent_ && broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
+    auto quiescent = is_quiescent();
+    if (quiescent && broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
         this->log(LogLevel::INFO, "Quorum achieved. Exiting quiescence and increasing epoch to " + std::to_string(log().current_epoch() + 1));
-        quiescent_ = false;
+        leave_quiescence();
         broker().send_broadcast(EndQuiescenceMessage{log().current_epoch()});
         log().new_epoch(log().current_epoch()+1);
-    } else if(!quiescent_ && broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
+    } else if(!quiescent && broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         this->log(LogLevel::INFO, "Quorum not obtainable. Entering quiescence.");
-        quiescent_ = true;
+        enter_quiescence();
     }
 }
 

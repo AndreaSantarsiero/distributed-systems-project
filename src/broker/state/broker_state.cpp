@@ -24,6 +24,7 @@ BrokerState::BrokerState(IBroker& broker)
 : broker_(broker)
 , log_state_(LogState(0, 0))
 , net_map_()
+, quiescent_(true)
 , client_map_()
 , client_liveness_timer_(broker_.ctx()) {
     client_liveness_cb();
@@ -144,6 +145,22 @@ void BrokerState::apply_entry(const Entry& entry) {
             break;
         }
     }
+}
+
+bool BrokerState::is_quiescent() const {
+    return quiescent_;
+}
+
+void BrokerState::enter_quiescence() {
+    if(quiescent_) this->log(LogLevel::INFO, "Was already quiescent!");
+    else this->log(LogLevel::INFO, "Lost quorum. Entering quiescence");
+    quiescent_ = true;
+}
+
+void BrokerState::leave_quiescence() {
+    if(!quiescent_) this->log(LogLevel::INFO, "Was already not in quiescence");
+    else this->log(LogLevel::INFO, "Restored quorum. Leaving quiescence");
+    quiescent_ = false;
 }
 
 void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {

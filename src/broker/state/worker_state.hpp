@@ -40,10 +40,7 @@ class WorkerState final : public BrokerState {
     private:
         void reset_leader_timeout();
         void on_leader_timeout();
-        void enter_quiescence();
-
-        bool quiescent_{false};
-
+        
         uint64_t leader_uuid_;
         
         boost::asio::steady_timer leader_timeout_timer_;

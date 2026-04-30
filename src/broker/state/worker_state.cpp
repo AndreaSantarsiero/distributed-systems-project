@@ -47,7 +47,7 @@ void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
 }
 
 void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
-    quiescent_ = false;
+    leave_quiescence();
     log().new_epoch(msg.epoch());
 }
 
@@ -84,6 +84,9 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
             apply_entry(ref);
             log(LogLevel::INFO, "Appended and applied message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
         }
+    }
+    if(broker_map().size() <= BrokerConfig::get().min_brokers_for_operation()) {
+        enter_quiescence();
     }
 
     auto requests = get_pending_requests();
@@ -220,7 +223,7 @@ void WorkerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
         return;
     }
     reset_liveness_timestamp(msg.client_uuid());
-    if(quiescent_) {   
+    if(is_quiescent()) {   
         log(LogLevel::WARN, "QUIESCENCE: Refusing request from client uuid: "+std::to_string(msg.client_uuid())+", dropped");
         broker().send_to(client_it.value(), client::SendRequestAckMessage(msg.req_id(), false));
         return;
@@ -262,11 +265,6 @@ void WorkerState::on_leader_timeout() {
     auto new_state = std::make_unique<CandidateState>(std::move(*this), epoch + 1);
     b.transition(std::move(new_state));
     b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log_epoch, log_index});
-}
-
-void WorkerState::enter_quiescence() {
-    this->log(LogLevel::INFO, "Lost quorum. Entering quiescence");
-    quiescent_ = true;
 }
 
 WorkerState::~WorkerState() {

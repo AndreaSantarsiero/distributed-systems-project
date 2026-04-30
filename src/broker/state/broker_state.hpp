@@ -37,6 +37,9 @@ class BrokerState : public MessageHandler {
         LogState& log();
         BrokerMap& broker_map();
         void apply_entry(const Entry& entry);
+        bool is_quiescent() const;
+        void enter_quiescence();
+        void leave_quiescence();
         // -- Request Handling
         std::vector<SendReqMessage>& get_pending_requests();
         void map_index_to_req(uint64_t index, uint64_t req);
@@ -55,10 +58,11 @@ class BrokerState : public MessageHandler {
     private:
         void disconnect_client(uint64_t client_uuid);
         void client_liveness_cb();
-        // -- Broker & log handling
+        // -- State
         IBroker& broker_;
         LogState log_state_;
         BrokerMap net_map_;
+        bool quiescent_;
         // -- Broker to broker requests
         std::vector<SendReqMessage> pending_reqs_;
         std::unordered_map<uint64_t, uint64_t> index_to_req_;

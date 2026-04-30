@@ -99,7 +99,7 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     if(votes_.size() < majority(broker_map().size())) return;
     this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
-    auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1, false);
+    auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1);
     b.transition(std::move(new_state));
 }
 

@@ -15,7 +15,7 @@ namespace chat::broker {
 
 class LeaderState final : public BrokerState {
     public:
-        LeaderState(BrokerState&& base, uint64_t epoch, bool quiescent);
+        LeaderState(BrokerState&& base, uint64_t epoch);
         LeaderState(const LeaderState& other) = delete;
         LeaderState &operator=(const LeaderState& other) = delete;
         ~LeaderState() override;
@@ -51,7 +51,6 @@ class LeaderState final : public BrokerState {
         // Request Handling.
         std::unordered_map<uint64_t, uint64_t> last_acked_;
         // Replicated state management.
-        bool quiescent_;
         std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;
         // Liveness tracking
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
