@@ -86,7 +86,7 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
         }
     }
     
-    if(broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
+    if(!is_quiescent() && broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         enter_quiescence();
     }
 
