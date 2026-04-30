@@ -85,7 +85,8 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
             log(LogLevel::INFO, "Appended and applied message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
         }
     }
-    if(broker_map().size() <= BrokerConfig::get().min_brokers_for_operation()) {
+    
+    if(broker_map().size() < BrokerConfig::get().min_brokers_for_operation()) {
         enter_quiescence();
     }
 
@@ -135,7 +136,9 @@ void WorkerState::on_retransmit(const RetransmitMessage& msg) {
     for (auto& entry : msg.retransmitted()) {
         if(entry.index() <= log().latest_log_index()) continue;
         log().append_message(entry);
-        map_index_to_req(entry.index(), entry.req_id());
+        if(entry.sender() == broker().uuid()) {
+            map_index_to_req(entry.index(), entry.req_id());
+        }
         commit_request_id(entry.index());
         apply_entry(entry);
         auto dest = broker_map().fetch(leader_uuid_);

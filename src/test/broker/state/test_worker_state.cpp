@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <string>
 
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/init_state.hpp"
@@ -30,6 +31,15 @@ public:
     }
     static LogState& get_log(BrokerState* state) {
         return static_cast<TestAccessor*>(state)->log();
+    }
+    static bool get_quiescent(BrokerState* state) {
+        return static_cast<TestAccessor*>(state)->is_quiescent();
+    }
+    static void make_quiescence(BrokerState* state) {
+        static_cast<TestAccessor*>(state)->enter_quiescence();
+    }
+    static void make_nonquiescence(BrokerState* state) {
+        static_cast<TestAccessor*>(state)->leave_quiescence();
     }
 };
 
@@ -152,17 +162,20 @@ TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8082));
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
-    
+    EndQuiescenceMessage msg_q(2);
+    worker->on_endquiescence(msg_q);
     // We expect the worker to send a LogAckMessage back
     EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const Message&>())).Times(AnyNumber());
     
     std::vector<Entry> to_append;
-    to_append.emplace_back(1, 1, 0, 0, "msg1");
-    to_append.emplace_back(1, 2, 0, 0, "msg2");
+    to_append.emplace_back(2, 1, 0, 0, "msg1");
+    to_append.emplace_back(2, 2, 0, 0, "msg2");
     
-    auto msg = LogAppendMessage(1, 1, std::move(to_append));
+    auto msg = LogAppendMessage(1, 2, std::move(to_append));
     worker->on_logappend(msg);
+    Logger::get_or().log(LogLevel::INFO, "Map size: "+ std::to_string(TestAccessor::get_map(worker.get()).size()), "TEST");
     
     EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_log_index(), 2u) << "Worker should have appended two entries (indexes 1 and 2)";
 }
@@ -199,7 +212,9 @@ TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
     auto init_state = std::make_unique<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(3, "127.0.0.1", 8082));
     TestAccessor::get_client_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8081));
+    TestAccessor::make_nonquiescence(init_state.get());
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
     // Expect the worker to forward to leader (uuid 1)
