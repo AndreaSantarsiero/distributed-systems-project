@@ -84,9 +84,10 @@ ChatMessage SendReqMessage::msg() const {
 
 SendReqMessage::~SendReqMessage(){};
 
-LogAppendMessage::LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append)
+LogAppendMessage::LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, uint64_t latest_committed, std::vector<Entry>&& to_append)
 : leader_uuid_(leader_uuid)
 , current_epoch_(current_epoch)
+, latest_committed_(latest_committed)
 , to_append_(std::move(to_append)) {}
 
 void LogAppendMessage::get_handled(MessageHandler& handler) const {
@@ -99,13 +100,14 @@ std::size_t LogAppendMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(leader_uuid_);
     serializer.serialize_numeric(current_epoch_);
+    serializer.serialize_numeric(latest_committed_);
     uint16_t entries_size = to_append_.size();
     serializer.serialize_numeric(entries_size);
     std::size_t payload_size = 0;
     for(auto& e : to_append_) {
         payload_size += serialize_entry(serializer, e);
     }
-    return sizeof(id) + sizeof(leader_uuid_) + sizeof(current_epoch_) + sizeof(entries_size) + payload_size;
+    return sizeof(id) + sizeof(leader_uuid_) + sizeof(current_epoch_) + sizeof(latest_committed_) + sizeof(entries_size) + payload_size;
 }
 
 uint64_t LogAppendMessage::leader_uuid() const {
@@ -114,6 +116,10 @@ uint64_t LogAppendMessage::leader_uuid() const {
 
 uint64_t LogAppendMessage::current_epoch() const {
     return current_epoch_;
+}
+
+uint64_t LogAppendMessage::latest_committed() const {
+    return latest_committed_;
 }
 
 const std::vector<Entry>& LogAppendMessage::to_append() const {

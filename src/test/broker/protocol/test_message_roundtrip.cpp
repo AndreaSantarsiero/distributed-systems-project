@@ -137,13 +137,14 @@ TEST(MessageRoundTrip, NewChatMessage) {
 // Messages with vector<Entry> payload
 TEST(MessageRoundTrip, LogAppendMessageEmpty) {
     std::vector<Entry> empty;
-    LogAppendMessage original(1, 5, std::move(empty));
+    LogAppendMessage original(1, 5, 2, std::move(empty));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->leader_uuid(), 1u);
     EXPECT_EQ(casted->current_epoch(), 5u);
+    EXPECT_EQ(casted->latest_committed(), 2u);
     EXPECT_TRUE(casted->to_append().empty());
 }
 
@@ -153,13 +154,14 @@ TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
     entries.emplace_back(0, 1, 0, 0, "second");
     entries.emplace_back(1, 0, 0, 0, "third");
 
-    LogAppendMessage original(99, 1, std::move(entries));
+    LogAppendMessage original(99, 1, 2, std::move(entries));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->leader_uuid(), 99u);
     EXPECT_EQ(casted->current_epoch(), 1u);
+    EXPECT_EQ(casted->latest_committed(), 2u);
 
     const auto& re = casted->to_append();
     ASSERT_EQ(re.size(), 3u);
@@ -225,13 +227,14 @@ TEST(MessageRoundTrip, BrokerMapMessage) {
 
 TEST(MessageRoundTrip, LogSerializeJoin) {
     std::vector<Entry> e{Entry(4, 5, 0, 0, NetDescriptor(10, "WOW", 25565))};
-    LogAppendMessage original(2, 3, std::move(e));
+    LogAppendMessage original(2, 3, 4, std::move(e));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->leader_uuid(), 2u);
     EXPECT_EQ(casted->current_epoch(), 3u);
+    EXPECT_EQ(casted->latest_committed(), 4u);
     auto entry = casted->to_append();
     EXPECT_EQ(entry[0].epoch(), 4);
     EXPECT_EQ(entry[0].index(), 5);
@@ -244,13 +247,14 @@ TEST(MessageRoundTrip, LogSerializeJoin) {
 
 TEST(MessageRoundTrip, LogSerializeLeave) {
     std::vector<Entry> e{Entry(4, 5, 0, 0, (uint64_t)1001)};
-    LogAppendMessage original(2, 3, std::move(e));
+    LogAppendMessage original(2, 3, 5, std::move(e));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<LogAppendMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->leader_uuid(), 2u);
     EXPECT_EQ(casted->current_epoch(), 3u);
+    EXPECT_EQ(casted->latest_committed(), 5u);
     auto entry = casted->to_append();
     EXPECT_EQ(entry[0].epoch(), 4);
     EXPECT_EQ(entry[0].index(), 5);

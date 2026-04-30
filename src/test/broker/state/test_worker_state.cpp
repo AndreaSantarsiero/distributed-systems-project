@@ -99,7 +99,7 @@ TEST_F(WorkerStateTest, ResetsOnHigherEpochFromDifferentLeader) {
     // LogAppend from leader uuid=5 (not our leader) at epoch 2 (higher than ours)
     EXPECT_CALL(mock, reset()).Times(1);
     
-    auto msg = LogAppendMessage(5, 2, {});
+    auto msg = LogAppendMessage(5, 2, 0, {});
     worker->on_logappend(msg);
 }
 
@@ -119,12 +119,15 @@ TEST_F(WorkerStateTest, HeartbeatResetsElectionTimer) {
     
     init_state.reset();
     
+
+    auto latest = TestAccessor::get_log(worker.get()).latest_committed();
+    Logger::get_or().log(LogLevel::WARN, "Latest worker index: "+std::to_string(latest), "TEST");
     // No transition should happen because we keep sending heartbeats
     EXPECT_CALL(mock, transition(_)).Times(0);
     
     // Send heartbeats every 30ms (within the 80-100ms election timeout)
     for (int i = 0; i < 5; i++) {
-        auto heartbeat = LogAppendMessage(1, 1, {});
+        auto heartbeat = LogAppendMessage(1, 1, 0, {});
         worker->on_logappend(heartbeat);
         ctx.run_for(std::chrono::milliseconds(30));
     }
@@ -149,7 +152,7 @@ TEST_F(WorkerStateTest, IgnoresStaleLogAppend) {
     EXPECT_CALL(mock, reset()).Times(0);
     EXPECT_CALL(mock, transition(_)).Times(0);
     
-    auto msg = LogAppendMessage(1, 3, {});
+    auto msg = LogAppendMessage(1, 3, 1, {});
     worker->on_logappend(msg);
 }
 
@@ -173,7 +176,7 @@ TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
     to_append.emplace_back(2, 1, 0, 0, "msg1");
     to_append.emplace_back(2, 2, 0, 0, "msg2");
     
-    auto msg = LogAppendMessage(1, 2, std::move(to_append));
+    auto msg = LogAppendMessage(1, 2, 0, std::move(to_append));
     worker->on_logappend(msg);
     Logger::get_or().log(LogLevel::INFO, "Map size: "+ std::to_string(TestAccessor::get_map(worker.get()).size()), "TEST");
     
@@ -303,7 +306,7 @@ TEST_F(WorkerStateTest, WorkerResetsOnMapDesync) {
     
     EXPECT_CALL(mock, reset()).Times(1);
     
-    worker->on_logappend(LogAppendMessage(1, 1, {}));
+    worker->on_logappend(LogAppendMessage(1, 1, 1, {}));
 }
 
 }

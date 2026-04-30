@@ -93,7 +93,7 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
     
-    auto heartbeat = LogAppendMessage(2, 2, {});
+    auto heartbeat = LogAppendMessage(2, 2, 3, {});
     voter->on_logappend(heartbeat);
 }
 
@@ -185,7 +185,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, transition(_)).Times(1);
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
 
-    voter->on_logappend(LogAppendMessage(2, 2, {}));
+    voter->on_logappend(LogAppendMessage(2, 2, 3, {}));
 }
 
 // Test: Voter appends retransmitted entries to log
@@ -223,7 +223,7 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     
     EXPECT_CALL(mock, reset()).Times(1);
     
-    voter->on_logappend(LogAppendMessage(999, 1, {}));
+    voter->on_logappend(LogAppendMessage(999, 1, 3, {}));
 }
 
 }

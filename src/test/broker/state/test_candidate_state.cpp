@@ -159,7 +159,7 @@ TEST_F(CandidateStateTest, YieldsToLeaderOfHigherTerm) {
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
     
-    auto heartbeat = LogAppendMessage(2, 3, {}); // From leader uuid=2, for term 2
+    auto heartbeat = LogAppendMessage(2, 3, 5, {}); // From leader uuid=2, for term 2
     candidate->on_logappend(heartbeat);
 }
 
@@ -248,7 +248,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, transition(_)).Times(1);
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(0);
     
-    candidate->on_logappend(LogAppendMessage(2, 3, {}));
+    candidate->on_logappend(LogAppendMessage(2, 3, 5, {}));
 }
 
 // Test: Candidate resets when receiving a valid LogAppend from an unknown leader
@@ -261,7 +261,7 @@ TEST_F(CandidateStateTest, CandidateResetsOnMapDesync) {
     
     EXPECT_CALL(mock, reset()).Times(1);
     
-    candidate->on_logappend(LogAppendMessage(999, 3, {}));
+    candidate->on_logappend(LogAppendMessage(999, 3, 5, {}));
 }
 
 }

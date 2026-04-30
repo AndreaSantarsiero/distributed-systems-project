@@ -109,6 +109,8 @@ template<class Entry>
 void LogState<Entry>::first_index(uint64_t first_index) {
     if(first_index <= starting_index_) throw std::logic_error("Cannot go back in index.");
     starting_index_ = first_index;
+    latest_log_index_ = first_index;
+    latest_committed_ = first_index;
 }
 
 template<class Entry>

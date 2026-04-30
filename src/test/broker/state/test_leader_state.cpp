@@ -76,7 +76,7 @@ TEST_F(LeaderStateTest, YieldsToHigherEpochLeader) {
     auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
     
     // Simulate incoming logappend from a different leader (uuid=2) at a higher epoch (epoch=2)
-    auto msg = LogAppendMessage(2, 2, {});
+    auto msg = LogAppendMessage(2, 2, 3, {});
     leader->on_logappend(msg);
 }
 
@@ -93,7 +93,7 @@ TEST_F(LeaderStateTest, IgnoresOwnLogAppend) {
     // No transition should happen when receiving our own LogAppend
     EXPECT_CALL(mock, transition(_)).Times(0);
     
-    auto msg = LogAppendMessage(1, 1, {});
+    auto msg = LogAppendMessage(1, 1, 3, {});
     leader->on_logappend(msg);
 }
 
@@ -134,7 +134,7 @@ TEST_F(LeaderStateTest, IgnoresLowerEpochLogAppend) {
     // No transition for a stale message from epoch 3 (lower than epoch 5)
     EXPECT_CALL(mock, transition(_)).Times(0);
     
-    auto msg = LogAppendMessage(2, 3, {});
+    auto msg = LogAppendMessage(2, 3, 3, {});
     leader->on_logappend(msg);
 }
 
@@ -298,7 +298,7 @@ TEST_F(LeaderStateTest, LeaderResetsOnDesyncedYield) {
     EXPECT_CALL(mock, reset()).Times(1);
     
     // Higher epoch (2) but unknown leader uuid (999)
-    leader->on_logappend(LogAppendMessage(999, 2, {}));
+    leader->on_logappend(LogAppendMessage(999, 2, 2, {}));
 }
 
 }

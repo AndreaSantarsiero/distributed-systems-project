@@ -35,9 +35,10 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     }
 
     this->log(LogLevel::INFO, 
-                    "Received BrokerMap: assigned uuid=" + std::to_string(msg.assigned()) +
+                    "Joining network with uuid=" + std::to_string(msg.assigned()) +
                         ", leader=" + std::to_string(msg.leader()) +
-                        ", map size=" + std::to_string(broker_map().size()));
+                        ", map size=" + std::to_string(broker_map().size()) + 
+                        ", starting index: " + std::to_string(msg.starting()));
 
     // acknowledge the map to the leader using sender() 
     broker().send_to_endpoint(msg.sender(), MapAckMessage{msg.assigned()});

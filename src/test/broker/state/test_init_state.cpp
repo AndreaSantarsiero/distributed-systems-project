@@ -105,7 +105,7 @@ TEST_F(InitStateTest, DoesntTransitionToWorkerOnLogAppend) {
     state->on_map(msg_map);
     
     // After storing the map, the node receives a LogAppend from the leader indicating the network is proceeding
-    auto append_msg = LogAppendMessage(1, 1, {});
+    auto append_msg = LogAppendMessage(1, 1, 1, {});
     state->on_logappend(append_msg);
 }
 

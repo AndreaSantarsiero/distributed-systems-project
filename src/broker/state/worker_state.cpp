@@ -67,22 +67,35 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
         return;
     }
     //Heartbeat ack
-    if (msg.to_append().empty()) {
+    auto on_par = msg.latest_committed() <= log().latest_committed();
+    auto missing = log().latest_log_index() < msg.latest_committed();
+    if (on_par && msg.to_append().empty()) {
         log(LogLevel::DEBUG, "Sending heartbeat ack!");
         broker().send_to(leader_desc.value(), LogAckMessage{broker().uuid(), last_acked_req(), UINT64_MAX, UINT64_MAX});
         return;
     }
 
+    if(missing) {
+        log(LogLevel::INFO, "Network has committed missing log entries, requesting retransmit");
+        broker().send_to(leader_desc.value(), RetransmitRequestMessage(broker().uuid(), log().latest_log_epoch(), log().latest_log_index()));
+    } else if (!on_par) {
+        log(LogLevel::INFO, "Missed commits on present entries, jumping ahead");
+        for(uint64_t i = log().latest_committed() + 1; i <= msg.latest_committed(); i++) {
+            log().commit_message(msg.latest_committed());
+        }
+    }
+
     for(auto& ref : msg.to_append()) {
         broker().send_to(leader_desc.value(), LogAckMessage(broker().uuid(), last_acked_req(),  ref.epoch(), ref.index()));
         if(ref.index() <= log().latest_log_index()) continue;
-        if(ref.sender() == broker().uuid() && ref.req_id() != UINT64_MAX) {
-            log(LogLevel::INFO, "Attempted commit invalid index broker id wow: "+std::to_string(ref.sender()));                                                                
-            map_index_to_req(ref.index(), ref.req_id());
-        }
         if(log().append_message(ref) == LogStatus::OK) {
             apply_entry(ref);
             log(LogLevel::INFO, "Appended and applied message ("+std::to_string(ref.epoch())+","+std::to_string(ref.index())+") to log");
+        } else {
+            break;
+        }
+        if(ref.sender() == broker().uuid() && ref.req_id() != UINT64_MAX) {
+            map_index_to_req(ref.index(), ref.req_id());
         }
     }
     

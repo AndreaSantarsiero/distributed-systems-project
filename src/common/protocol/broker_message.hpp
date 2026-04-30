@@ -64,16 +64,18 @@ class SendReqMessage : public BrokerMessage {
 
 class LogAppendMessage : public BrokerMessage {
     public:
-        LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, std::vector<Entry>&& to_append);
+        LogAppendMessage(uint64_t leader_uuid, uint64_t current_epoch, uint64_t latest_committed, std::vector<Entry>&& to_append);
         void get_handled(MessageHandler& handler) const override;    
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t leader_uuid() const;
+        uint64_t latest_committed() const;
         uint64_t current_epoch() const;
         const std::vector<Entry>& to_append() const;
         ~LogAppendMessage() override;
     private:
         uint64_t leader_uuid_;
         uint64_t current_epoch_;
+        uint64_t latest_committed_;
         std::vector<Entry> to_append_;
 };
 

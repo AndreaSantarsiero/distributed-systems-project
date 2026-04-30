@@ -84,11 +84,12 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             return res;
         } break;
         case message_type::LOG_APPEND: {
-            if(deserializer_.available()<(sizeof(uint64_t)*2 + sizeof(uint16_t))) return invalidate();
+            if(deserializer_.available()<(sizeof(uint64_t)*3 + sizeof(uint16_t))) return invalidate();
             uint64_t leader_uuid;
             deserializer_.deserialize_numeric(leader_uuid);
-            uint64_t current;
+            uint64_t current, latest;
             deserializer_.deserialize_numeric(current);
+            deserializer_.deserialize_numeric(latest);
             uint16_t log_len;
             deserializer_.deserialize_numeric(log_len);
             std::vector<Entry> to_append(log_len);
@@ -96,7 +97,7 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
                 if(!deserialize_entry(ref)) return invalidate();
             }
             valid_ = has_packet();
-            auto res = std::make_unique<LogAppendMessage>(leader_uuid, current, std::move(to_append));
+            auto res = std::make_unique<LogAppendMessage>(leader_uuid, current, latest, std::move(to_append));
             return res;
         } break;
         case message_type::LOG_ACK: {

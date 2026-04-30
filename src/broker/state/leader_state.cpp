@@ -63,6 +63,7 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     for(const auto& pair : broker_map().entries()) {
         descriptors.push_back(pair.second);
     }
+    descriptors.push_back(NetDescriptor(new_uuid, sender.address().to_string(), sender.port()));
     
     this->log(LogLevel::INFO, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
     broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), log().current_epoch(), log().next_index(), std::move(descriptors)});
@@ -315,7 +316,7 @@ void LeaderState::remove_broker(uint64_t uuid, const std::string& reason) {
 
 void LeaderState::log_append_cb() {
     auto copy = log().get_all_since(log().latest_committed()+1);
-    auto msg = LogAppendMessage(broker().uuid(), log().current_epoch(), std::move(copy));
+    auto msg = LogAppendMessage(broker().uuid(), log().current_epoch(), log().latest_committed(), std::move(copy));
     broker().send_broadcast(msg);
     
     auto append_period = BrokerConfig::get().leader_append_t();
