@@ -4,7 +4,6 @@
 #include "broker/network/network.hpp"
 #include "broker/state/broker_state.hpp"
 #include "common/protocol/broker_message.hpp"
-#include "common/utils/lockqueue.hpp"
 
 #include "broker/i_broker.hpp"
 

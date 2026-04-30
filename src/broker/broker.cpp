@@ -1,5 +1,4 @@
 #include "broker/broker.hpp"
-#include "broker/config/broker_config.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
 #include "broker/state/init_state.hpp"
@@ -59,7 +58,7 @@ void Broker::start() {
 
 void Broker::apply_event() {
     while(running_) {
-        auto t = ctx_.poll();
+        ctx_.poll();
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 }
