@@ -1,27 +1,33 @@
 #include "broker/broker.hpp"
+#include "broker/config/broker_config.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
 #include "broker/state/init_state.hpp"
 #include "common/utils/logger.hpp"
 
 #include <boost/asio/associated_allocator.hpp>
-#include <memory>
-#include <span>
-
 #include <boost/asio/dispatch.hpp>
 #include <boost/asio/strand.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/udp.hpp>
 
+#include <chrono>
+#include <cstddef>
+#include <memory>
+#include <span>
+#include <string>
+#include <thread>
+
 
 namespace chat::broker {
 
 Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_addr, uint16_t multicast_port)
-: running_(false), 
-uuid_(UINT64_MAX),
-ctx_(1),
-state_(nullptr), 
-net_() {
+: running_(false)
+, uuid_(UINT64_MAX)
+, current_iter_(0)
+, ctx_(1)
+, state_(nullptr)
+, net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
     state_ = std::make_unique<InitBrokerState>(*this);
     Logger::get_or().log(LogLevel::INFO, "Broker initialized.", "CORE");
@@ -36,7 +42,11 @@ void Broker::start() {
             auto msg = des.get_message();
             if(msg) {
                 msg->set_sender(sender);
-                queue_.push_back(std::move(msg));
+                auto current_iter = iter();
+                ba::dispatch(ctx_, [this, current_iter, msg = std::move(msg)](){
+                    if(!running_ || iter() != current_iter) return;
+                    msg->get_handled(*state_);
+                });
             }
         }
     });
@@ -44,35 +54,33 @@ void Broker::start() {
     Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
 
     apply_event();
-    ctx_.run();
 }
 
 
 void Broker::apply_event() {
-    //FIXME make this async and not busy-waiting.
-    boost::asio::post(ctx_, [this](){
-        if(!running_) {
-            Logger::get_or().log(LogLevel::INFO, "Stopping event loop.", "CORE");
-            return;
-        }
-        if(!queue_.empty()) {
-            auto ref = queue_.pop_front();
-            if(ref) {
-                ref->get_handled(*state_);
-            }
-        } 
-        apply_event();
-    });
+    while(running_) {
+        auto t = ctx_.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
 }
 
 void Broker::stop() {
     running_ = false;
+    new_iter();
     ctx_.stop();
+}
+
+std::size_t Broker::iter() {
+    return current_iter_;
+}
+
+void Broker::new_iter() {
+    current_iter_++;
 }
 
 void Broker::reset() {
     auto new_state = std::make_unique<InitBrokerState>(*this);
-    queue_.clear();
+    new_iter();
     transition(std::move(new_state));
     set_uuid(UINT64_MAX);
 }

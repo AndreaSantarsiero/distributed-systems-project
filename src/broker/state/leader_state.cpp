@@ -106,7 +106,7 @@ void LeaderState::on_logappend(const LogAppendMessage& msg) {
 void LeaderState::on_logack(const LogAckMessage& msg) {
     // Update liveness tracking
     if(!broker_map().fetch(msg.uuid()).has_value()) {
-        log(LogLevel::INFO, "Got ack from non existant broker uuid: "+std::to_string(msg.uuid()));
+        log(LogLevel::DEBUG, "Got ack from non existant broker uuid: "+std::to_string(msg.uuid()));
         return;
     }
     last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
@@ -127,7 +127,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     }
 
     if(msg.index() <= log().latest_committed()) {
-        log(LogLevel::INFO, "Recieved ack for already committed entry ("+std::to_string(msg.epoch())+"."+std::to_string(msg.index())+") from uuid: "+std::to_string(msg.uuid()));
+        log(LogLevel::DEBUG, "Recieved ack for already committed entry ("+std::to_string(msg.epoch())+"."+std::to_string(msg.index())+") from uuid: "+std::to_string(msg.uuid()));
         return;
     }
 
@@ -147,6 +147,7 @@ void LeaderState::on_logack(const LogAckMessage& msg) {
     for(std::size_t i = log().latest_committed() + 1; i <= log().latest_log_index(); i++) {
         if(acks_[i].size() < maj) break;
         log().commit_message(i);
+        log(LogLevel::INFO, "Committing index: "+std::to_string(i));
         broker().send_broadcast(LogCommitMessage(broker().uuid(), log().current_epoch(), i));
         commit_request_id(i);
         acks_.erase(i);
@@ -306,6 +307,7 @@ void LeaderState::check_quorum() {
 
 
 void LeaderState::remove_broker(uint64_t uuid, const std::string& reason) {
+    if(!broker_map().fetch(uuid).has_value()) return;
     broker_map().remove(uuid);
     last_ack_time_.erase(uuid);
     log().new_epoch(log().current_epoch()+1);
