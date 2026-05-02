@@ -32,13 +32,13 @@ Act of a newly created broker starting up and integrating itself in an already r
 
 ## Normal Operation:
 
-FIXME make new spec to reflect request handling.
-
-Clients communicate with any broker on the network, be it the leader or any other worker broker. They send [A new chat message request](#newchatmessage) to any broker, which will propagate it to the leader if it isn't one, which will then move on to possibly change the chat state accordingly.
-
 Workers do not change their own replicated states out of their own accord, but instead await confirmation upon each action from the leader.
 
-The leader periodically broadcasts a [List of new messages to append to the local replicated log](#logappendmessage) with a period of [AppendT](#appendt), containing all uncommited messages that may lack acks, this list may be empty if no messages occurred and is used as a keepalive.
+Clients communicate with any broker on the network, be it the leader or any other worker broker. They send [A new chat message request](#clientsendrequestmessage) to any broker, which will generate a local request id with which it will forward a [Request to the leader to append the client's message](#sendreqmessage), the leader mantains a record of all last-appended request ids for each broker, allowing it to detect in-order arrival of requests, upon successful arrival of an in-order request, the leader will append it to the log and propagate it with a [LogAppendMessage](#logappendmessage), Entries appended to the log include the uuid of the broker that generated them, and a request id if applicable, joins and leaves from the network are also appended to the log in order to maintain a consistent map of the brokers composing the network.
+
+Upon receiving a new entries where the sender uuid matches their own, a broker maps the log index to the request id, allowing it to eventually ack the request to the clients when the entry is definitively committed, allowing for sequential ordering of client messages across the whole broker network. 
+
+The leader periodically broadcasts a [List of new messages to append to the local replicated log](#logappendmessage) with a period of [AppendT](#appendt), containing all uncommited messages that may lack acks, this list may be empty if no messages occurred and is used as a keepalive, the message also includes the last committed message on the leader's log, which may be used to issue [Retransmit request](#retransmitrequest) of missed entries by the worker brokers.
 
 Upon receival of Log entries that were not appended before, the clients will reply with an ack concering each added entry.
 
@@ -61,7 +61,7 @@ Upon startup a broker will periodically broadcast a [Discovery Message](#discove
 Three cases may happen then:
 
 ### Case 1
-Upon receival an active leader receives the message and replies with a [Map of the Currently active brokers](#brokermapmessage), and a new uuid given by the leader, and, after the new broker acked it, will broadcast to the entire network a [Join commit message](#brokerjoinmessage), signaling to all the other brokers a new one has joined the network, marking the start of a new epoch, upon receival of the join commit message, the new broker knows its join has completed and can now reliably partecipate in elections and replicate the new messages.
+Upon receival an active leader receives the message and replies with a [Map of the Currently active brokers](#brokermapmessage), and a new uuid given by the leader, and, after the new broker acked it, an entry detailing the join will be appended to the replicated log, signaling to all the other brokers a new one has joined the network, marking the start of a new epoch.
 
 During any step of this process the new broker will start a new timer, with the same DiscoveryExpireDuration, upon expiration the broker will assume the leader has crashed and will repeat the discovery process from scratch to either integrate into the network as soon as the election has finished, or segueing into [Case 3](#case-3)
 
@@ -73,76 +73,75 @@ Brokers are present, but not in enough number to be fault reliant (Minimum is 3)
 
 ## Broker Network Mantainance
 
-The leader of a normally operating network will keep track of every worker member of the network, if no keep alives have been sent the worker is assumed dead and a [Leave Message](#brokerleavemessage), will be broadcast to all brokers, marking start of a new epoch.
+The leader of a normally operating network will keep track of every worker member of the network, by using the acks to the log append messages as keep alives, if a broker timeouts a leave entry will be appended to the log to propagate the new state of the broker network, a broker may gracefully leave by broadcasting a [BrokerLeaveMessage](#brokerleavemessage), which will be forwarded to the leader and then applied as normal.
 This process may happen even if a broker crashes during an election, in that case the new leader will posthumously timeout and then signal to the rest of the network a new epoch.
-If by leaving a broker leaves the network too small to restart, the leader holds the state, and upon regaining the necessary numbers will send a [Signal](#endquiescencemessage) to restart operation, if the one crashing to leave the network too small is the leader, the two workers will either choose the most recent log or the highest id in case of log parity, and then go quiescent. TBD special messages to discern.
+If by leaving a broker leaves the network too small to restart, the leader holds the state, and upon regaining the necessary numbers will send a [Signal](#endquiescencemessage) to restart operation, if the one crashing to leave the network too small is the leader, the two workers will either choose the most recent log or the highest id in case of log parity, and then go quiescent.
 
-## Client - Server interaction
-
-TBD
-
-# Messages WIP (Handled by broker, check [client protocol file for messages handled by broker](CLIENT_PROTOCOL.md#messages-wip))
+# Messages WIP (Received by broker, check [client protocol file for messages received by client](CLIENT_PROTOCOL.md#messages-wip))
 
 Every message is preceded by a byte indicating its type and id, so any message structure can be checked and verified to be correct.
 
 ## Sent by brokers.
 
-### NewChatMessage
+### SendReqMessage
 W -> L (will be forwarded to leader if needed)
     - uint64_t uuid - uuid of worker sending message
+    - uint64_t req_id - broker side request id 
+`   - uint64_t last_acked - broker last request for which an index has been associated
     - std::string message - Message to add to chat
 
 ### LogAppendMessage 
 L -> W broadcast
 
     /* EntryData = variant of (std::string (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
-    /* Entry = {uint64_t epoch, uint64_t index, EntryData}*/
-    - uint64_t leader_uuid 
-    - uint64_t current_epoch
+    /* Entry = {uint64_t epoch, uint64_t index, uint64_t sender, uint64_t request_id, EntryData}*/
+    - uint64_t leader_uuid - current leader uuid
+    - uint64_t current_epoch - current leader epoch
+    - uint64_t latest_committed - latest committed message on leader log
     - std::vector<Entry> - vector of uncommited entries
 
 ### LogAckMessage
 W -> L point 2 point
 
     - uint64_t uuid - id of worker acking
-    /* Log index of entry to ack */
-    - uint64_t epoch
-    - uint64_t index
+    - uint64_t last_acked - last acked request on worker side
+    - uint64_t epoch - broker epoch at time of ack
+    - uint64_t index - index of entry to ack, UINT64_MAX if none to ack exist
 
 ### LogCommitMessage
 L -> W point 2 point
 
-    /* Log index of entry to commit */
-    - uint64_t epoch
-    - uint64_t index
+     - uint64_t leader_uuid - current leader uuid
+    - uint64_t epoch - epoch on leader at time of commit
+    - uint64_t index - index of entry to commit
 
 ### RetransmitRequestMessage
 W -> L point 2 point
 
     - uint64_t uuid - id of worker requesting
-    /* Log index of first entry to retransmit */
-    - uint64_t epoch
-    - uint64_t index
+    - uint64_t epoch - epoch on worker at time of request
+    - uint64_t index - last index on worker log
 
 ### RetransmitMessage
 L -> W point 2 point
 
     /* EntryData = variant of (std::string (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
-    /* Entry = {uint64_t epoch, uint64_t index, EntryData}*/
+    /* Entry = {uint64_t epoch, uint64_t index, uint64_t sender, uint64_t request_id, EntryData}*/
+    - uint64_t leader_uuid - uuid of sender
     - std::vector<Entry> - vector of retransmitted entries
 
 ### RequestVoteMessage
 W -> W broadcast
 
-    - uint64_t uuid - id of worker requesting vote
-    /* Log index of requester */
-    - uint64_t epoch
-    - uint64_t index
+    - uint64_t uuid - id of broker requesting vote
+    - uint64_t term - term on broker at time of request
+    - uint64_t index - latest index on broker log
 
 ### VoteAckMessage
 W -> W point 2 point
 
     - uint64_t uuid - id of worker acking vote
+    - uint64_t term - term of vote ack
 
 ### DiscoveryMessage
 W -> L broadcast
@@ -153,8 +152,10 @@ W -> L broadcast
 L -> W point 2 point 
 
     /* NetDescriptor = {uint64_t uuid, std::string address, uint16_t port} */
-    - uint64_t uuid - uuid the leader assigned the new broker.
-    - uint64_t lead - uuid of current leader.
+    - uint64_t assigned - uuid the leader assigned the new broker
+    - uint64_t leader - uuid of current leader
+    - uint64_t epoch - epoch after join
+    - uint64_t starting - index of worker's corresponding join message
     - std::vector<NetDescriptor> - list of brokers active as of now.
     /* Map built by broker iterating through vec, to simplify serialization */
 
@@ -163,17 +164,10 @@ W -> L point 2 point
 
     - uint64_t uuid - repeating the new uuid to leader, confirm agreement
 
-### BrokerJoinMessage
-L -> W broadcast
-
-    - uint64_t uuid - uuid the leader assigned the new broker.
-    - std::string addr - new broker address.
-    - uint16_t port - new broker port.
-
 ### BrokerLeaveMessage
 L -> W point 2 point
 
-    - uint64_t uuid - broker that left
+    - uint64_t uuid - broker that is leaving
 
 ### EndQuiescenceMessage
 L -> W point 2 point
@@ -200,7 +194,7 @@ C -> W point 2 point
 C -> W point 2 point
 
     - uint64_t client_uuid - uuid to properly validate request is coming from a connected user
-    - uint64_t client_reqid - client - side request id to keep order of client messages.
+    - uint64_t reqid - client-side request id to keep order of client messages.
     - std::string message - string to send to all other users on the chat
 
 ### ClientDisconnectionRequest

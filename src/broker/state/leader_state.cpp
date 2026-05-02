@@ -217,7 +217,7 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
         return;
     }
     auto new_state = std::make_unique<VoterState>(
-        std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
+        std::move(*this), msg.uuid(), msg.term(), msg.log_index()
     );
     b.transition(std::move(new_state));
     b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));

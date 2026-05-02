@@ -252,10 +252,10 @@ TEST(Serialization, RetransmitRequestMessageSize) {
 
 // Messages with four uint64_t fields: type(1) + 4*field(8) = 33
 TEST(Serialization, RequestVoteMessageSize) {
-    RequestVoteMessage msg(5, 10, 15, 20);
+    RequestVoteMessage msg(5, 10, 20);
     std::vector<uint8_t> buf(64, 0);
     auto written = msg.serialize(buf);
-    EXPECT_EQ(written, 33u);
+    EXPECT_EQ(written, 25u);
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::REQUEST_VOTE));
 }
 

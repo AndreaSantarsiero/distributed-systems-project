@@ -178,22 +178,20 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
             broker().reset();
             return;
         }
-        auto log_epoch = log().latest_log_epoch();
         auto log_index = log().latest_log_index();
         auto new_state = std::make_unique<VoterState>(
-            std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index()
+            std::move(*this), msg.uuid(), msg.term(), msg.log_index()
         );
         b.transition(std::move(new_state));
         b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
-        b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), log_epoch, log_index));
+        b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), msg.term(), log_index));
     } else {
         this->log(LogLevel::INFO, "Received a vote request from an inferior candidate, becoming candidate for term: " + std::to_string(msg.term()+1));
         auto& b = broker();
-        auto log_epoch = log().latest_log_epoch();
         auto log_index = log().latest_log_index();
         auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1);
         b.transition(std::move(new_state));
-        b.send_broadcast(RequestVoteMessage(b.uuid(), msg.term()+1, log_epoch, log_index));
+        b.send_broadcast(RequestVoteMessage(b.uuid(), msg.term()+1, log_index));
     }
 }
 
@@ -276,11 +274,10 @@ void WorkerState::on_leader_timeout() {
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(log().current_epoch() + 1));
     auto& b = broker();
     auto epoch = log().current_epoch();
-    auto log_epoch = log().latest_log_epoch();
     auto log_index = log().latest_log_index();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), epoch + 1);
     b.transition(std::move(new_state));
-    b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log_epoch, log_index});
+    b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log_index});
 }
 
 WorkerState::~WorkerState() {

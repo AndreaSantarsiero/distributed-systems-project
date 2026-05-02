@@ -38,7 +38,7 @@ Clients keep track of their requests with a local req_id used by the broker to m
 
 To receive messages, the client's [KeepAlives](BROKER_PROTOCOL.md#ClientKeepAliveMessage) will include the latest committed index in the log, upon which the broker shall reply with the [list of committed messages](#ClientCommittedSinceMessage) since that index, the list can possibly be empty, and will simply serve to reset the timeout timer.
 
-# Messages WIP (Handled by client, check [broker protocol file for messages handled by broker](BROKER_PROTOCOL.md#messages-wip))
+# Messages WIP (Received by client, check [broker protocol file for messages received by broker](BROKER_PROTOCOL.md#messages-wip))
 
 Every message is preceded by a byte indicating its type and id, so any message structure can be checked and verified to be correct.
 
@@ -52,6 +52,7 @@ B -> C point 2 point
 B -> C point 2 point
 
     - uint64_t req_id - client request id identifying message.
+    - bool result - whether the request was refused (false) or accepted (true).
 
 ### ClientCommittedSinceMessage
 B -> C point 2 point

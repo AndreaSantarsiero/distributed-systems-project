@@ -282,7 +282,7 @@ TEST_F(LeaderStateTest, RequestVoteFastForward) {
     }));
     
     // Received vote request from broker 2 with a much higher term and index
-    leader->on_requestvote(RequestVoteMessage(2, 5, 5, 100));
+    leader->on_requestvote(RequestVoteMessage(2, 5, 100));
 }
 
 // Test: Leader yields to a higher epoch leader but the higher epoch leader is not in map

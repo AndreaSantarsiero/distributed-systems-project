@@ -246,7 +246,7 @@ TEST_F(WorkerStateTest, WorkerBecomesVoter) {
     }));
     
     // Another broker (uuid 3) starts an election with term 2
-    auto msg = RequestVoteMessage(3, 2, 1, 10);
+    auto msg = RequestVoteMessage(3, 2, 10);
     worker->on_requestvote(msg);
 }
 

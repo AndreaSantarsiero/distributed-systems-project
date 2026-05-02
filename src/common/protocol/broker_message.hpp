@@ -141,18 +141,16 @@ class RetransmitMessage : public BrokerMessage {
 
 class RequestVoteMessage : public BrokerMessage {
     public:
-        RequestVoteMessage(uint64_t uuid, uint64_t term, uint64_t log_epoch, uint64_t log_index);
+        RequestVoteMessage(uint64_t uuid, uint64_t term, uint64_t log_index);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t uuid() const;
         uint64_t term() const;
-        uint64_t log_epoch() const;
         uint64_t log_index() const;
         ~RequestVoteMessage() override;
     private:
         uint64_t uuid_;
         uint64_t term_;
-        uint64_t log_epoch_;
         uint64_t log_index_;
 };
 

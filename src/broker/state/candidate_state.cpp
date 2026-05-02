@@ -70,7 +70,7 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     if(!better) {
         this->log(LogLevel::INFO, "Someone worse on higher term, matching and sending request_vote." + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
         term_ = msg.term();
-        broker().send_broadcast(RequestVoteMessage(broker().uuid(), term_, log().latest_log_epoch(), log().latest_log_index()));
+        broker().send_broadcast(RequestVoteMessage(broker().uuid(), term_, log().latest_log_index()));
         return;
     }
     this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
@@ -84,7 +84,7 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     auto e = log().latest_log_epoch();
     auto i = log().latest_log_index();
     
-    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_epoch(), msg.log_index());
+    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_index());
     broker().transition(std::move(new_state));
     
     b.send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
@@ -178,11 +178,10 @@ void CandidateState::on_election_timeout() {
     }
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
-    auto e = log().latest_log_epoch();
     auto i = log().latest_log_index();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, times_+1);
     broker().transition(std::move(new_state));
-    b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, e, i});
+    b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, i});
 }
 
 CandidateState::~CandidateState() {
