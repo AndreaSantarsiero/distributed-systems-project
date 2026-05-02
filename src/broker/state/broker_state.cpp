@@ -9,6 +9,7 @@
 #include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
 
+#include <boost/system/detail/error_code.hpp>
 #include <chrono>
 #include <cstdint>
 #include <string>
@@ -27,8 +28,30 @@ BrokerState::BrokerState(IBroker& broker)
 , net_map_()
 , quiescent_(true)
 , client_map_()
+, last_client_keepalive_()
 , client_liveness_timer_(broker_.ctx()) {
     client_liveness_cb();
+}
+
+BrokerState::BrokerState(BrokerState&& other)
+: broker_(other.broker_) 
+, log_state_(std::move(other.log_state_))
+, net_map_(std::move(other.net_map_))
+, quiescent_(std::move(other.quiescent_))
+, pending_reqs_(std::move(other.pending_reqs_))
+, index_to_req_(std::move(other.index_to_req_))
+, breq_to_clientreq_(std::move(other.breq_to_clientreq_))
+, acked_req_id_(std::move(other.acked_req_id_))
+, client_map_(std::move(other.client_map_))
+, client_req_status_(std::move(other.client_req_status_))
+, last_client_keepalive_(std::move(other.last_client_keepalive_))
+, client_liveness_timer_(std::move(other.client_liveness_timer_)) {
+    client_liveness_timer_.cancel();
+    client_liveness_cb();
+}
+
+void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
+    Logger::get_or().log(lvl, msg, name());
 }
 
 IBroker& BrokerState::broker() {
@@ -47,8 +70,42 @@ BrokerMap& BrokerState::broker_map() {
     return net_map_;
 }
 
-BrokerMap& BrokerState::client_map() {
-    return client_map_;
+void BrokerState::apply_entry(const Entry& entry) {
+    switch(entry.type()){
+        case Entry::Type::MSG: {
+            auto str = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
+            log(LogLevel::INFO, "Message: "+str);
+            break;
+        }
+        case Entry::Type::JOIN: {
+            auto bd = std::get<static_cast<uint8_t>(Entry::Type::JOIN)>(entry.data());
+            log(LogLevel::INFO, "UUID: "+std::to_string(bd.uuid())+" Joined with addr/port: "+bd.address()+"/"+std::to_string(bd.port()));
+            broker_map().add(bd.uuid(), bd);
+            break;
+        }
+        case Entry::Type::LEAVE: {
+            auto uuid = std::get<static_cast<uint8_t>(Entry::Type::LEAVE)>(entry.data());
+            log(LogLevel::INFO, "UUID: "+std::to_string(uuid)+" Left");
+            broker_map().remove(uuid);
+            break;
+        }
+    }
+}
+
+bool BrokerState::is_quiescent() const {
+    return quiescent_;
+}
+
+void BrokerState::enter_quiescence() {
+    if(quiescent_) this->log(LogLevel::INFO, "Was already quiescent!");
+    else this->log(LogLevel::INFO, "Lost quorum. Entering quiescence");
+    quiescent_ = true;
+}
+
+void BrokerState::leave_quiescence() {
+    if(!quiescent_) this->log(LogLevel::INFO, "Was already not in quiescence");
+    else this->log(LogLevel::INFO, "Restored quorum. Leaving quiescence");
+    quiescent_ = false;
 }
 
 std::vector<SendReqMessage>& BrokerState::get_pending_requests() {
@@ -99,6 +156,18 @@ void BrokerState::commit_request_id(uint64_t index) {
     }
 }    
 
+uint64_t BrokerState::generate_next_broker_req() const {
+    return acked_req_id_ + pending_reqs_.size() + 1;
+}
+
+uint64_t BrokerState::last_acked_req() const {
+    return acked_req_id_;
+}
+
+BrokerMap& BrokerState::client_map() {
+    return client_map_;
+}
+
 uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) {
     auto [latest_acked, how_many] = client_req_status_[msg.client_uuid()];
     auto client_desc = client_map_.fetch(msg.client_uuid()).value();
@@ -111,71 +180,30 @@ uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) 
         return UINT64_MAX;
     }
     auto id = generate_next_broker_req();
-    pending_reqs_.emplace_back(broker().uuid(), id, last_acked_req(), msg.msg());
+    pending_reqs_.emplace_back(broker().uuid(), id, acked_req_id_, msg.msg());
     breq_to_clientreq_[id] = std::pair(msg.client_uuid(), msg.req_id());
     client_req_status_[msg.client_uuid()].second++;
     return id;
-}
-
-uint64_t BrokerState::generate_next_broker_req() const {
-    return acked_req_id_ + pending_reqs_.size() + 1;
-}
-
-uint64_t BrokerState::last_acked_req() const {
-    return acked_req_id_;
-}
-
-void BrokerState::apply_entry(const Entry& entry) {
-    switch(entry.type()){
-        case Entry::Type::MSG: {
-            auto str = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
-            log(LogLevel::INFO, "Message: "+str);
-            break;
-        }
-        case Entry::Type::JOIN: {
-            auto bd = std::get<static_cast<uint8_t>(Entry::Type::JOIN)>(entry.data());
-            log(LogLevel::INFO, "UUID: "+std::to_string(bd.uuid())+" Joined with addr/port: "+bd.address()+"/"+std::to_string(bd.port()));
-            broker_map().add(bd.uuid(), bd);
-            break;
-        }
-        case Entry::Type::LEAVE: {
-            auto uuid = std::get<static_cast<uint8_t>(Entry::Type::LEAVE)>(entry.data());
-            log(LogLevel::INFO, "UUID: "+std::to_string(uuid)+" Left");
-            broker_map().remove(uuid);
-            break;
-        }
-    }
-}
-
-bool BrokerState::is_quiescent() const {
-    return quiescent_;
-}
-
-void BrokerState::enter_quiescence() {
-    if(quiescent_) this->log(LogLevel::INFO, "Was already quiescent!");
-    else this->log(LogLevel::INFO, "Lost quorum. Entering quiescence");
-    quiescent_ = true;
-}
-
-void BrokerState::leave_quiescence() {
-    if(!quiescent_) this->log(LogLevel::INFO, "Was already not in quiescence");
-    else this->log(LogLevel::INFO, "Restored quorum. Leaving quiescence");
-    quiescent_ = false;
-}
-
-void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
-    Logger::get_or().log(lvl, msg, name());
 }
 
 void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     auto uuid = client_map_.next_uuid();
     auto bd = NetDescriptor(uuid, msg.sender().address().to_string(), msg.sender().port());
     client_map_.add(uuid, bd);
-    last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
     client_req_status_[uuid] = std::pair(0, 0);
     log(LogLevel::INFO, "Client connected from: "+msg.sender().address().to_string()+":"+std::to_string(msg.sender().port())+", given uuid: "+std::to_string(uuid)+", total clients: "+std::to_string(client_map_.size()));
     broker().send_to_endpoint(msg.sender(), client::ConnectionAckMessage(uuid, log().latest_committed()));
+    reset_liveness_timestamp(uuid);
 };
+
+void BrokerState::on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) {
+    if(!client_map_.fetch(msg.client_uuid()).has_value()) {
+        log(LogLevel::WARN, "Invalid client uuid: "+std::to_string(msg.client_uuid())+" tried to disconnect.");
+        return;
+    }
+    log(LogLevel::INFO, "Client uuid: "+std::to_string(msg.client_uuid())+" gracefully disconnected.");
+    disconnect_client(msg.client_uuid());
+}
 
 void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
     auto client_it = client_map_.fetch(msg.client_uuid());
@@ -184,6 +212,7 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
         return;
     }
     auto latest_ack = client_req_status_[msg.client_uuid()].first;
+    reset_liveness_timestamp(msg.client_uuid());
     log(LogLevel::DEBUG, "Keep Alive received from client uuid: "+std::to_string(msg.client_uuid()));
     if(msg.oldest_req() > 0 && msg.oldest_req() <= latest_ack) {
         log(LogLevel::INFO, "Sent client uuid: "+std::to_string(client_it->uuid())+" a cumulative ack to request id: "+std::to_string(latest_ack));
@@ -204,18 +233,13 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
     broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_committed(), std::move(copy)));
 }
 
-void BrokerState::on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) {
-    if(!client_map_.fetch(msg.client_uuid()).has_value()) {
-        log(LogLevel::WARN, "Invalid client uuid: "+std::to_string(msg.client_uuid())+" tried to disconnect.");
+void BrokerState::reset_liveness_timestamp(uint64_t client_uuid) {
+    if(!client_map_.fetch(client_uuid).has_value()) {
+        Logger::get_or().log(LogLevel::DEBUG, "Tried refreshing invalid client: "+std::to_string(client_uuid)+"'s timestamp");
         return;
     }
-    log(LogLevel::INFO, "Client uuid: "+std::to_string(msg.client_uuid())+" gracefully disconnected.");
-    disconnect_client(msg.client_uuid());
-}
-
-void BrokerState::reset_liveness_timestamp(uint64_t client_uuid) {
-    if(!client_map_.fetch(client_uuid).has_value()) return;
-    last_client_keepalive_[client_uuid] = std::chrono::steady_clock::now();
+    last_client_keepalive_.insert_or_assign(client_uuid, std::chrono::steady_clock::now());
+    Logger::get_or().log(LogLevel::INFO, "KA size: "+std::to_string(last_client_keepalive_.size()));
 }
 
 void BrokerState::disconnect_client(uint64_t client_uuid) {
@@ -227,13 +251,16 @@ void BrokerState::disconnect_client(uint64_t client_uuid) {
 }
 
 void BrokerState::client_liveness_cb() {
+    Logger::get_or().log(LogLevel::INFO, "Checking client liveness...", "BASE");
     auto now = std::chrono::steady_clock::now();
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
-
     // Check clients
+    Logger::get_or().log(LogLevel::INFO, " Clients found: "+std::to_string(this->last_client_keepalive_.size()));
     std::vector<uint64_t> dead_clients;
-    for (const auto& [uuid, last_ack] : last_client_keepalive_) {
-        if (now - last_ack > timeout) {
+    for (auto& [uuid, last_ka] : last_client_keepalive_) {
+        std::chrono::duration elapsed = now - last_ka;
+        log(LogLevel::INFO, "client: "+std::to_string(uuid)+" current timeout: "+std::to_string(elapsed.count()/10000000)+"ms");
+        if (now - last_ka > timeout) {
             dead_clients.push_back(uuid);
         }
     }

@@ -24,7 +24,7 @@ class BrokerState : public MessageHandler {
         virtual ~BrokerState();
     protected:
         BrokerState(IBroker& broker);
-        BrokerState(BrokerState&& other) = default;
+        BrokerState(BrokerState&& other);
         BrokerState &operator=(BrokerState&& other) = delete;
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
@@ -49,7 +49,6 @@ class BrokerState : public MessageHandler {
         // -- Client Handling
         BrokerMap& client_map();
         uint64_t store_client_request(const ClientSendRequestMessage& msg);
-        std::unordered_map<uint64_t, uint64_t>& client_acked_req_ids();
         void on_clientconnreq(const ClientConnectionRequestMessage& msg) override;
         void on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) override;
         void on_clientkeepalive(const ClientKeepAliveMessage &msg) override;
