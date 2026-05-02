@@ -95,7 +95,8 @@ public:
     void on_commsince(const CommittedSinceMessage& msg) override {
         reset_liveness_timer();
         latest_committed_.store(msg.latest_index());
-        Logger::get_or().log(LogLevel::INFO, "Received commited since", "CLIENT");
+        if(msg.uncommitted().empty()) Logger::get_or().log(LogLevel::DEBUG, "Received empty commited since", "CLIENT");
+        else Logger::get_or().log(LogLevel::DEBUG, "Received "+std::to_string(msg.uncommitted().size())+" uncommitted messages.", "CLIENT");
         std::lock_guard l(snapshot_mtx_);
         for (const auto& entry : msg.uncommitted()) {
             if (entry.type() == ClientEntry::Type::MSG && entry.data().has_value()) {
