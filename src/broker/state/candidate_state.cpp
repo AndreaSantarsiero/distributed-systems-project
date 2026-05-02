@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <random>
+#include <string>
 
 namespace chat::broker {
 
@@ -173,10 +174,11 @@ void CandidateState::reset_election_timer() {
 
 void CandidateState::on_election_timeout() {
     if(times_ == MAX_TIMES) {
+        this->log(LogLevel::INFO, "Tried for the max amount of times to be elected, network is less than two and no agreement can be guaranteed, resetting.");
         broker().reset();
         return;
     }
-    this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
+    this->log(LogLevel::INFO, "Election timeout, trying again: (term=" + std::to_string(term_ + 1) + ", retry #"+std::to_string(times_+1)+")");
     auto& b = broker();
     auto i = log().latest_log_index();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, times_+1);
