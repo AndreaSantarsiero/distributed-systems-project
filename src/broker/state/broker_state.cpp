@@ -176,8 +176,10 @@ uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) 
         broker().send_to(client_desc, client::SendRequestAckMessage(latest_acked, true));
         return UINT64_MAX;
     } else if(msg.req_id() != latest_acked + how_many + 1) {
-        log(LogLevel::INFO, "Received out of order request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid()));
+        log(LogLevel::INFO, "Received out of order request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid())+" (last acked: "+std::to_string(latest_acked)+", req_id: "+std::to_string(msg.req_id())+"), dropped!");
         return UINT64_MAX;
+    } else {
+        log(LogLevel::INFO, "Received request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid()));
     }
     auto id = generate_next_broker_req();
     pending_reqs_.emplace_back(broker().uuid(), id, acked_req_id_, msg.msg());
