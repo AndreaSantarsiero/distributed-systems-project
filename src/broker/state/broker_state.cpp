@@ -102,12 +102,11 @@ uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) 
     auto [latest_acked, how_many] = client_req_status_[msg.client_uuid()];
     auto client_desc = client_map_.fetch(msg.client_uuid()).value();
     if(msg.req_id() <= latest_acked) {
-        log(LogLevel::WARN, "Received duplicate from client uuid: "+std::to_string(msg.client_uuid())+", sending cumulative ack");
+        log(LogLevel::DEBUG, "Received duplicate from client uuid: "+std::to_string(msg.client_uuid())+", sending cumulative ack");
         broker().send_to(client_desc, client::SendRequestAckMessage(latest_acked, true));
         return UINT64_MAX;
-    }
-    if(msg.req_id() != latest_acked + how_many + 1) {
-        log(LogLevel::WARN, "Received out of order request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid()));
+    } else if(msg.req_id() != latest_acked + how_many + 1) {
+        log(LogLevel::INFO, "Received out of order request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid()));
         return UINT64_MAX;
     }
     auto id = generate_next_broker_req();

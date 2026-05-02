@@ -175,11 +175,11 @@ void LeaderState::on_sendreq(const SendReqMessage& msg) {
     }
 
     if(msg.req_id() < last_acked) {
-        log(LogLevel::WARN, "Received obsolete send request from broker uuid: "+std::to_string(msg.uuid())+", dropped!");
+        log(LogLevel::DEBUG, "Received obsolete send request from broker uuid: "+std::to_string(msg.uuid())+", dropped!");
         return;
     }
     else if(msg.req_id() != last_acked + 1) {
-        log(LogLevel::WARN, "Received out of order send request from broker uuid: "+std::to_string(msg.uuid())+", dropped!");
+        log(LogLevel::INFO, "Received out of order send request from broker uuid: "+std::to_string(msg.uuid())+", dropped!");
         return;
     } 
 

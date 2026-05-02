@@ -123,6 +123,7 @@ void InitBrokerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
         log(LogLevel::WARN, "Received request from invalid client uuid: "+std::to_string(msg.client_uuid())+", dropped");
         return;
     }
+    log(LogLevel::WARN, "Refusing request from client uuid: "+std::to_string(msg.client_uuid())+", quiescence!");
     broker().send_to(client_desc.value(), client::SendRequestAckMessage(msg.req_id(), false));
 }
 

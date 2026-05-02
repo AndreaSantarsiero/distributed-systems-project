@@ -129,6 +129,7 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
         return;
     }
     reset_liveness_timestamp(msg.client_uuid());
+    //FIXME refuse if in quiescence.
     store_client_request(msg);
 }
 
