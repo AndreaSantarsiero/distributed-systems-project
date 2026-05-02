@@ -25,13 +25,6 @@ TEST(DeserializerErrors, EmptyPacket) {
     test_invalid_buffer(buf);
 }
 
-TEST(DeserializerErrors, MapAckMessageTruncated) {
-    // Requires type (1 byte) + uuid (8 bytes) = 9 bytes, but we provide only 5
-    std::vector<uint8_t> buf(5, 0);
-    buf[0] = static_cast<uint8_t>(message_type::MAP_ACK);
-    test_invalid_buffer(buf);
-}
-
 TEST(DeserializerErrors, LogAppendMessageTruncated) {
     // Requires type(1) + leader_uuid(8) + current_epoch(8) + entries_size(2) = 19 bytes
     std::vector<uint8_t> buf(18, 0);

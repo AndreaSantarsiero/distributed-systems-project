@@ -17,7 +17,6 @@ class MessageHandler
         virtual void on_voteack(const VoteAckMessage& msg);
         virtual void on_discovery(const DiscoveryMessage& msg);
         virtual void on_map(const BrokerMapMessage& msg);
-        virtual void on_mapack(const MapAckMessage& msg);
         virtual void on_leave(const BrokerLeaveMessage& msg);
         virtual void on_endquiescence(const EndQuiescenceMessage& msg);
         virtual void on_clientconnreq(const ClientConnectionRequestMessage& msg);

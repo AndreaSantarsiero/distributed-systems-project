@@ -57,11 +57,6 @@ void MessageHandler::on_map(const BrokerMapMessage& msg){
     throw std::logic_error("Called unimplemented inherited broker message handler for 'BrokerMapMessage'");
 }
 
-void MessageHandler::on_mapack(const MapAckMessage& msg){
-    (void) msg;
-    throw std::logic_error("Called unimplemented inherited broker message handler for 'MapAckMessage'");
-}
-
 void MessageHandler::on_leave(const BrokerLeaveMessage& msg){
     (void) msg;
     throw std::logic_error("Called unimplemented inherited broker message handler for 'BrokerLeaveMessage'");

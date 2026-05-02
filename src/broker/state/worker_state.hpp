@@ -34,7 +34,6 @@ class WorkerState final : public BrokerState {
         void on_logack(const LogAckMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
-        void on_mapack(const MapAckMessage& msg) override;
         // -- Client Handling
         void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:

@@ -34,17 +34,6 @@ TEST(MessageRoundTrip, DiscoveryMessage) {
     EXPECT_NE(casted, nullptr) << "Should deserialize as DiscoveryMessage";
 }
 
-
-// Messages with a single uint64_t field
-TEST(MessageRoundTrip, MapAckMessage) {
-    MapAckMessage original(12345);
-    auto result = round_trip(original);
-    ASSERT_NE(result, nullptr);
-    auto* casted = dynamic_cast<MapAckMessage*>(result.get());
-    ASSERT_NE(casted, nullptr);
-    EXPECT_EQ(casted->uuid(), 12345u);
-}
-
 TEST(MessageRoundTrip, BrokerLeaveMessage) {
     BrokerLeaveMessage original(99);
     auto result = round_trip(original);

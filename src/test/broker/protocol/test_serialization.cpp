@@ -171,16 +171,6 @@ TEST(Serialization, ClientConnectionRequestMessageSize) {
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::CLIENT_CONN_REQ));
 }
 
-
-// Messages with a single uint64_t field: type(1) + field(8) = 9
-TEST(Serialization, MapAckMessageSize) {
-    MapAckMessage msg(42);
-    std::vector<uint8_t> buf(64, 0);
-    auto written = msg.serialize(buf);
-    EXPECT_EQ(written, 9u);
-    EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::MAP_ACK));
-}
-
 TEST(Serialization, BrokerLeaveMessageSize) {
     BrokerLeaveMessage msg(42);
     std::vector<uint8_t> buf(64, 0);

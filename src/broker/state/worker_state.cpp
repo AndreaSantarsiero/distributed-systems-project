@@ -225,11 +225,6 @@ void WorkerState::on_map(const BrokerMapMessage& msg) {
     // Ignored, we already have a map/are part of network
 }
 
-void WorkerState::on_mapack(const MapAckMessage& msg) {
-    (void) msg;
-    // Ignored, we are not the leader
-}
-
 void WorkerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     auto client_it = client_map().fetch(msg.client_uuid());
     if(!client_it.has_value()) {

@@ -28,7 +28,6 @@ class VoterState : public BrokerState {
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
-        void on_mapack(const MapAckMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         // -- Client Handling
         void on_clientsendreq(const ClientSendRequestMessage& msg) override;

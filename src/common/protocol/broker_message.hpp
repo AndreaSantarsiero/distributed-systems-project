@@ -24,7 +24,6 @@ enum class message_type : uint8_t {
     VOTE_ACK,
     DISCOVERY,
     MAP_SEND,
-    MAP_ACK,
     BROKER_LEAVE,
     END_QUIESCENCE,
     CLIENT_CONN_REQ,
@@ -192,17 +191,6 @@ class BrokerMapMessage : public BrokerMessage {
         uint64_t epoch_;
         uint64_t starting_index_;
         std::vector<NetDescriptor> map_;
-};
-
-class MapAckMessage : public BrokerMessage {
-    public:
-        MapAckMessage(uint64_t uuid);
-        void get_handled(MessageHandler& handler) const override;
-        std::size_t serialize(std::vector<uint8_t>& buf) const override;
-        uint64_t uuid() const;
-        ~MapAckMessage() override;
-    private:
-        uint64_t uuid_;
 };
 
 class BrokerLeaveMessage : public BrokerMessage {

@@ -113,10 +113,7 @@ void VoterState::on_endquiescence(const EndQuiescenceMessage& msg) {
     (void) msg;
     //Discovery/Leaving/Quiescence is turned off during elections.
 }
-void VoterState::on_mapack(const MapAckMessage& msg) {
-    (void) msg;
-    //I'm a voter, I have no authority to reply to this, maybe I was the old leader.
-}
+
 void VoterState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
     //Discovery/Leaving/Quiescence is turned off during elections.

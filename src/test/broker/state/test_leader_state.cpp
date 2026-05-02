@@ -198,7 +198,7 @@ TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
 }
 
 // Test: Leader receiving MapAckMessage appends a JOIN entry
-TEST_F(LeaderStateTest, MapAckCreatesJoinEntry) {
+TEST_F(LeaderStateTest, DiscoveryCreatesJoinEntry) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
@@ -216,12 +216,11 @@ TEST_F(LeaderStateTest, MapAckCreatesJoinEntry) {
     auto sender_ep = boost::asio::ip::udp::endpoint(boost::asio::ip::make_address_v4("192.168.1.50"), 9000);
     disc.set_sender(sender_ep);
     leader->on_discovery(disc);
-
-    leader->on_mapack(MapAckMessage(assigned));
     
     auto last_entry = TestAccessor::get_log(leader.get()).get_all_since(TestAccessor::get_log(leader.get()).latest_log_index());
     ASSERT_FALSE(last_entry.empty());
     EXPECT_EQ(last_entry.back().type(), Entry::Type::JOIN);
+    ASSERT_TRUE(TestAccessor::get_map(leader.get()).entries().contains(assigned));
 }
 
 // Test: Leader receiving BrokerLeaveMessage appends a LEAVE entry

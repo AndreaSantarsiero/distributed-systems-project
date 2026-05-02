@@ -17,7 +17,6 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
 #include "common/protocol/broker_message.hpp"
-#include "common/protocol/client_message.hpp"
 
 namespace chat::broker {
 
@@ -59,32 +58,19 @@ liveness_timer_(broker().ctx())
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     uint64_t new_uuid = generate_uuid();
     auto sender = msg.sender();
+    auto new_bd = NetDescriptor(new_uuid, sender.address().to_string(), sender.port());
+    broker_map().add(new_uuid, new_bd);
 
     std::vector<NetDescriptor> descriptors;
     for(const auto& pair : broker_map().entries()) {
         descriptors.push_back(pair.second);
     }
-    descriptors.push_back(NetDescriptor(new_uuid, sender.address().to_string(), sender.port()));
     
-    this->log(LogLevel::INFO, "Responding to DiscoveryMessage from " + sender.address().to_string() + ":" + std::to_string(sender.port()) + " assigning uuid=" + std::to_string(new_uuid));
-    broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), log().current_epoch(), log().next_index(), std::move(descriptors)});
-    pending_joins_[new_uuid] = PendingJoin{sender, std::chrono::steady_clock::now()};
-}
-
-void LeaderState::on_mapack(const MapAckMessage& msg) {
-    auto it = pending_joins_.find(msg.uuid());
-    if(it == pending_joins_.end()) { return; }
-
-    auto sender = it->second.endpoint;
-    pending_joins_.erase(it);
-
+    last_ack_time_[new_uuid] = std::chrono::steady_clock::now();
     log().new_epoch(log().current_epoch()+1);
-    
-    NetDescriptor new_bd{msg.uuid(), sender.address().to_string(), sender.port()};
-    broker_map().add(msg.uuid(), new_bd);
-    last_ack_time_[msg.uuid()] = std::chrono::steady_clock::now();
-    
-    this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(msg.uuid()) + " from " + sender.address().to_string());
+    broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), log().current_epoch(), log().next_index(), std::move(descriptors)});
+    this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(new_uuid) + " from " + sender.address().to_string());
+
     append_entry(Entry(log().current_epoch(), log().next_index(), broker().uuid(), UINT64_MAX, new_bd));
     check_quorum();
 }
@@ -347,18 +333,6 @@ void LeaderState::liveness_cb() {
         this->log(LogLevel::WARN, "Worker uuid=" + std::to_string(uuid) + " timed out (no ack for " 
             + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(timeout).count()) + "ms), removing from map");
         remove_broker(uuid, "liveness timeout");
-    }
-    
-    // Clean up stale pending joins
-    std::vector<uint64_t> stale_pending;
-    for (const auto& [uuid, pending] : pending_joins_) {
-        if (now - pending.created_at > timeout) {
-            stale_pending.push_back(uuid);
-        }
-    }
-    for (uint64_t uuid : stale_pending) {
-        this->log(LogLevel::DEBUG, "Cleaning stale pending join for uuid=" + std::to_string(uuid));
-        pending_joins_.erase(uuid);
     }
 
     liveness_timer_.expires_after(timeout);

@@ -41,7 +41,6 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
                         ", starting index: " + std::to_string(msg.starting()));
 
     // acknowledge the map to the leader using sender() 
-    broker().send_to_endpoint(msg.sender(), MapAckMessage{msg.assigned()});
     broker().set_uuid(msg.assigned());
 
     // Transition to WorkerState
@@ -63,11 +62,6 @@ void InitBrokerState::on_sendreq(const SendReqMessage& msg) {
 void InitBrokerState::on_discovery(const DiscoveryMessage& msg) {
     (void) msg;
     //We are not in a network yet!
-}
-
-void InitBrokerState::on_mapack(const MapAckMessage& msg) {
-    (void) msg;
-    // we are not a leader -> ignore stray MapAck messages
 }
 
 void InitBrokerState::on_leave(const BrokerLeaveMessage& msg) {

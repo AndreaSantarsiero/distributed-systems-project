@@ -23,7 +23,6 @@ class LeaderState final : public BrokerState {
         constexpr std::string name() const override { return "LEADER"; }
         // -- Discovery and map handlers --
         void on_discovery(const DiscoveryMessage& msg) override;
-        void on_mapack(const MapAckMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         // -- Normal operation --
         void on_sendreq(const SendReqMessage& msg) override;
@@ -54,12 +53,6 @@ class LeaderState final : public BrokerState {
         std::unordered_map<uint64_t, std::unordered_set<uint64_t>> acks_;
         // Liveness tracking
         std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> last_ack_time_;
-        // Pending joins with timestamps for cleanup
-        struct PendingJoin {
-            boost::asio::ip::udp::endpoint endpoint;
-            std::chrono::steady_clock::time_point created_at;
-        };
-        std::unordered_map<uint64_t, PendingJoin> pending_joins_;
         //Timers
         ba::steady_timer append_timer_;
         ba::steady_timer liveness_timer_;

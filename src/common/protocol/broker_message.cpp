@@ -393,27 +393,6 @@ const std::vector<NetDescriptor>& BrokerMapMessage::map() const {
 
 BrokerMapMessage::~BrokerMapMessage(){};
 
-MapAckMessage::MapAckMessage(uint64_t uuid)
-: uuid_(uuid) {}
-
-void MapAckMessage::get_handled(MessageHandler& handler) const {
-    handler.on_mapack(*this);
-}
-
-std::size_t MapAckMessage::serialize(std::vector<uint8_t>& buf) const {
-    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
-    uint8_t id = (uint8_t) message_type::MAP_ACK;
-    serializer.serialize_numeric(id);
-    serializer.serialize_numeric(uuid_);
-    return sizeof(id) + sizeof(uuid_);
-}
-
-uint64_t MapAckMessage::uuid() const {
-    return uuid_;
-}
-
-MapAckMessage::~MapAckMessage(){};
-
 BrokerLeaveMessage::BrokerLeaveMessage(uint64_t uuid)
 : uuid_(uuid) {}
 

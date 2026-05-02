@@ -61,14 +61,14 @@ TEST_F(InitStateTest, TransitionsToLeaderOnTimeout) {
 }
 
 // Test: if a leader responds with a BrokerMapMessage, the broker stores the map and acks
-TEST_F(InitStateTest, ReceivesMapAndAcks) {
+TEST_F(InitStateTest, ReceivesMapAndTransitions) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1234));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
     // on_map() calls set_uuid(assigned) 
     EXPECT_CALL(mock, set_uuid(1234)).Times(1);
     // on_map() sends MapAckMessage back to the leader's endpoint
-    EXPECT_CALL(mock, send_to_endpoint(_, _)).Times(1);
+    EXPECT_CALL(mock, transition(_)).Times(1);
 
     auto state = std::make_unique<InitBrokerState>(mock);
     
@@ -81,31 +81,3 @@ TEST_F(InitStateTest, ReceivesMapAndAcks) {
     // After on_map, map_received_ is true
     // The state does NOT transition yet, it waits for the join commit from the leader
 }
-
-// Test: if a leader responds with a BrokerMapMessage and subsequently a LogAppendMessage,
-// the node should transition to WorkerState to formally join the network operations
-TEST_F(InitStateTest, DoesntTransitionToWorkerOnLogAppend) {
-    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
-    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1234));
-    EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
-    EXPECT_CALL(mock, set_uuid(1234)).Times(1);
-    EXPECT_CALL(mock, send_to_endpoint(_, _)).Times(1);
-    
-    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
-        auto* worker = dynamic_cast<WorkerState*>(new_state.get());
-        EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
-    }));
-
-    auto state = std::make_unique<InitBrokerState>(mock);
-    
-    // Simulate leader responding with a BrokerMapMessage
-    auto e1 = NetDescriptor(1, "127.0.0.1", 8000);
-    auto e2 = NetDescriptor(1234, "127.0.0.1", 8001);
-    auto msg_map = BrokerMapMessage(1234, 1, 1, 1, {e1, e2});
-    state->on_map(msg_map);
-    
-    // After storing the map, the node receives a LogAppend from the leader indicating the network is proceeding
-    auto append_msg = LogAppendMessage(1, 1, 1, {});
-    state->on_logappend(append_msg);
-}
-

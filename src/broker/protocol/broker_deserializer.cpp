@@ -196,14 +196,6 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             auto res = std::make_unique<BrokerMapMessage>(assigned, leader, epoch, starting, std::move(map));
             return res;
         } break;
-        case message_type::MAP_ACK: {
-            if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
-            uint64_t uuid;
-            deserializer_.deserialize_numeric(uuid);
-            valid_ = has_packet();
-            auto res = std::make_unique<MapAckMessage>(uuid);
-            return res;
-        } break;
         case message_type::BROKER_LEAVE: {
             if(deserializer_.available()<(sizeof(uint64_t))) return invalidate();
             uint64_t uuid;

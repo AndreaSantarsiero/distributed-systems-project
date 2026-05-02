@@ -139,11 +139,6 @@ void CandidateState::on_map(const BrokerMapMessage& msg) {
     //Discovery/Leaving/Quiescence is turned off during elections.
 }
 
-void CandidateState::on_mapack(const MapAckMessage& msg) {
-    (void) msg;
-    //Discovery/Leaving/Quiescence is turned off during elections.
-}
-
 void CandidateState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     auto client_it = client_map().fetch(msg.client_uuid());
     if(!client_it.has_value()) {
