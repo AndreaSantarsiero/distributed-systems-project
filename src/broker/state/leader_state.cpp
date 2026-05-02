@@ -17,6 +17,7 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
 #include "common/protocol/broker_message.hpp"
+#include "common/protocol/client_message.hpp"
 
 namespace chat::broker {
 
