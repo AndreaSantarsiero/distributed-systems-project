@@ -172,6 +172,7 @@ void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     client_map_.add(uuid, bd);
     last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
     client_req_status_[uuid] = std::pair(0, 0);
+    log(LogLevel::INFO, "Client connected from: "+msg.sender().address().to_string()+":"+std::to_string(msg.sender().port())+", given uuid: "+std::to_string(uuid));
     broker().send_to_endpoint(msg.sender(), client::ConnectionAckMessage(uuid, log().latest_committed()));
 };
 
@@ -182,6 +183,8 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
         return;
     }
     auto latest_ack = client_req_status_[msg.client_uuid()].first;
+    //FIXME make debug
+    log(LogLevel::INFO, "Keep Alive received from client uuid: "+std::to_string(msg.client_uuid()));
     if(msg.oldest_req() > 0 && msg.oldest_req() <= latest_ack) {
         log(LogLevel::INFO, "Sent client uuid: "+std::to_string(client_it->uuid())+" a cumulative ack to request id: "+std::to_string(latest_ack));
         broker().send_to(client_it.value(), client::SendRequestAckMessage(latest_ack, true));
@@ -202,6 +205,10 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
 }
 
 void BrokerState::on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) {
+    if(!client_map_.fetch(msg.client_uuid()).has_value()) {
+        log(LogLevel::WARN, "Invalid client uuid: "+std::to_string(msg.client_uuid())+" tried to disconnect.");
+        return;
+    }
     log(LogLevel::INFO, "Client uuid: "+std::to_string(msg.client_uuid())+" gracefully disconnected.");
     disconnect_client(msg.client_uuid());
 }

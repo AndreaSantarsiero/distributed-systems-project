@@ -86,16 +86,15 @@ public:
             }
             has_pending = !pending_requests_.empty();
         }
-        ba::post(net_.context(), [this, has_pending]() {
-            retry_timer_.cancel();
-            if (has_pending) schedule_retry();
-        });
+        retry_timer_.cancel();
+        if (has_pending) schedule_retry();
         reset_liveness_timer();
     }
 
     void on_commsince(const CommittedSinceMessage& msg) override {
         reset_liveness_timer();
         latest_committed_.store(msg.latest_index());
+        Logger::get_or().log(LogLevel::INFO, "Received commited since", "CLIENT");
         std::lock_guard l(snapshot_mtx_);
         for (const auto& entry : msg.uncommitted()) {
             if (entry.type() == ClientEntry::Type::MSG && entry.data().has_value()) {
@@ -143,6 +142,7 @@ public:
             [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
                 if (ec)
                     Logger::get_or().log(LogLevel::ERROR, "Disconnect send failed: " + ec.message(), "CLIENT");
+                Logger::get_or().log(LogLevel::INFO, "Successful send of disconnect request", "CLIENT");
                 tx_buf->clear();
             }
         );
@@ -151,15 +151,17 @@ public:
 private:
     void do_send_request(uint64_t req_id, const std::string& payload) {
         chat::broker::ClientSendRequestMessage broker_msg(client_uuid_.load(), req_id, payload);
+        Logger::get_or().log(LogLevel::INFO, "Sending request id: "+std::to_string(req_id), "CLIENT");
         auto tx_buf = net_.request_tx_buffer();
         tx_buf->resize(MAX_UDP_PACKET_SIZE);
         const auto written = broker_msg.serialize(*tx_buf);
         net_.send_to(
             std::span<uint8_t>(tx_buf->data(), written),
             broker_addr_, broker_port_,
-            [tx_buf = std::move(tx_buf)](boost::system::error_code ec, std::size_t) mutable {
+            [tx_buf = std::move(tx_buf), req_id](boost::system::error_code ec, std::size_t) mutable {
                 if (ec)
                     Logger::get_or().log(LogLevel::ERROR, "Send failed: " + ec.message(), "CLIENT");
+                Logger::get_or().log(LogLevel::INFO, "Successful send of send request id: "+std::to_string(req_id), "CLIENT");
                 tx_buf->clear();
             }
         );
@@ -169,6 +171,7 @@ private:
         retry_timer_.expires_after(ClientConfig::get().retry_interval());
         retry_timer_.async_wait([this](boost::system::error_code ec) {
             if (ec || !connected_.load()) return;
+            Logger::get_or().log(LogLevel::INFO, "Retrying unacked requests", "CLIENT");
             std::vector<std::pair<uint64_t, std::string>> to_retry;
             {
                 std::lock_guard l(pending_mtx_);
@@ -182,17 +185,15 @@ private:
     }
 
     void reset_liveness_timer() {
-        ba::post(net_.context(), [this]() {
-            liveness_timer_.expires_after(ClientConfig::get().broker_timeout());
-            liveness_timer_.async_wait([this](boost::system::error_code ec) {
-                if (ec || !connected_.load()) return;
-                connected_.store(false);
-                Logger::get_or().log(LogLevel::WARN, "Broker timeout, disconnected", "CLIENT");
-                {
-                    std::lock_guard l(snapshot_mtx_);
-                    snapshot_.connection = chat::ui::ConnectionStatus::Disconnected;
-                }
-            });
+        liveness_timer_.expires_after(ClientConfig::get().broker_timeout());
+        liveness_timer_.async_wait([this](boost::system::error_code ec) {
+            if (ec || !connected_.load()) return;
+            connected_.store(false);
+            Logger::get_or().log(LogLevel::WARN, "Broker timeout, disconnected", "CLIENT");
+            {
+                std::lock_guard l(snapshot_mtx_);
+                snapshot_.connection = chat::ui::ConnectionStatus::Disconnected;
+            }
         });
     }
 
@@ -275,6 +276,7 @@ int main(int argc, char* argv[]) {
             Logger::get_or().log(LogLevel::WARN, "Received invalid packet", "CLIENT");
             return;
         }
+        Logger::get_or().log(LogLevel::DEBUG, "Received packet from broker of size: "+std::to_string(buf->size()), "CLIENT");
         auto msg = deser.get_message();
         if (msg) msg->get_handled(app);
     });
@@ -292,6 +294,7 @@ int main(int argc, char* argv[]) {
                 if (ec)
                     Logger::get_or().log(LogLevel::ERROR,
                         "Connection request failed: " + ec.message(), "CLIENT");
+                Logger::get_or().log(LogLevel::INFO, "Successful send of connection request", "CLIENT");
                 tx_buf->clear();
             }
         );

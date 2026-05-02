@@ -29,8 +29,8 @@ WorkerState::WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch, ui
 leader_uuid_(leader),
 leader_timeout_timer_(broker().ctx())
 {
-    log().new_epoch(epoch);
     log().first_index(first_index);
+    log().new_epoch(epoch);
     reset_leader_timeout();
 }
 
@@ -237,7 +237,7 @@ void WorkerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
         return;
     }
     reset_liveness_timestamp(msg.client_uuid());
-    
+
     if(is_quiescent()) {   
         log(LogLevel::WARN, "QUIESCENCE: Refusing request from client uuid: "+std::to_string(msg.client_uuid())+", dropped");
         broker().send_to(client_it.value(), client::SendRequestAckMessage(msg.req_id(), false));
