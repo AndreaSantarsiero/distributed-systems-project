@@ -4,6 +4,7 @@
 #include "broker/config/broker_config.hpp"
 #include "broker/network/network_map.hpp"
 
+#include "common/log/client_entry.hpp"
 #include "common/protocol/client_message.hpp"
 #include "common/protocol/broker_message.hpp"
 #include "common/utils/logger.hpp"
@@ -172,7 +173,7 @@ void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     client_map_.add(uuid, bd);
     last_client_keepalive_[uuid] = std::chrono::steady_clock::now();
     client_req_status_[uuid] = std::pair(0, 0);
-    log(LogLevel::INFO, "Client connected from: "+msg.sender().address().to_string()+":"+std::to_string(msg.sender().port())+", given uuid: "+std::to_string(uuid));
+    log(LogLevel::INFO, "Client connected from: "+msg.sender().address().to_string()+":"+std::to_string(msg.sender().port())+", given uuid: "+std::to_string(uuid)+", total clients: "+std::to_string(client_map_.size()));
     broker().send_to_endpoint(msg.sender(), client::ConnectionAckMessage(uuid, log().latest_committed()));
 };
 
@@ -183,15 +184,14 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
         return;
     }
     auto latest_ack = client_req_status_[msg.client_uuid()].first;
-    //FIXME make debug
-    log(LogLevel::INFO, "Keep Alive received from client uuid: "+std::to_string(msg.client_uuid()));
+    log(LogLevel::DEBUG, "Keep Alive received from client uuid: "+std::to_string(msg.client_uuid()));
     if(msg.oldest_req() > 0 && msg.oldest_req() <= latest_ack) {
         log(LogLevel::INFO, "Sent client uuid: "+std::to_string(client_it->uuid())+" a cumulative ack to request id: "+std::to_string(latest_ack));
         broker().send_to(client_it.value(), client::SendRequestAckMessage(latest_ack, true));
     }
+    std::vector<client::ClientEntry> copy;
     if(msg.latest_index() < log().latest_committed()) {
         auto log_copy = log().get_all_since(msg.latest_index() + 1);
-        std::vector<client::ClientEntry> copy;
         copy.reserve(log_copy.size());
         for(std::size_t i = 0; i < log_copy.size(); i++) {
             std::optional<ChatMessage> data = std::nullopt;
@@ -200,8 +200,8 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
             }
             copy.emplace_back(log_copy[i].epoch(), log_copy[i].index(), data);
         }
-        broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_committed(), std::move(copy)));
     }
+    broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_committed(), std::move(copy)));
 }
 
 void BrokerState::on_clientdisconnect(const ClientDisconnectionRequestMessage& msg) {

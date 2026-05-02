@@ -70,6 +70,7 @@ public:
             std::lock_guard l(snapshot_mtx_);
             snapshot_.connection = chat::ui::ConnectionStatus::Connected;
         }
+        reset_liveness_timer();
         schedule_keepalive();
     }
 
