@@ -235,11 +235,10 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
 
 void BrokerState::reset_liveness_timestamp(uint64_t client_uuid) {
     if(!client_map_.fetch(client_uuid).has_value()) {
-        Logger::get_or().log(LogLevel::DEBUG, "Tried refreshing invalid client: "+std::to_string(client_uuid)+"'s timestamp");
+        log(LogLevel::DEBUG, "Tried refreshing invalid client: "+std::to_string(client_uuid)+"'s timestamp");
         return;
     }
     last_client_keepalive_.insert_or_assign(client_uuid, std::chrono::steady_clock::now());
-    Logger::get_or().log(LogLevel::INFO, "KA size: "+std::to_string(last_client_keepalive_.size()));
 }
 
 void BrokerState::disconnect_client(uint64_t client_uuid) {
@@ -251,15 +250,13 @@ void BrokerState::disconnect_client(uint64_t client_uuid) {
 }
 
 void BrokerState::client_liveness_cb() {
-    Logger::get_or().log(LogLevel::INFO, "Checking client liveness...", "BASE");
     auto now = std::chrono::steady_clock::now();
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
     // Check clients
-    Logger::get_or().log(LogLevel::INFO, " Clients found: "+std::to_string(this->last_client_keepalive_.size()));
     std::vector<uint64_t> dead_clients;
     for (auto& [uuid, last_ka] : last_client_keepalive_) {
         std::chrono::duration elapsed = now - last_ka;
-        log(LogLevel::INFO, "client: "+std::to_string(uuid)+" current timeout: "+std::to_string(elapsed.count()/10000000)+"ms");
+        log(LogLevel::DEBUG, "Client: "+std::to_string(uuid)+" current timeout: "+std::to_string(elapsed.count()/10000000)+"ms");
         if (now - last_ka > timeout) {
             dead_clients.push_back(uuid);
         }
