@@ -48,7 +48,9 @@ void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
 
 void WorkerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     leave_quiescence();
-    log().new_epoch(msg.epoch());
+    if (msg.epoch() > log().current_epoch()) {
+        log().new_epoch(msg.epoch());
+    }
 }
 
 void WorkerState::on_logappend(const LogAppendMessage& msg) {
