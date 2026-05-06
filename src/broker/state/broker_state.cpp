@@ -30,7 +30,11 @@ BrokerState::BrokerState(IBroker& broker)
 , client_map_()
 , last_client_keepalive_()
 , client_liveness_timer_(broker_.ctx()) {
-    client_liveness_cb();
+    client_liveness_timer_.expires_after(BrokerConfig::get().worker_liveness_timeout());
+    client_liveness_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        client_liveness_cb();
+    });
 }
 
 BrokerState::BrokerState(BrokerState&& other)
@@ -47,7 +51,11 @@ BrokerState::BrokerState(BrokerState&& other)
 , last_client_keepalive_(std::move(other.last_client_keepalive_))
 , client_liveness_timer_(std::move(other.client_liveness_timer_)) {
     client_liveness_timer_.cancel();
-    client_liveness_cb();
+    client_liveness_timer_.expires_after(BrokerConfig::get().worker_liveness_timeout());
+    client_liveness_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        client_liveness_cb();
+    });
 }
 
 void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
