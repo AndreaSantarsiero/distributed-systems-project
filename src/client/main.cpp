@@ -76,16 +76,30 @@ public:
 
     void on_sendreqack(const SendRequestAckMessage& msg) override {
         bool has_pending;
+        std::string rejected_text;
         {
             std::lock_guard l(pending_mtx_);
             if (msg.result()) {
                 while (!pending_requests_.empty() && pending_requests_.front().first <= msg.req_id())
                     pending_requests_.pop_front();
             } else {
-                if (!pending_requests_.empty() && pending_requests_.front().first == msg.req_id())
+                if (!pending_requests_.empty() && pending_requests_.front().first == msg.req_id()) {
+                    const auto& payload = pending_requests_.front().second;
+                    const auto sep = payload.find('\0');
+                    rejected_text = (sep != std::string::npos) ? payload.substr(0, sep) : payload;
                     pending_requests_.pop_front();
+                }
             }
             has_pending = !pending_requests_.empty();
+        }
+        if (!rejected_text.empty()) {
+            std::lock_guard l(snapshot_mtx_);
+            snapshot_.messages.push_back({
+                .direction = chat::ui::MessageDirection::System,
+                .sender    = "",
+                .text      = "Message rejected by server: \"" + rejected_text + "\"",
+                .timestamp = current_time_str(),
+            });
         }
         retry_timer_.cancel();
         if (has_pending) schedule_retry();
