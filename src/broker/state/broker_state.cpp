@@ -81,8 +81,11 @@ BrokerMap& BrokerState::broker_map() {
 void BrokerState::apply_entry(const Entry& entry) {
     switch(entry.type()){
         case Entry::Type::MSG: {
-            auto str = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
-            log(LogLevel::INFO, "Message: "+str);
+            auto payload = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
+            auto sep = payload.find('\0');
+            std::string text = (sep != std::string::npos) ? payload.substr(0, sep) : payload;
+            std::string sender = (sep != std::string::npos) ? payload.substr(sep + 1) : "unknown";
+            log(LogLevel::INFO, "Message from " + sender + ": " + text);
             break;
         }
         case Entry::Type::JOIN: {
