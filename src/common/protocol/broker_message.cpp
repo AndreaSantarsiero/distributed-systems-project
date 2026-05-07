@@ -20,9 +20,12 @@ std::size_t serialize_entry(SerializedOStream& serializer, const Entry& e) {
     switch(e.type()) {
         case Entry::Type::MSG: {
             const auto data = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(e.data());
-            uint16_t size = data.size();
+            auto [broker, client] = data.sender();
+            serializer.serialize_numeric(broker);
+            serializer.serialize_numeric(client);
+            uint16_t size = data.message().size();
             serializer.serialize_numeric(size);
-            serializer.serialize_indexed(data, size);
+            serializer.serialize_indexed(data.message(), size);
             break;
         }
         case Entry::Type::JOIN: {
@@ -60,10 +63,13 @@ std::size_t SendReqMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(uuid_);
     serializer.serialize_numeric(req_id_);
     serializer.serialize_numeric(last_acked_);
-    uint16_t size = msg_.size();
+    auto [broker, client] = msg_.sender();
+    serializer.serialize_numeric(broker);
+    serializer.serialize_numeric(client);
+    uint16_t size = msg_.message().size();
     serializer.serialize_numeric(size);
-    serializer.serialize_indexed(msg_, size);
-    return sizeof(id) + sizeof(uuid_) + sizeof(req_id_) + sizeof(last_acked_) + sizeof(size) + sizeof(ChatMessage::value_type)*size;
+    serializer.serialize_indexed(msg_.message(), size);
+    return sizeof(id) + sizeof(uuid_) + sizeof(req_id_) + sizeof(last_acked_) + sizeof(broker) + sizeof(client) + sizeof(size) + sizeof(std::string::value_type)*size;
 }
 
 uint64_t SendReqMessage::uuid() const {
@@ -483,7 +489,7 @@ uint64_t ClientKeepAliveMessage::latest_index() const {
 
 ClientKeepAliveMessage::~ClientKeepAliveMessage() {}
 
-ClientSendRequestMessage::ClientSendRequestMessage(uint64_t uuid, uint64_t req_id, ChatMessage msg) 
+ClientSendRequestMessage::ClientSendRequestMessage(uint64_t uuid, uint64_t req_id, std::string msg) 
 : client_uuid_(uuid)
 , req_id_(req_id)
 , msg_(msg) {}
@@ -498,10 +504,11 @@ std::size_t ClientSendRequestMessage::serialize(std::vector<uint8_t>& buf) const
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(client_uuid_);
     serializer.serialize_numeric(req_id_);
+
     uint16_t size = msg_.size();
     serializer.serialize_numeric(size);
     serializer.serialize_indexed(msg_, size);
-    return sizeof(id) + sizeof(client_uuid_) + sizeof(req_id_) + sizeof(size) + sizeof(ChatMessage::value_type)*size;
+    return sizeof(id) + sizeof(client_uuid_) + sizeof(req_id_) + sizeof(size) + sizeof(std::string::value_type)*size;
 }
 
 uint64_t ClientSendRequestMessage::client_uuid() const { 
@@ -512,7 +519,7 @@ uint64_t ClientSendRequestMessage::req_id() const {
     return req_id_;
 }
 
-ChatMessage ClientSendRequestMessage::msg() const {
+std::string ClientSendRequestMessage::msg() const {
     return msg_;
 }
 

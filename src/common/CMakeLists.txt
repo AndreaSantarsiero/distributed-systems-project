@@ -2,6 +2,7 @@
 find_package(Boost REQUIRED)
 
 add_library(common_lib STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/log/chat_message.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/log/entry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/log/client_entry.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/net/net_descriptor.cpp"

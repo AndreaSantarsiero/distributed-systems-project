@@ -21,11 +21,12 @@ static std::unique_ptr<ClientMessage> round_trip(const ClientMessage& msg) {
 }
 
 TEST(ClientMessageRoundTrip, ConnectionAckMessage) {
-    ConnectionAckMessage original(12345, 98765);
+    ConnectionAckMessage original(11, 12345, 98765);
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<ConnectionAckMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->broker(), 11u);
     EXPECT_EQ(casted->assigned_uuid(), 12345u);
     EXPECT_EQ(casted->committed_index(), 98765u);
 }
@@ -53,8 +54,8 @@ TEST(ClientMessageRoundTrip, CommittedSinceMessageEmpty) {
 
 TEST(ClientMessageRoundTrip, CommittedSinceMessageWithEntries) {
     std::vector<ClientEntry> uncommitted;
-    uncommitted.emplace_back(1, 10, "First message");
-    uncommitted.emplace_back(1, 11, "Second message");
+    uncommitted.emplace_back(1, 10, ChatMessage("First message", 0, 1));
+    uncommitted.emplace_back(1, 11, ChatMessage("Second message", 0, 2));
     uncommitted.emplace_back(1, 12, std::nullopt); // Ignore entry
 
     CommittedSinceMessage original(200, std::move(uncommitted));
@@ -70,12 +71,14 @@ TEST(ClientMessageRoundTrip, CommittedSinceMessageWithEntries) {
     EXPECT_EQ(entries[0].epoch(), 1u);
     EXPECT_EQ(entries[0].index(), 10u);
     EXPECT_EQ(entries[0].type(), ClientEntry::Type::MSG);
-    EXPECT_EQ(entries[0].data().value(), "First message");
+    EXPECT_EQ(entries[0].data().value().message(), "First message");
+    EXPECT_EQ(entries[0].data().value().sender().second, 1);
 
     EXPECT_EQ(entries[1].epoch(), 1u);
     EXPECT_EQ(entries[1].index(), 11u);
     EXPECT_EQ(entries[1].type(), ClientEntry::Type::MSG);
-    EXPECT_EQ(entries[1].data().value(), "Second message");
+    EXPECT_EQ(entries[1].data().value().message(), "Second message");
+    EXPECT_EQ(entries[1].data().value().sender().second, 2);
 
     EXPECT_EQ(entries[2].epoch(), 1u);
     EXPECT_EQ(entries[2].index(), 12u);

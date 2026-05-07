@@ -222,7 +222,7 @@ TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
 
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2); 
     TestAccessor::get_log(candidate.get()).new_epoch(1);
-    TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, 0, 0, "msg"));
+    TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, 0, 0, ChatMessage("msg", 0 , 1)));
     
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
     
@@ -242,7 +242,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     auto candidate = std::make_unique<CandidateState>(std::move(*init_state), 2); 
     
     // Receive message from client, ignored
-    candidate->on_sendreq(SendReqMessage(0, 0, 0, "Giovanni"));
+    candidate->on_sendreq(SendReqMessage(0, 0, 0, ChatMessage("Giovanni", 0, 1)));
     
     // Now a LogAppendMessage arrives from a valid leader
     EXPECT_CALL(mock, transition(_)).Times(1);

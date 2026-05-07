@@ -245,7 +245,7 @@ void LeaderState::on_clientsendreq(const ClientSendRequestMessage& msg) {
         return;
     }
     auto index = log().next_index();
-    auto entry = Entry(log().current_epoch(), index, broker().uuid(), req_id, msg.msg());    
+    auto entry = Entry(log().current_epoch(), index, broker().uuid(), req_id, ChatMessage(msg.msg(), broker().uuid(), msg.client_uuid()));    
     append_entry(entry);
     map_index_to_req(index, req_id);
     apply_entry(entry);

@@ -9,7 +9,7 @@ std::size_t ClientEntry::serialized_size() const {
     std::size_t data_length = 0;
     switch(type()) {
     case Type::MSG:
-        data_length = sizeof(uint16_t) + data_.value().length();
+        data_length = sizeof(uint64_t) + sizeof(uint64_t) + sizeof(uint16_t) + data_.value().message().length();
         break;
     case Type::IGNORE:
         data_length = 0;

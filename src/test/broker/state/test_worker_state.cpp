@@ -173,8 +173,8 @@ TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
     EXPECT_CALL(mock, send_to(::testing::_, ::testing::A<const Message&>())).Times(AnyNumber());
     
     std::vector<Entry> to_append;
-    to_append.emplace_back(2, 1, 0, 0, "msg1");
-    to_append.emplace_back(2, 2, 0, 0, "msg2");
+    to_append.emplace_back(2, 1, 0, 0, ChatMessage("msg1", 1, 2));
+    to_append.emplace_back(2, 2, 0, 0, ChatMessage("msg2", 1, 2));
     
     auto msg = LogAppendMessage(1, 2, 0, std::move(to_append));
     worker->on_logappend(msg);
@@ -196,8 +196,8 @@ TEST_F(WorkerStateTest, WorkerCommitsOnLogCommit) {
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
     
     // Append manually first
-    TestAccessor::get_log(worker.get()).append_message(Entry(1, 1, 0, 0, "msg1"));
-    TestAccessor::get_log(worker.get()).append_message(Entry(1, 2, 0, 0, "msg2"));
+    TestAccessor::get_log(worker.get()).append_message(Entry(1, 1, 0, 0, ChatMessage("msg1", 1, 2)));
+    TestAccessor::get_log(worker.get()).append_message(Entry(1, 2, 0, 0, ChatMessage("msg2", 1, 2)));
     EXPECT_EQ(TestAccessor::get_log(worker.get()).latest_committed(), 0u) << "Log shouldn't be committed yet, 0 means no entries committed";
     
     auto msg = LogCommitMessage(1, 1, 2);
@@ -287,7 +287,7 @@ TEST_F(WorkerStateTest, WorkerAppendsRetransmittedEntries) {
     auto worker = std::make_unique<WorkerState>(std::move(*init_state), 1, 1);
     
     std::vector<Entry> missing_entries;
-    missing_entries.emplace_back(1, 1, 0, 0, "msg1");
+    missing_entries.emplace_back(1, 1, 0, 0, ChatMessage("msg1", 1, 2));
     
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     

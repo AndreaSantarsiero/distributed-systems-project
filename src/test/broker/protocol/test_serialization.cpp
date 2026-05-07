@@ -251,12 +251,12 @@ TEST(Serialization, RequestVoteMessageSize) {
 
 
 // Messages with string payload
-TEST(Serialization, NewChatMessageSize) {
-    SendReqMessage msg(42, 0, 0, "hello");
+TEST(Serialization, SendReqMessageSize) {
+    SendReqMessage msg(42, 0, 0, ChatMessage("hello", 0 ,1));
     std::vector<uint8_t> buf(64, 0);
     auto written = msg.serialize(buf);
     // Type(1) + uuid(8) + msg_len(2) + msg("hello", 5) = 16 bytes
-    EXPECT_EQ(written, 32u);
+    EXPECT_EQ(written, 48u);
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::SEND_REQ));
 }
 

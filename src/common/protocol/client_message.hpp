@@ -25,13 +25,15 @@ class ClientMessage : public Message {
 
 class ConnectionAckMessage : public ClientMessage {
     public:
-        ConnectionAckMessage(uint64_t assigned, uint64_t committed);
+        ConnectionAckMessage(uint64_t broker, uint64_t assigned, uint64_t committed);
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         void get_handled(MessageHandler& handler) const override;
+        uint64_t broker() const;
         uint64_t assigned_uuid() const;
         uint64_t committed_index() const;
         ~ConnectionAckMessage() override;
     private:
+        uint64_t broker_uuid_;
         uint64_t assigned_uuid_;
         uint64_t committed_index_;
 };

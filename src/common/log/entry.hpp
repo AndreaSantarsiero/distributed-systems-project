@@ -2,13 +2,11 @@
 #define UTILS_BROKER_LOG_ENTRY_H
 
 #include "common/net/net_descriptor.hpp"
+#include "common/log/chat_message.hpp"
 
-#include <string>
 #include <variant>
 
 namespace chat::broker {
-
-using ChatMessage = std::string;
 
 using EntryData = std::variant<ChatMessage, NetDescriptor, uint64_t>; 
 

@@ -1,12 +1,12 @@
 #ifndef UTILS_CLIENT_LOG_ENTRY_H
 #define UTILS_CLIENT_LOG_ENTRY_H
 
+#include "common/log/chat_message.hpp"
+
 #include <cstdint>
 #include <optional>
-#include <string>
-namespace chat::client {
 
-using ChatMessage = std::string;
+namespace chat::client {
 
 using ClientEntryData = std::optional<ChatMessage>; 
 

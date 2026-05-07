@@ -240,17 +240,17 @@ class ClientKeepAliveMessage : public BrokerMessage {
 
 class ClientSendRequestMessage : public BrokerMessage {
     public:   
-        ClientSendRequestMessage(uint64_t uuid, uint64_t req_id, ChatMessage msg);
+        ClientSendRequestMessage(uint64_t uuid, uint64_t req_id, std::string msg);
         void get_handled(MessageHandler& handler) const override;
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         uint64_t client_uuid() const;
         uint64_t req_id() const;
-        ChatMessage msg() const; 
+        std::string msg() const; 
         ~ClientSendRequestMessage() override;
     private:
         uint64_t client_uuid_;
         uint64_t req_id_;
-        ChatMessage msg_;
+        std::string msg_;
 };
 
 class ClientDisconnectionRequestMessage : public BrokerMessage {

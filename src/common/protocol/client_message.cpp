@@ -15,9 +15,12 @@ std::size_t serialize_entry(SerializedOStream& serializer, const ClientEntry& e)
     switch(e.type()) {
         case ClientEntry::Type::MSG: {
             const auto data = e.data().value();
-            uint16_t size = data.size();
-            serializer.serialize_numeric(size);
-            serializer.serialize_indexed(data, size);
+            auto [broker, client] = data.sender();
+            serializer.serialize_numeric(broker);
+            serializer.serialize_numeric(client);
+            uint16_t msg_len = data.message().size();
+            serializer.serialize_numeric(msg_len);
+            serializer.serialize_indexed(data.message(), msg_len);
             break;
         }
         case ClientEntry::Type::IGNORE: {
@@ -29,21 +32,27 @@ std::size_t serialize_entry(SerializedOStream& serializer, const ClientEntry& e)
 
 ClientMessage::~ClientMessage() = default;
     
-ConnectionAckMessage::ConnectionAckMessage(uint64_t assigned, uint64_t committed)
-: assigned_uuid_(assigned)
+ConnectionAckMessage::ConnectionAckMessage(uint64_t broker, uint64_t assigned, uint64_t committed)
+: broker_uuid_(broker)
+, assigned_uuid_(assigned)
 , committed_index_(committed) {}
 
 std::size_t ConnectionAckMessage::serialize(std::vector<uint8_t>& buf) const {
     SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
     uint8_t id = (uint8_t) message_type::CONN_ACK;
     serializer.serialize_numeric(id);
+    serializer.serialize_numeric(broker_uuid_);
     serializer.serialize_numeric(assigned_uuid_);
     serializer.serialize_numeric(committed_index_);
-    return sizeof(id) + sizeof(assigned_uuid_) + sizeof(committed_index_);
+    return sizeof(id) + sizeof(broker_uuid_) + sizeof(assigned_uuid_) + sizeof(committed_index_);
 }
 
 void ConnectionAckMessage::get_handled(MessageHandler& handler) const {
     handler.on_connectionack(*this);
+}
+
+uint64_t ConnectionAckMessage::broker() const {
+    return broker_uuid_;
 }
 
 uint64_t ConnectionAckMessage::assigned_uuid() const {

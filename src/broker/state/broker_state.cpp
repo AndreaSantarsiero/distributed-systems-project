@@ -81,10 +81,10 @@ BrokerMap& BrokerState::broker_map() {
 void BrokerState::apply_entry(const Entry& entry) {
     switch(entry.type()){
         case Entry::Type::MSG: {
-            auto payload = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
-            auto sep = payload.find('\0');
-            std::string text = (sep != std::string::npos) ? payload.substr(0, sep) : payload;
-            std::string sender = (sep != std::string::npos) ? payload.substr(sep + 1) : "unknown";
+            auto msg = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(entry.data());
+            auto sep = msg.message().find('\0');
+            std::string text = (sep != std::string::npos) ? msg.message().substr(0, sep) : msg.message();
+            std::string sender = (sep != std::string::npos) ? msg.message().substr(sep + 1) + "@" + std::to_string(msg.sender().first): "unknown";
             log(LogLevel::INFO, "Message from " + sender + ": " + text);
             break;
         }
@@ -194,7 +194,7 @@ uint64_t BrokerState::store_client_request(const ClientSendRequestMessage& msg) 
         log(LogLevel::INFO, "Received request: "+std::to_string(msg.req_id())+" from client uuid: "+std::to_string(msg.client_uuid()));
     }
     auto id = generate_next_broker_req();
-    pending_reqs_.emplace_back(broker().uuid(), id, acked_req_id_, msg.msg());
+    pending_reqs_.emplace_back(broker().uuid(), id, acked_req_id_, ChatMessage(msg.msg(), broker().uuid(), msg.client_uuid()));
     breq_to_clientreq_[id] = std::pair(msg.client_uuid(), msg.req_id());
     client_req_status_[msg.client_uuid()].second++;
     return id;
@@ -206,7 +206,7 @@ void BrokerState::on_clientconnreq(const ClientConnectionRequestMessage& msg) {
     client_map_.add(uuid, bd);
     client_req_status_[uuid] = std::pair(0, 0);
     log(LogLevel::INFO, "Client connected from: "+msg.sender().address().to_string()+":"+std::to_string(msg.sender().port())+", given uuid: "+std::to_string(uuid)+", total clients: "+std::to_string(client_map_.size()));
-    broker().send_to_endpoint(msg.sender(), client::ConnectionAckMessage(uuid, log().latest_committed()));
+    broker().send_to_endpoint(msg.sender(), client::ConnectionAckMessage(broker().uuid(), uuid, log().latest_committed()));
     reset_liveness_timestamp(uuid);
 };
 

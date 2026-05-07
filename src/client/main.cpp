@@ -26,9 +26,6 @@ using chat::Logger;
 using chat::LogLevel;
 namespace ba = boost::asio;
 
-namespace {
-
-
 std::string current_time_str() {
     auto now = std::chrono::system_clock::now();
     auto t = std::chrono::system_clock::to_time_t(now);
@@ -39,27 +36,24 @@ std::string current_time_str() {
     return buf;
 }
 
-} // namespace
-
 class ClientApp : public MessageHandler {
 public:
     ClientApp(Network& net, const std::string& broker_addr, uint16_t broker_port,
               const std::string& username,
-              std::mutex& snapshot_mtx, chat::ui::AppStateSnapshot& snapshot,
-              chat::ui::FtxuiChatUi& ui)
+              std::mutex& snapshot_mtx, chat::ui::AppStateSnapshot& snapshot)
     : net_(net)
     , broker_addr_(broker_addr)
     , broker_port_(broker_port)
     , username_(username)
     , snapshot_mtx_(snapshot_mtx)
     , snapshot_(snapshot)
-    , ui_(ui)
     , keepalive_timer_(net.context())
     , retry_timer_(net.context())
     , liveness_timer_(net.context())
     {}
 
     void on_connectionack(const ConnectionAckMessage& msg) override {
+        broker_uuid_.store(msg.broker());
         client_uuid_.store(msg.assigned_uuid());
         latest_committed_.store(msg.committed_index());
         connected_.store(true);
@@ -114,11 +108,11 @@ public:
         std::lock_guard l(snapshot_mtx_);
         for (const auto& entry : msg.uncommitted()) {
             if (entry.type() == ClientEntry::Type::MSG && entry.data().has_value()) {
-                const std::string payload = entry.data().value();
-                const auto sep = payload.find('\0');
-                const std::string text   = (sep != std::string::npos) ? payload.substr(0, sep)      : payload;
-                const std::string sender = (sep != std::string::npos) ? payload.substr(sep + 1)     : "";
-                const auto dir = (sender == username_)
+                const auto payload = entry.data().value();
+                const auto sep = payload.message().find('\0');
+                const std::string text   = (sep != std::string::npos) ? payload.message().substr(0, sep)      : payload.message();
+                const std::string sender = (sep != std::string::npos) ? payload.message().substr(sep + 1) + "@" +std::to_string(payload.sender().first) : "";
+                const auto dir = (payload.sender().first == broker_uuid_.load() && payload.sender().second == client_uuid_.load())
                     ? chat::ui::MessageDirection::Outgoing
                     : chat::ui::MessageDirection::Incoming;
                 snapshot_.messages.push_back({
@@ -245,12 +239,12 @@ private:
     const std::string username_;
     std::mutex& snapshot_mtx_;
     chat::ui::AppStateSnapshot& snapshot_;
-    chat::ui::FtxuiChatUi& ui_;
     ba::steady_timer keepalive_timer_;
     ba::steady_timer retry_timer_;
     ba::steady_timer liveness_timer_;
 
     std::atomic<bool>     connected_{false};
+    std::atomic<uint64_t> broker_uuid_{0};
     std::atomic<uint64_t> client_uuid_{0};
     std::atomic<uint64_t> latest_committed_{0};
     std::atomic<uint64_t> next_req_id_{1};
@@ -284,7 +278,7 @@ int main(int argc, char* argv[]) {
     net.bind(local_addr, local_port);
 
     chat::ui::FtxuiChatUi ui;
-    ClientApp app(net, broker_addr, broker_port, username, snapshot_mtx, snapshot, ui);
+    ClientApp app(net, broker_addr, broker_port, username, snapshot_mtx, snapshot);
 
     net.start_reading([&app](NetworkBufferFactory::Value buf, ba::ip::udp::endpoint) {
         MessageDeserializer deser(std::span<uint8_t>(buf->data(), buf->size()));

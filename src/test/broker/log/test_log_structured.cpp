@@ -7,7 +7,7 @@ namespace chat::broker {
 
 // Helper to extract string from Entry
 std::string extract_msg(const Entry& e) {
-    return std::get<static_cast<uint8_t>(Entry::Type::MSG)>(e.data());
+    return std::get<static_cast<uint8_t>(Entry::Type::MSG)>(e.data()).message();
 }
 
 TEST(LogStateAdvanced, MultiEpochSimulation) {
@@ -18,23 +18,23 @@ TEST(LogStateAdvanced, MultiEpochSimulation) {
     LogState log_state(0, 0);
 
     // EPOCH 0
-    EXPECT_EQ(log_state.append_message(Entry(0, 1, 0, 0, "m1_e0")), LogStatus::OK);
-    EXPECT_EQ(log_state.append_message(Entry(0, 2, 0, 0, "m2_e0")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(0, 1, 0, 0,  ChatMessage("m1_e0", 0, 1))), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(0, 2, 0, 0,  ChatMessage("m2_e0", 0, 1))), LogStatus::OK);
 
     // Leader changes or cluster state changes -> EPOCH 1
     log_state.new_epoch(1);
     
     // EPOCH 1
     // The previous indices were 1, 2. The next one must be 3 to be sequential
-    EXPECT_EQ(log_state.append_message(Entry(1, 3, 0, 0, "m3_e1")), LogStatus::OK);
-    EXPECT_EQ(log_state.append_message(Entry(1, 4, 0, 0, "m4_e1")), LogStatus::OK);
-    EXPECT_EQ(log_state.append_message(Entry(1, 5, 0, 0, "m5_e1")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(1, 3, 0, 0,  ChatMessage("m3_e1", 0, 1))), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(1, 4, 0, 0,  ChatMessage("m4_e1", 0, 1))), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(1, 5, 0, 0,  ChatMessage("m5_e1", 0, 1))), LogStatus::OK);
 
     // Leader changes again -> EPOCH 2
     log_state.new_epoch(2);
 
     // EPOCH 2
-    EXPECT_EQ(log_state.append_message(Entry(2, 6, 0, 0, "m6_e2")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(2, 6, 0, 0, ChatMessage("m6_e2", 0, 1))), LogStatus::OK);
 
     
     // 2. Test phase
@@ -64,7 +64,7 @@ TEST(LogStateAdvanced, MultiEpochSimulation) {
 
 TEST(LogStateAdvanced, IllegalGetsAndBoundaries) {
     LogState log_state(0, 0);
-    EXPECT_EQ(log_state.append_message(Entry(0, 1, 0, 0, "A")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(0, 1, 0, 0,  ChatMessage("A", 0, 1))), LogStatus::OK);
     
     // Illegal get: index 0 doesn't exist
     auto msg0 = log_state.get_index(0);
@@ -80,15 +80,15 @@ TEST(LogStateAdvanced, IllegalGetsAndBoundaries) {
 
 TEST(LogStateAdvanced, MultipleEpochSkips) {
     LogState log_state(0, 0);
-    EXPECT_EQ(log_state.append_message(Entry(0, 1, 0, 0, "m1_e0")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(0, 1, 0, 0,  ChatMessage("m1_e0", 0, 1))), LogStatus::OK);
     
     // Skip epoch 1, directly to epoch 2
     log_state.new_epoch(2);
-    EXPECT_EQ(log_state.append_message(Entry(2, 2, 0, 0, "m2_e2")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(2, 2, 0, 0,  ChatMessage("m2_e2", 0, 1))), LogStatus::OK);
     
     // Skip directly to epoch 5
     log_state.new_epoch(5);
-    EXPECT_EQ(log_state.append_message(Entry(5, 3, 0, 0, "m3_e5")), LogStatus::OK);
+    EXPECT_EQ(log_state.append_message(Entry(5, 3, 0, 0,  ChatMessage("m3_e5", 0, 1))), LogStatus::OK);
     
     auto data_all = log_state.get_all_since(1);
     ASSERT_EQ(data_all.size(), 3u) << "should have 3 messages: m1_e0, m2_e2, m3_e5";

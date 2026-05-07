@@ -180,7 +180,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
 
-    voter->on_sendreq(SendReqMessage(55, 0, 0,"queued message"));
+    voter->on_sendreq(SendReqMessage(55, 0, 0, ChatMessage("queued message", 0, 1)));
 
     EXPECT_CALL(mock, transition(_)).Times(1);
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
@@ -204,7 +204,7 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     TestAccessor::get_log(voter.get()).new_epoch(1);
     
     std::vector<Entry> missing_entries;
-    missing_entries.emplace_back(1, 1, 0, 0, "msg1");
+    missing_entries.emplace_back(1, 1, 0, 0, ChatMessage("msg1", 0, 1));
     
     voter->on_retransmit(RetransmitMessage(1, std::move(missing_entries)));
     EXPECT_EQ(TestAccessor::get_log(voter.get()).latest_log_index(), 1u);

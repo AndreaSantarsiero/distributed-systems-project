@@ -112,13 +112,15 @@ TEST(MessageRoundTrip, RequestVoteMessage) {
 
 // Messages with string fields
 TEST(MessageRoundTrip, NewChatMessage) {
-    SendReqMessage original(42, 0, 0, "Hello, distributed world!");
+    SendReqMessage original(42, 0, 0, ChatMessage("Hello, distributed world!", 0, 1));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<SendReqMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 42u);
-    EXPECT_EQ(casted->msg(), "Hello, distributed world!");
+    EXPECT_EQ(casted->msg().message(), "Hello, distributed world!");
+    EXPECT_EQ(casted->msg().sender().first, 0);
+    EXPECT_EQ(casted->msg().sender().second, 1);
 }
 
 
@@ -138,9 +140,9 @@ TEST(MessageRoundTrip, LogAppendMessageEmpty) {
 
 TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
     std::vector<Entry> entries;
-    entries.emplace_back(0, 0, 0, 0, "first");
-    entries.emplace_back(0, 1, 0, 0, "second");
-    entries.emplace_back(1, 0, 0, 0, "third");
+    entries.emplace_back(0, 0, 0, 0, ChatMessage("first", 0, 1));
+    entries.emplace_back(0, 1, 0, 0, ChatMessage("second", 1, 2));
+    entries.emplace_back(1, 0, 0, 0, ChatMessage("third", 2, 3));
 
     LogAppendMessage original(99, 1, 2, std::move(entries));
     auto result = round_trip(original);
@@ -156,20 +158,26 @@ TEST(MessageRoundTrip, LogAppendMessageWithEntries) {
     EXPECT_EQ(re[0].epoch(), 0u);
     EXPECT_EQ(re[0].index(), 0u);
     auto data0 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[0].data());
-    EXPECT_EQ(data0, "first");
+    EXPECT_EQ(data0.message(), "first");
+    EXPECT_EQ(data0.sender().first, 0);
+    EXPECT_EQ(data0.sender().second, 1);
     EXPECT_EQ(re[1].epoch(), 0u);
     EXPECT_EQ(re[1].index(), 1u);
     auto data1 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[1].data());
-    EXPECT_EQ(data1, "second");
+    EXPECT_EQ(data1.message(), "second");
+    EXPECT_EQ(data1.sender().first, 1);
+    EXPECT_EQ(data1.sender().second, 2);
     EXPECT_EQ(re[2].epoch(), 1u);
     EXPECT_EQ(re[2].index(), 0u);
     auto data2 = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[2].data());
-    EXPECT_EQ(data2, "third");
+    EXPECT_EQ(data2.message(), "third");
+    EXPECT_EQ(data2.sender().first, 2);
+    EXPECT_EQ(data2.sender().second, 3);
 }
 
 TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
     std::vector<Entry> entries;
-    entries.emplace_back(2, 5, 0, 0, "retransmitted");
+    entries.emplace_back(2, 5, 0, 0, ChatMessage("retransmitted", 0 , 1));
 
     RetransmitMessage original(77, std::move(entries));
     auto result = round_trip(original);
@@ -183,7 +191,7 @@ TEST(MessageRoundTrip, RetransmitMessageWithEntries) {
     EXPECT_EQ(re[0].epoch(), 2u);
     EXPECT_EQ(re[0].index(), 5u);
     auto data = std::get<static_cast<uint8_t>(Entry::Type::MSG)>(re[0].data());
-    EXPECT_EQ(data, "retransmitted");
+    EXPECT_EQ(data.message(), "retransmitted");
 }
 
 
@@ -254,13 +262,13 @@ TEST(MessageRoundTrip, LogSerializeLeave) {
 
 // Edge case: empty string
 TEST(MessageRoundTrip, NewChatMessageEmptyString) {
-    SendReqMessage original(1, 0, 0, "");
+    SendReqMessage original(1, 0, 0, ChatMessage("", 0, 1));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<SendReqMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 1u);
-    EXPECT_EQ(casted->msg(), "");
+    EXPECT_EQ(casted->msg().message(), "");
 }
 
 // Client messages

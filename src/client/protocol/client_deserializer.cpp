@@ -18,13 +18,16 @@ bool MessageDeserializer::deserialize_entry(ClientEntry& e) {
     deserializer_.deserialize_numeric(type);
     switch(static_cast<ClientEntry::Type>(type)){
         case ClientEntry::Type::MSG: {
-            if(deserializer_.available()<(sizeof(uint16_t))) return false;
+            if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return false;
+            uint64_t broker, client;
+            deserializer_.deserialize_numeric(broker);
+            deserializer_.deserialize_numeric(client);
             uint16_t len;
             deserializer_.deserialize_numeric(len);
-            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*len)) return false;
+            if(deserializer_.available()<(sizeof(std::string::value_type)*len)) return false;
             std::string msg(len, 0);
             deserializer_.deserialize_indexed(msg, len);
-            e = ClientEntry(epoch, index, msg);
+            e = ClientEntry(epoch, index, ChatMessage(msg, broker, client));
             break;
         }
         case ClientEntry::Type::IGNORE: {
@@ -50,11 +53,12 @@ std::unique_ptr<ClientMessage> MessageDeserializer::get_message() {
     deserializer_.deserialize_numeric(type);
     switch((message_type)type) {
         case message_type::CONN_ACK: {
-            if(deserializer_.available()<(sizeof(uint64_t)*2)) return invalidate();
-            uint64_t uuid, index;
+            if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
+            uint64_t broker, uuid, index;
+            deserializer_.deserialize_numeric(broker);
             deserializer_.deserialize_numeric(uuid);
             deserializer_.deserialize_numeric(index);
-            auto res = std::make_unique<ConnectionAckMessage>(uuid, index);
+            auto res = std::make_unique<ConnectionAckMessage>(broker, uuid, index);
             return res;
         }
         case message_type::SEND_REQ_ACK: {

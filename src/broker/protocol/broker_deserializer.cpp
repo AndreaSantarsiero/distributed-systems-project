@@ -4,6 +4,7 @@
 #include "common/utils/serialization.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace chat::broker {
@@ -19,13 +20,16 @@ bool MessageDeserializer::deserialize_entry(Entry& e) {
     deserializer_.deserialize_numeric(type);
     switch(static_cast<Entry::Type>(type)){
         case Entry::Type::MSG: {
-            if(deserializer_.available()<(sizeof(uint16_t))) return false;
-            uint16_t msg_len;
-            deserializer_.deserialize_numeric(msg_len);
-            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return false;
-            ChatMessage msg(msg_len, 0);
-            deserializer_.deserialize_indexed(msg, msg_len);
-            e = Entry(epoch, index, uuid, req, msg);
+            if(deserializer_.available()<(sizeof(uint64_t)*2+sizeof(uint16_t))) return false;
+            uint64_t broker, client;
+            deserializer_.deserialize_numeric(broker);
+            deserializer_.deserialize_numeric(client);
+            uint16_t str_len;
+            deserializer_.deserialize_numeric(str_len);
+            if(deserializer_.available()<(sizeof(std::string::value_type)*str_len)) return false;
+            std::string str(str_len, 0);
+            deserializer_.deserialize_indexed(str, str_len);
+            e = Entry(epoch, index, uuid, req, ChatMessage(str, broker, client));
             break;
         }
         case Entry::Type::JOIN: {
@@ -34,7 +38,7 @@ bool MessageDeserializer::deserialize_entry(Entry& e) {
             uint16_t addr_len;
             deserializer_.deserialize_numeric(uuid);
             deserializer_.deserialize_numeric(addr_len);
-            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*addr_len+sizeof(uint16_t))) return false;
+            if(deserializer_.available()<(sizeof(std::string::value_type)*addr_len+sizeof(uint16_t))) return false;
             std::string addr(addr_len, 0);
             deserializer_.deserialize_indexed(addr, addr_len);
             uint16_t port;
@@ -68,19 +72,22 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
     deserializer_.deserialize_numeric(type);
     switch((message_type)type) {
         case message_type::SEND_REQ: {
-            if(deserializer_.available()<(sizeof(uint64_t)*3+sizeof(uint16_t))) return invalidate();
+            if(deserializer_.available()<(sizeof(uint64_t)*5+sizeof(uint16_t))) return invalidate();
             uint64_t uuid, req, last;
             deserializer_.deserialize_numeric(uuid);
             deserializer_.deserialize_numeric(req);
             deserializer_.deserialize_numeric(last);
-            uint16_t msg_len;
-            deserializer_.deserialize_numeric(msg_len);
-            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*msg_len)) return invalidate();
-            ChatMessage msg;
-            msg.resize(msg_len);
-            deserializer_.deserialize_indexed(msg, msg_len);
+            uint64_t broker, client;
+            deserializer_.deserialize_numeric(broker);
+            deserializer_.deserialize_numeric(client);
+            uint16_t str_len;
+            deserializer_.deserialize_numeric(str_len);
+            if(deserializer_.available()<(sizeof(std::string::value_type)*str_len)) return invalidate();
+            std::string str;
+            str.resize(str_len);
+            deserializer_.deserialize_indexed(str, str_len);
             valid_ = has_packet();
-            auto res = std::make_unique<SendReqMessage>(uuid, req, last, msg);
+            auto res = std::make_unique<SendReqMessage>(uuid, req, last, ChatMessage(str, broker, client));
             return res;
         } break;
         case message_type::LOG_APPEND: {
@@ -234,8 +241,8 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             deserializer_.deserialize_numeric(req);
             uint16_t len;
             deserializer_.deserialize_numeric(len);
-            if(deserializer_.available()<(sizeof(ChatMessage::value_type)*len)) return invalidate();
-            ChatMessage str(len, 0);
+            if(deserializer_.available()<(sizeof(std::string::value_type)*len)) return invalidate();
+            std::string str(len, 0);
             deserializer_.deserialize_indexed(str, len);
             valid_ = has_packet();
             auto res = std::make_unique<ClientSendRequestMessage>(uuid, req, str);
