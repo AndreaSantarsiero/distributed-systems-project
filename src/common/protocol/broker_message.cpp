@@ -331,6 +331,27 @@ uint64_t VoteAckMessage::term() const {
 
 VoteAckMessage::~VoteAckMessage(){};
 
+ElectionKeepAliveMessage::ElectionKeepAliveMessage(uint64_t uuid) 
+: uuid_(uuid) {}
+
+void ElectionKeepAliveMessage::get_handled(MessageHandler& handler) const {
+    handler.on_electionkeepalive(*this);
+}
+
+std::size_t ElectionKeepAliveMessage::serialize(std::vector<uint8_t>& buf) const {
+    SerializedOStream serializer(std::span<uint8_t>(buf.data(), buf.size()));
+    uint8_t id = (uint8_t) message_type::ELECTION_KA;
+    serializer.serialize_numeric(id);
+    serializer.serialize_numeric(uuid_);
+    return sizeof(id) + sizeof(uuid_);
+}
+
+uint64_t ElectionKeepAliveMessage::uuid() const {
+    return uuid_;
+}
+
+ElectionKeepAliveMessage::~ElectionKeepAliveMessage(){}
+
 void DiscoveryMessage::get_handled(MessageHandler& handler) const {
     handler.on_discovery(*this);
 }

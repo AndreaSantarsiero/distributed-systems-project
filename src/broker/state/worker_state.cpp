@@ -207,6 +207,11 @@ void WorkerState::on_voteack(const VoteAckMessage& msg) {
     // Ignored, worker is not a candidate
 }
 
+void WorkerState::on_electionkeepalive(const ElectionKeepAliveMessage& msg) {
+    (void) msg;
+    // Ignored, worker is not a candidate
+}
+
 void WorkerState::on_discovery(const DiscoveryMessage& msg) {
     (void) msg;
     // Workers ignore discovery, only the leader responds

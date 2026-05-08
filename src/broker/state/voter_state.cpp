@@ -1,6 +1,7 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/candidate_state.hpp"
 #include "common/protocol/broker_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include "common/utils/logger.hpp"
 #include "broker/state/broker_state.hpp"
 #include "broker/state/worker_state.hpp"
@@ -17,9 +18,11 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
 , voted_(voted)
 , term_(term)
 , voted_index_(voted_index)
+, ka_timer_(broker().ctx())
 , election_timer_(broker().ctx())
 {
     reset_election_timer();
+    keepalive_timer_cb();
 }
 
 void VoterState::on_logappend(const LogAppendMessage& msg) {
@@ -89,6 +92,11 @@ void VoterState::on_voteack(const VoteAckMessage& msg) {
     //I'm a voter, Receiving a vote ack means it was a past vote that I got beaten on.
 }
 
+void VoterState::on_electionkeepalive(const ElectionKeepAliveMessage& msg) {
+    (void) msg;
+    //I'm a voter, I don't need to track who's alive, ill trust the candidate.
+}
+
 void VoterState::on_retransmitreq(const RetransmitRequestMessage& msg) {
     (void) msg;
     //I'm a voter, I have no authority to reply to this, maybe I was the old leader.
@@ -126,12 +134,25 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
         return;
     }
     reset_liveness_timestamp(msg.client_uuid());
-    //FIXME refuse if in quiescence.
+    if(is_quiescent()) {
+        broker().send_to(client_it.value(), client::SendRequestAckMessage(msg.req_id(), false));
+        return;
+    }
     store_client_request(msg);
 }
 
 bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t /*uuid*/) {
     return my_index <= their_index;
+}
+
+void VoterState::keepalive_timer_cb() {
+    auto timeout = BrokerConfig::get().leader_append_t();
+    broker().send_broadcast(ElectionKeepAliveMessage(broker().uuid()));
+    ka_timer_.expires_after(std::chrono::milliseconds(timeout));
+    ka_timer_.async_wait([this](boost::system::error_code ec) {
+        if (ec == boost::asio::error::operation_aborted) return;
+        keepalive_timer_cb();
+    });
 }
 
 void VoterState::reset_election_timer() {
@@ -157,6 +178,7 @@ void VoterState::on_election_timeout() {
 }
 
 VoterState::~VoterState() {
+    ka_timer_.cancel();
     election_timer_.cancel();
 }
 

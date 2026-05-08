@@ -15,6 +15,7 @@ class MessageHandler
         virtual void on_retransmit(const RetransmitMessage& msg);
         virtual void on_requestvote(const RequestVoteMessage& msg);
         virtual void on_voteack(const VoteAckMessage& msg);
+        virtual void on_electionkeepalive(const ElectionKeepAliveMessage& msg);
         virtual void on_discovery(const DiscoveryMessage& msg);
         virtual void on_map(const BrokerMapMessage& msg);
         virtual void on_leave(const BrokerLeaveMessage& msg);

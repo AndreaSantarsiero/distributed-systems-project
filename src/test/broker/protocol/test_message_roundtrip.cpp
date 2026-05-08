@@ -76,6 +76,15 @@ TEST(MessageRoundTrip, LogAckMessage) {
     EXPECT_EQ(casted->index(), 300u);
 }
 
+TEST(MessageRoundTrip, ElectionKeepAliveMessage) {
+    ElectionKeepAliveMessage original(101);
+    auto result = round_trip(original);
+    ASSERT_NE(result, nullptr);
+    auto* casted = dynamic_cast<ElectionKeepAliveMessage*>(result.get());
+    ASSERT_NE(casted, nullptr);
+    EXPECT_EQ(casted->uuid(), 101u);
+}
+
 TEST(MessageRoundTrip, LogCommitMessage) {
     LogCommitMessage original(1, 2, 3);
     auto result = round_trip(original);

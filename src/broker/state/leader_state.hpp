@@ -34,6 +34,7 @@ class LeaderState final : public BrokerState {
         // -- Dropped messages
         void on_retransmit(const RetransmitMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
+        void on_electionkeepalive(const ElectionKeepAliveMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
         // - Client Handling

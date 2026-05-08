@@ -19,6 +19,7 @@ InitBrokerState::InitBrokerState(IBroker& broker)
 , discovery_timer_(broker.ctx())
 , expire_timer_(broker.ctx())
 {
+    Logger::get_or().log(LogLevel::INFO, "Starting discovery...", "INIT");
     start_discovery_broadcast();
     reset_expiration_timer();
 }
@@ -81,6 +82,12 @@ void InitBrokerState::on_requestvote(const RequestVoteMessage& msg) {
 }
 
 void InitBrokerState::on_voteack(const VoteAckMessage& msg) {
+    (void) msg;
+    reset_expiration_timer();
+    //We are not in a network yet, but election ongoing, lets wait!.
+}
+
+void InitBrokerState::on_electionkeepalive(const ElectionKeepAliveMessage& msg) {
     (void) msg;
     reset_expiration_timer();
     //We are not in a network yet, but election ongoing, lets wait!.

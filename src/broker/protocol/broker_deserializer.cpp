@@ -118,6 +118,14 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             auto res = std::make_unique<LogAckMessage>(uuid, last_acked, epoch, index);
             return res;
         } break;
+        case message_type::ELECTION_KA: {
+            if(deserializer_.available()<(sizeof(uint64_t)*1)) return invalidate();
+            uint64_t uuid;
+            deserializer_.deserialize_numeric(uuid);
+            valid_ = has_packet();
+            auto res = std::make_unique<ElectionKeepAliveMessage>(uuid);
+            return res;
+        } break;
         case message_type::LOG_COMMIT: {
             if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
             uint64_t leader_uuid, epoch, index;

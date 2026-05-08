@@ -30,6 +30,7 @@ class InitBrokerState final : public BrokerState {
         void on_voteack(const VoteAckMessage& msg) override;
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
+        void on_electionkeepalive(const ElectionKeepAliveMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;

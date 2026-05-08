@@ -32,6 +32,7 @@ class WorkerState final : public BrokerState {
         void on_sendreq(const SendReqMessage& msg) override;
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
+        void on_electionkeepalive(const ElectionKeepAliveMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         // -- Client Handling

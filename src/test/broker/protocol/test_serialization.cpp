@@ -205,6 +205,14 @@ TEST(Serialization, VoteAckMessageSize) {
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::VOTE_ACK));
 }
 
+TEST(Serialization, ElectionKAMessageSize) {
+    ElectionKeepAliveMessage msg(101);
+    std::vector<uint8_t> buf(64, 0);
+    auto written = msg.serialize(buf);
+    EXPECT_EQ(written, 9u);
+    EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::ELECTION_KA));
+}
+
 TEST(Serialization, ClientKeepAliveMessageSize) {
     ClientKeepAliveMessage msg(12345, 0, 999);
     std::vector<uint8_t> buf(64, 0);

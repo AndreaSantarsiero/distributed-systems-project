@@ -23,6 +23,7 @@ class VoterState : public BrokerState {
         // -- Dropped messages
         void on_sendreq(const SendReqMessage& msg) override;
         void on_voteack(const VoteAckMessage& msg) override;
+        void on_electionkeepalive(const ElectionKeepAliveMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;
         void on_logack(const LogAckMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
@@ -33,6 +34,7 @@ class VoterState : public BrokerState {
         void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
         bool is_better(uint64_t log_index, uint64_t their_index, uint64_t uuid);
+        void keepalive_timer_cb();
         void reset_election_timer();
         void on_election_timeout();
 
@@ -40,6 +42,7 @@ class VoterState : public BrokerState {
         uint64_t term_;
         uint64_t voted_index_;
         
+        boost::asio::steady_timer ka_timer_;
         boost::asio::steady_timer election_timer_;
 };
 

@@ -47,6 +47,11 @@ void MessageHandler::on_voteack(const VoteAckMessage& msg){
     throw std::logic_error("Called unimplemented inherited broker message handler for 'VoteAckMessage'");
 }
 
+void MessageHandler::on_electionkeepalive(const ElectionKeepAliveMessage& msg){
+    (void) msg;
+    throw std::logic_error("Called unimplemented inherited broker message handler for 'ElectionKeepAliveMessage'");
+}
+
 void MessageHandler::on_discovery(const DiscoveryMessage& msg){
     (void) msg;
     throw std::logic_error("Called unimplemented inherited broker message handler for 'DiscoveryMessage'");

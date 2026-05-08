@@ -22,6 +22,7 @@ enum class message_type : uint8_t {
     RETRANSMIT_MSG,
     REQUEST_VOTE,
     VOTE_ACK,
+    ELECTION_KA,
     DISCOVERY,
     MAP_SEND,
     BROKER_LEAVE,
@@ -164,6 +165,17 @@ class VoteAckMessage : public BrokerMessage {
     private:
         uint64_t uuid_;
         uint64_t term_;
+};
+
+class ElectionKeepAliveMessage : public BrokerMessage {
+    public:
+        ElectionKeepAliveMessage(uint64_t uuid);
+        void get_handled(MessageHandler& handler) const override;
+        std::size_t serialize(std::vector<uint8_t>& buf) const override;
+        uint64_t uuid() const;
+        ~ElectionKeepAliveMessage() override;
+    private:
+        uint64_t uuid_;
 };
 
 class DiscoveryMessage : public BrokerMessage {

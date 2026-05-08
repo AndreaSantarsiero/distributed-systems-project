@@ -4,25 +4,26 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
 namespace chat {
 
-// FIXME template<typename T>
-// concept entry = requires(T t)
-// {
-//     std::same_as<decltype(t.epoch()),uint64_t>;
-//     std::same_as<decltype(t.index()),uint64_t>;
-//     std::same_as<decltype(t.serialized_size()),std::size_t>;
-// };
+template<typename T>
+concept entry = requires(T t)
+{
+    std::is_same<decltype(t.epoch()), uint64_t>();
+    std::is_same<decltype(t.index()), uint64_t>();
+    std::is_same<decltype(t.serialized_size()), std::size_t>();
+};
 
 enum class LogStatus : uint8_t {
     OK,
     OUT_OF_SEQUENCE,
 };
 
-template<class Entry>
+template<entry Entry>
 class LogState {
     public:
         //New one is blank state.
@@ -59,7 +60,7 @@ class LogState {
         uint64_t latest_committed_;
 };
 
-template<class Entry>
+template<entry Entry>
 LogState<Entry>::LogState(uint64_t epoch, uint64_t index) 
 : created_epoch_(epoch)
 , starting_index_(index)
@@ -71,7 +72,7 @@ LogState<Entry>::LogState(uint64_t epoch, uint64_t index)
     spans_[epoch] = std::pair(starting_index_+1, 0);
 }
 
-template<class Entry>
+template<entry Entry>
 LogStatus LogState<Entry>::append_message(Entry entry) {
     if(entry.epoch() < latest_log_epoch_ || entry.index() != latest_log_index_ + 1) return LogStatus::OUT_OF_SEQUENCE;
     log_[entry.epoch()].emplace_back(entry);
@@ -83,14 +84,14 @@ LogStatus LogState<Entry>::append_message(Entry entry) {
     return LogStatus::OK;
 }
 
-template<class Entry>
+template<entry Entry>
 LogStatus LogState<Entry>::commit_message(uint64_t index) {
     if(index != latest_committed_ + 1) return LogStatus::OUT_OF_SEQUENCE;
     latest_committed_++;
     return LogStatus::OK;
 }
 
-template<class Entry>
+template<entry Entry>
 std::vector<Entry> LogState<Entry>::get_all_since(uint64_t index) const {
     if(index <= starting_index_ || index > latest_log_index_) return std::vector<Entry>();
     std::vector<Entry> res;
@@ -105,7 +106,7 @@ std::vector<Entry> LogState<Entry>::get_all_since(uint64_t index) const {
     return res;
 }
 
-template<class Entry>
+template<entry Entry>
 void LogState<Entry>::first_index(uint64_t first_index) {
     if(first_index <= starting_index_) throw std::logic_error("Cannot go back in index.");
     starting_index_ = first_index;
@@ -113,7 +114,7 @@ void LogState<Entry>::first_index(uint64_t first_index) {
     latest_committed_ = first_index;
 }
 
-template<class Entry>
+template<entry Entry>
 void LogState<Entry>::new_epoch(uint64_t epoch) {
     if (epoch <= latest_epoch_) throw std::logic_error("Cannot go back in epochs."); // FIX: reversed condition
     for(std::size_t e = latest_epoch_+1; e <= epoch; e++){
@@ -123,7 +124,7 @@ void LogState<Entry>::new_epoch(uint64_t epoch) {
     latest_epoch_ = epoch;
 }
 
-template<class Entry>
+template<entry Entry>
 std::optional<Entry> LogState<Entry>::get_index(uint64_t index) const {
     if(index <= starting_index_ || index > latest_log_index_) return std::nullopt;
     auto epoch = get_epoch(index);
@@ -133,7 +134,7 @@ std::optional<Entry> LogState<Entry>::get_index(uint64_t index) const {
     return Entry(ref);
 }
 
-template<class Entry>
+template<entry Entry>
 uint64_t LogState<Entry>::get_epoch(uint64_t index) const {
     if(index <= starting_index_ || index > latest_log_index_) return UINT64_MAX;
     //Binary search.
@@ -153,27 +154,27 @@ uint64_t LogState<Entry>::get_epoch(uint64_t index) const {
     return UINT64_MAX;
 }
 
-template<class Entry>
+template<entry Entry>
 uint64_t LogState<Entry>::current_epoch() const {
     return latest_epoch_;
 }
 
-template<class Entry>
+template<entry Entry>
 uint64_t LogState<Entry>::next_index() const { 
     return latest_log_index_ + 1;
 }
 
-template<class Entry>
+template<entry Entry>
 uint64_t LogState<Entry>::latest_log_epoch() const {
     return latest_log_epoch_;
 }
 
-template<class Entry>
+template<entry Entry>
 uint64_t LogState<Entry>::latest_log_index() const {
     return latest_log_index_;
 }
 
-template<class Entry>
+template<entry Entry>
 uint64_t LogState<Entry>::latest_committed() const {
     return latest_committed_;
 }

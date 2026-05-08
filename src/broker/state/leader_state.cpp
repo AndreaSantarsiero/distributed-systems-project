@@ -221,6 +221,11 @@ void LeaderState::on_voteack(const VoteAckMessage& msg) {
     //Only way we receive this is if it's stagnant.
 }
 
+void LeaderState::on_electionkeepalive(const ElectionKeepAliveMessage& msg) {
+    (void) msg;
+    //We are not in a network yet, but election ongoing, lets wait!.
+}
+
 void LeaderState::on_map(const BrokerMapMessage& msg) {
     (void) msg;
     //No maps are accepted from other leaders, 
