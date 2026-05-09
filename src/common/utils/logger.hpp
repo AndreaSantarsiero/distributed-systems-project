@@ -3,6 +3,7 @@
 
 #include <deque>
 #include <fstream>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -40,6 +41,7 @@ struct LogEntry {
 class Logger {
     public:
         static Logger& get_or(LogLevel lvl = LogLevel::INFO);
+        static void close();
         void log(LogLevel lvl, std::string_view msg, std::string_view context = "");
         void set_log_file(std::string file_path);
         void set_lvl(LogLevel lvl);
@@ -49,7 +51,7 @@ class Logger {
         static constexpr std::size_t MAX_RECENT = 500;
         //Singleton
         explicit Logger(LogLevel lvl);
-        static Logger* instance_;
+        static std::unique_ptr<Logger> instance_;
         //Instance fields
         mutable std::mutex mx_;
         std::ofstream log_file_;

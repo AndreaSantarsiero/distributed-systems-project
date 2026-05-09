@@ -2,21 +2,22 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <string>
 
 namespace chat {
 
-Logger* Logger::instance_ = nullptr;
-
 Logger::Logger(LogLevel lvl) 
 : lvl_(lvl) {}
 
+std::unique_ptr<Logger> Logger::instance_ = nullptr;
+
 Logger& Logger::get_or(LogLevel lvl) {
     if(!instance_) {
-        instance_ = new Logger(lvl);
+        instance_ = std::unique_ptr<Logger>(new Logger(lvl));
     }
-    return *instance_;
+    return *instance_.get();
 }
 
 void Logger::log(LogLevel lvl, std::string_view msg, std::string_view context){
@@ -77,6 +78,10 @@ void Logger::set_log_file(std::string file_path) {
 
 void Logger::set_lvl(LogLevel lvl) {
     lvl_ = lvl;
+}
+
+void Logger::close() {
+    instance_ = nullptr;
 }
 
 } //namespace chat

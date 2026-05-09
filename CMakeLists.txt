@@ -14,7 +14,7 @@ option(RC_ENABLE_WARNINGS "Enable compiler warnings" ON)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 option(RELEASE "Release build" ON)
-add_compile_options(-O3)
+add_compile_options(-O0 -g)
 
 option(RC_ENABLE_COVERAGE "Enable code coverage" OFF)
 if(RC_ENABLE_COVERAGE)
