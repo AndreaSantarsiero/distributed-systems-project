@@ -30,7 +30,7 @@ class Broker : public IBroker {
         void new_iter();
         //State pattern
         void reset() override;
-        void transition(std::unique_ptr<BrokerState> new_state) override;
+        void transition(std::shared_ptr<BrokerState> new_state) override;
         //Net
         ba::ip::udp::endpoint endpoint() const override;
         void send_to(NetDescriptor to, const Message& msg) override;
@@ -49,14 +49,14 @@ class Broker : public IBroker {
         Broker &operator=(Broker&& other) = delete;
         ~Broker();
     private:
-        void apply_event();
+        void apply_event(std::unique_ptr<BrokerMessage> msg);
         bool running_;
         uint64_t uuid_;
 
         std::size_t current_iter_;
 
         ba::io_context ctx_;
-        std::unique_ptr<BrokerState> state_;
+        std::shared_ptr<BrokerState> state_;
         
         Network net_;
 };

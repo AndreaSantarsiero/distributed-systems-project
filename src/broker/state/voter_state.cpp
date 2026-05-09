@@ -37,7 +37,7 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
     }
     ka_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
+    auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     b.transition(std::move(new_state));
 }
 
@@ -52,7 +52,7 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
     }
     ka_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
+    auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     b.transition(std::move(new_state));
 }
 
@@ -179,7 +179,7 @@ void VoterState::on_election_timeout() {
     b.send_broadcast(RequestVoteMessage{b.uuid(), term + 1, log_index});
     ka_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term + 1);
+    auto new_state = std::make_shared<CandidateState>(std::move(*this), term + 1);
     b.transition(std::move(new_state));
 }
 

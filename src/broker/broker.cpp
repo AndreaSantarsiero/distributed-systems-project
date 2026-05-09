@@ -41,25 +41,24 @@ void Broker::start() {
             if(msg) {
                 msg->set_sender(sender);
                 auto current_iter = iter();
-                ba::dispatch(ctx_, [this, current_iter, msg = std::move(msg)](){
+                ba::dispatch(ctx_, [this, current_iter, msg = std::move(msg)]() mutable {
                     if(!running_ || iter() != current_iter) return;
-                    msg->get_handled(*state_);
+                    apply_event(std::move(msg));
                 });
             }
         }
     });
     Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
-    state_ = std::make_unique<InitBrokerState>(*this);
+    state_ = std::make_shared<InitBrokerState>(*this);
     running_ = true;
-    apply_event();
-}
-
-
-void Broker::apply_event() {
     while(running_) {
         ctx_.poll();
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
+}
+
+void Broker::apply_event(std::unique_ptr<BrokerMessage> msg) {
+    msg->get_handled(*state_);
 }
 
 void Broker::stop() {
@@ -77,14 +76,13 @@ void Broker::new_iter() {
 }
 
 void Broker::reset() {
-    auto new_state = std::make_unique<InitBrokerState>(*this);
+    auto new_state = std::make_shared<InitBrokerState>(*this);
     new_iter();
     transition(std::move(new_state));
     set_uuid(UINT64_MAX);
 }
 
-void Broker::transition(std::unique_ptr<BrokerState> new_state) {
-    auto state_name = (*new_state.get()).name();
+void Broker::transition(std::shared_ptr<BrokerState> new_state) {
     Logger::get_or().log(LogLevel::INFO, "Executing transition to new state: "+new_state->name(), "CORE");
     state_ = std::move(new_state);
 }

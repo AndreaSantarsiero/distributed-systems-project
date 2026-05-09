@@ -10,7 +10,7 @@ namespace chat::broker::test {
 class MockBroker : public chat::broker::IBroker {
 public:
     MOCK_METHOD(void, reset, (), (override));
-    MOCK_METHOD(void, transition, (std::unique_ptr<chat::broker::BrokerState> new_state), (override));
+    MOCK_METHOD(void, transition, (std::shared_ptr<chat::broker::BrokerState> new_state), (override));
     MOCK_METHOD(ba::ip::udp::endpoint, endpoint, (), (const, override));
     MOCK_METHOD(void, send_to, (NetDescriptor to, const chat::Message& msg), (override));
     MOCK_METHOD(void, send_to_endpoint, (const boost::asio::ip::udp::endpoint& ep, const chat::Message& msg), (override));

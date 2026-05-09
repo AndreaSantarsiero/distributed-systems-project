@@ -54,8 +54,8 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
     }
     liveness_timer_.cancel();
     election_timer_.cancel();
-    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
-    this->broker().transition(std::move(newstate));
+    auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
+    this->broker().transition(std::move(new_state));
 }
 
 void CandidateState::on_logcommit(const LogCommitMessage& msg) {
@@ -68,8 +68,8 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
     }
     liveness_timer_.cancel();
     election_timer_.cancel();
-    auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
-    this->broker().transition(std::move(newstate));
+    auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
+    this->broker().transition(std::move(new_state));
 }
 
 void CandidateState::on_retransmitreq(const RetransmitRequestMessage& msg) {
@@ -106,7 +106,7 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), e, i));
     liveness_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_index());
+    auto new_state = std::make_shared<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_index());
     broker().transition(std::move(new_state));
 }
 
@@ -121,7 +121,7 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     auto& b = broker();
     liveness_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1);
+    auto new_state = std::make_shared<LeaderState>(std::move(*this), term_+1);
     b.transition(std::move(new_state));
 }
 
@@ -212,7 +212,7 @@ void CandidateState::reset_liveness_timer() {
             auto& b = broker();
             liveness_timer_.cancel();
             election_timer_.cancel();
-            auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1);
+            auto new_state = std::make_shared<LeaderState>(std::move(*this), term_+1);
             b.transition(std::move(new_state));
             return;
         }
@@ -242,7 +242,7 @@ void CandidateState::on_election_timeout() {
     broker().send_broadcast(RequestVoteMessage{broker().uuid(), term_ + 1, log().latest_log_index()});
     liveness_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, times_+1, std::move(last_ka_));
+    auto new_state = std::make_shared<CandidateState>(std::move(*this), term_ + 1, times_+1, std::move(last_ka_));
     broker().transition(std::move(new_state));
 }
 

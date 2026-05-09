@@ -16,7 +16,7 @@ class BrokerState;
 class IBroker {
 public:
     virtual void reset() = 0;
-    virtual void transition(std::unique_ptr<BrokerState> new_state) = 0;
+    virtual void transition(std::shared_ptr<BrokerState> new_state) = 0;
     
     // Net
     virtual ba::ip::udp::endpoint endpoint() const = 0;

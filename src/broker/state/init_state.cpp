@@ -49,7 +49,7 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     if(broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
         leave_quiescence();
     }
-    auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch(), msg.starting());
+    auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader(), msg.epoch(), msg.starting());
     discovery_timer_.cancel();
     expire_timer_.cancel();
     b.transition(std::move(new_state));
@@ -131,7 +131,7 @@ void InitBrokerState::on_clientsendreq(const ClientSendRequestMessage& msg) {
 void InitBrokerState::become_leader() {
     auto& b = broker();
     this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=0, epoch=1)");
-    auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/1);
+    auto new_state = std::make_shared<LeaderState>(std::move(*this), /*epoch=*/1);
     discovery_timer_.cancel();
     expire_timer_.cancel();
     b.transition(std::move(new_state));
@@ -143,7 +143,7 @@ void InitBrokerState::start_discovery_broadcast() {
 
     discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
     discovery_timer_.async_wait([this](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         start_discovery_broadcast();
     });
 }
@@ -155,7 +155,7 @@ void InitBrokerState::reset_expiration_timer() {
 
     expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     expire_timer_.async_wait([this](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         on_discovery_expired();
     });
 }

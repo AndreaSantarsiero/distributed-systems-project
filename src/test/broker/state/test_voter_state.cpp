@@ -52,13 +52,13 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     // We start as a voter that already voted for candidate 2 in term 1
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
 
@@ -79,17 +79,17 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
 
     // It should transition to WorkerState
-    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* worker = dynamic_cast<WorkerState*>(new_state.get());
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
@@ -104,15 +104,15 @@ TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
 
-    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* candidate = dynamic_cast<CandidateState*>(new_state.get());
         EXPECT_NE(candidate, nullptr) << "Expected transition to CandidateState";
     }));
@@ -127,11 +127,11 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_index=*/0
     );
 
@@ -150,15 +150,15 @@ TEST_F(VoterStateTest, YieldsToLogCommit) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
 
-    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* worker = dynamic_cast<WorkerState*>(new_state.get());
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
@@ -173,11 +173,11 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
 
@@ -194,11 +194,11 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
-    auto voter = std::make_unique<VoterState>(
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
     TestAccessor::get_log(voter.get()).new_epoch(1);
@@ -216,8 +216,8 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
-    auto voter = std::make_unique<VoterState>(
+    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
     );
     

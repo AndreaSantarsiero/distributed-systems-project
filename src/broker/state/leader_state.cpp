@@ -211,7 +211,7 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
     b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
     append_timer_.cancel();
     liveness_timer_.cancel();
-    auto new_state = std::make_unique<VoterState>(
+    auto new_state = std::make_shared<VoterState>(
         std::move(*this), msg.uuid(), msg.term(), msg.log_index()
     );
     b.transition(std::move(new_state));
@@ -289,7 +289,7 @@ void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
     b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), log_epoch, log_index));
     append_timer_.cancel();
     liveness_timer_.cancel();
-    auto next_state = std::make_unique<WorkerState>(std::move(*this), uuid, epoch);
+    auto next_state = std::make_shared<WorkerState>(std::move(*this), uuid, epoch);
     b.transition(std::move(next_state));
 }
 

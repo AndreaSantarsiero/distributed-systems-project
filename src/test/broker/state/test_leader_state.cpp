@@ -63,17 +63,17 @@ TEST_F(LeaderStateTest, YieldsToHigherEpochLeader) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     
     // Expect transition to WorkerState
-    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* worker = dynamic_cast<WorkerState*>(new_state.get());
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
     }));
 
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
     // Simulate incoming logappend from a different leader (uuid=2) at a higher epoch (epoch=2)
     auto msg = LogAppendMessage(2, 2, 3, {});
@@ -87,8 +87,8 @@ TEST_F(LeaderStateTest, IgnoresOwnLogAppend) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
     // No transition should happen when receiving our own LogAppend
     EXPECT_CALL(mock, transition(_)).Times(0);
@@ -105,9 +105,9 @@ TEST_F(LeaderStateTest, RespondsToDiscoveryWithMap) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::make_quiescence(init_state.get());
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1); // quiescent
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1); // quiescent
     
     // Create a DiscoveryMessage from an endpoint
     DiscoveryMessage disc;
@@ -128,8 +128,8 @@ TEST_F(LeaderStateTest, IgnoresLowerEpochLogAppend) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 5);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 5);
     
     // No transition for a stale message from epoch 3 (lower than epoch 5)
     EXPECT_CALL(mock, transition(_)).Times(0);
@@ -145,14 +145,14 @@ TEST_F(LeaderStateTest, HandlesWorkerLivenessTimeout) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     
     // Setup a cluster with 3 brokers: 1 (leader), 2, 3
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8082));
 
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
     // Wait 30ms -> no one times out yet since timeout is 50ms
     ctx.run_for(std::chrono::milliseconds(30));
@@ -178,11 +178,11 @@ TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
     // We ignore the actual message subtype due to googlemock limitation
     EXPECT_CALL(mock, send_broadcast(::testing::A<const BrokerMessage&>())).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     TestAccessor::make_nonquiescence(init_state.get());
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     auto quiescent = TestAccessor::get_quiescent(leader.get());
     EXPECT_EQ(quiescent, false);
     // Send a new chat message
@@ -205,8 +205,8 @@ TEST_F(LeaderStateTest, DiscoveryCreatesJoinEntry) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to_endpoint(_, _)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
 
     // Capture the UUID that will be assigned before on_discovery generates it
     uint64_t assigned = TestAccessor::get_map(leader.get()).next_uuid();
@@ -230,9 +230,9 @@ TEST_F(LeaderStateTest, LeaveCreatesLeaveEntry) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
     leader->on_leave(BrokerLeaveMessage(2));
     
@@ -250,9 +250,9 @@ TEST_F(LeaderStateTest, RetransmitRequestFillsGap) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
     TestAccessor::get_log(leader.get()).append_message(Entry(1, 1, 0, 0, ChatMessage("test1", 0 ,1)));
     TestAccessor::get_log(leader.get()).append_message(Entry(1, 2, 0, 0, ChatMessage("test2", 0 ,1)));
@@ -271,11 +271,11 @@ TEST_F(LeaderStateTest, RequestVoteFastForward) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
-    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::unique_ptr<BrokerState> new_state) {
+    EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* voter = dynamic_cast<VoterState*>(new_state.get());
         EXPECT_NE(voter, nullptr) << "Expected transition to VoterState";
     }));
@@ -291,8 +291,8 @@ TEST_F(LeaderStateTest, LeaderResetsOnDesyncedYield) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_unique<InitBrokerState>(mock);
-    auto leader = std::make_unique<LeaderState>(std::move(*init_state), 1);
+    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
     
     EXPECT_CALL(mock, reset()).Times(1);
     
