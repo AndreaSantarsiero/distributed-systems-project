@@ -335,7 +335,6 @@ void LeaderState::log_append_cb() {
 }
 
 void LeaderState::liveness_cb() {
-    this->log(LogLevel::INFO, "Running liveness cleanup");
     auto now = std::chrono::steady_clock::now();
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
 

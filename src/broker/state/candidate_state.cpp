@@ -196,7 +196,6 @@ bool CandidateState::is_better(uint64_t my_index, uint64_t their_index, uint64_t
 void CandidateState::reset_liveness_timer() {
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
     auto now = std::chrono::steady_clock::now();
-    log(LogLevel::INFO, "Starting election liveness check");
     for(auto& [uuid, timestamp] : last_ka_) {
         if(broker().uuid() == uuid || timed_out_.contains(uuid)) continue;
         if(now - timestamp < timeout) continue;
@@ -213,7 +212,7 @@ void CandidateState::reset_liveness_timer() {
         b.transition(std::move(new_state));
         return;
     }
-    liveness_timer_.expires_after(timeout);
+    liveness_timer_.expires_after(timeout/4);
     liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec){
         if(ec == ba::error::operation_aborted) return;
         dynamic_cast<CandidateState*>(ptr.get())->reset_liveness_timer();
