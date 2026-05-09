@@ -48,13 +48,15 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 ---
 
-## Fix da sistemare
+## TODO list
 1. [santa] provare a runnare una rete di broker su più pc diversi
 2. [santa] provare a connettere un client ad un broker fuori dalla broker LAN
 3. [santa] aggiornare il broker state diagram
-4. [tutti] vederci all'uni per una demo su più pc (target week: 11-15 maggio)
-5. [tutti] creare documentazione di base per la presentazione (diagrammi di flusso, rappresentazione della rete ecc..)
-6. [tutti] scrivere a Cugola per:
+4. [tutti] finire di fixare i bug nel codice
+5. [tutti] assicurarsi che BROKER_PROTOCOL.md e CLIENT_PROTOCOL.md siano allienati al codice
+6. [tutti] vederci all'uni per una demo su più pc (target week: 11-15 maggio)
+7. [tutti] creare documentazione di base per la presentazione (diagrammi di flusso, rappresentazione della rete ecc..)
+8. [tutti] scrivere a Cugola per:
     - fissare la data della presentazione (target week: 18-22 maggio)
     - capire meglio cosa si aspetta durante la presentazione, che doc preparare ecc..
     - capire quali scenari vorrebbe vedere nella demo (se possibile, con la scusa di ottimizzare i tempi)
