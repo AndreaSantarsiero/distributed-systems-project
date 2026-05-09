@@ -11,11 +11,11 @@ namespace chat {
 Logger::Logger(LogLevel lvl) 
 : lvl_(lvl) {}
 
-std::unique_ptr<Logger> Logger::instance_ = nullptr;
+std::shared_ptr<Logger> Logger::instance_ = nullptr;
 
 Logger& Logger::get_or(LogLevel lvl) {
-    if(!instance_) {
-        instance_ = std::unique_ptr<Logger>(new Logger(lvl));
+    if(instance_ == nullptr) {
+        instance_ = std::shared_ptr<Logger>(new Logger(lvl));
     }
     return *instance_.get();
 }

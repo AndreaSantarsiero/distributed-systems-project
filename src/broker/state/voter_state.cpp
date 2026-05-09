@@ -35,8 +35,8 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
         broker().reset();
         return;
     }
-    broker().send_to(leader_desc.value(), msg);
-
+    ka_timer_.cancel();
+    election_timer_.cancel();
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     b.transition(std::move(new_state));
 }
@@ -50,8 +50,8 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
         broker().reset();
         return;
     }
-
-    broker().send_to(leader_desc.value(), msg);
+    ka_timer_.cancel();
+    election_timer_.cancel();
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     b.transition(std::move(new_state));
 }
@@ -176,14 +176,14 @@ void VoterState::on_election_timeout() {
     auto& b = broker();
     auto term = term_;
     auto log_index = log().latest_log_index();
+    b.send_broadcast(RequestVoteMessage{b.uuid(), term + 1, log_index});
+    ka_timer_.cancel();
+    election_timer_.cancel();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term + 1);
     b.transition(std::move(new_state));
-    b.send_broadcast(RequestVoteMessage{b.uuid(), term + 1, log_index});
 }
 
 VoterState::~VoterState() {
-    ka_timer_.cancel();
-    election_timer_.cancel();
 }
 
 } //namespace chat::broker

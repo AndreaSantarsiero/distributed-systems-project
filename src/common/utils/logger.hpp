@@ -51,7 +51,7 @@ class Logger {
         static constexpr std::size_t MAX_RECENT = 500;
         //Singleton
         explicit Logger(LogLevel lvl);
-        static std::unique_ptr<Logger> instance_;
+        static std::shared_ptr<Logger> instance_;
         //Instance fields
         mutable std::mutex mx_;
         std::ofstream log_file_;

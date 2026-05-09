@@ -22,6 +22,7 @@ std::size_t majority(std::size_t how_many);
 class BrokerState : public MessageHandler {
     public:
         virtual ~BrokerState();
+        constexpr virtual std::string name() const;
     protected:
         BrokerState(IBroker& broker);
         BrokerState(BrokerState&& other);
@@ -29,7 +30,6 @@ class BrokerState : public MessageHandler {
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
         // -- Log Utilities
-        constexpr virtual std::string name() const;
         void log(LogLevel::Level lvl, std::string_view msg) const;
         // -- Normal function
         IBroker& broker();

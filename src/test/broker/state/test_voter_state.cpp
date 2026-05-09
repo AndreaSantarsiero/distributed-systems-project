@@ -184,7 +184,6 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     voter->on_sendreq(SendReqMessage(55, 0, 0, ChatMessage("queued message", 0, 1)));
 
     EXPECT_CALL(mock, transition(_)).Times(1);
-    EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(1);
 
     voter->on_logappend(LogAppendMessage(2, 2, 3, {}));
 }

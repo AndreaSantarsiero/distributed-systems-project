@@ -28,7 +28,6 @@ Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_ad
 , state_(nullptr)
 , net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
-    state_ = std::make_unique<InitBrokerState>(*this);
     Logger::get_or().log(LogLevel::INFO, "Broker initialized.", "CORE");
 }
 
@@ -49,9 +48,9 @@ void Broker::start() {
             }
         }
     });
-    running_ = true;
     Logger::get_or().log(LogLevel::INFO, "Broker entering main message loop.", "CORE");
-
+    state_ = std::make_unique<InitBrokerState>(*this);
+    running_ = true;
     apply_event();
 }
 
@@ -85,6 +84,8 @@ void Broker::reset() {
 }
 
 void Broker::transition(std::unique_ptr<BrokerState> new_state) {
+    auto state_name = (*new_state.get()).name();
+    Logger::get_or().log(LogLevel::INFO, "Executing transition to new state: "+new_state->name(), "CORE");
     state_ = std::move(new_state);
 }
 

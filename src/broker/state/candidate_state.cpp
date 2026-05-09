@@ -52,6 +52,8 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
         broker().reset();
         return;
     }
+    liveness_timer_.cancel();
+    election_timer_.cancel();
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     this->broker().transition(std::move(newstate));
 }
@@ -64,6 +66,8 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
         broker().reset();
         return;
     }
+    liveness_timer_.cancel();
+    election_timer_.cancel();
     auto newstate = std::make_unique<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     this->broker().transition(std::move(newstate));
 }
@@ -98,11 +102,12 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     auto e = log().latest_log_epoch();
     auto i = log().latest_log_index();
     
-    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_index());
-    broker().transition(std::move(new_state));
-    
     b.send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
     b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), e, i));
+    liveness_timer_.cancel();
+    election_timer_.cancel();
+    auto new_state = std::make_unique<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.log_index());
+    broker().transition(std::move(new_state));
 }
 
 void CandidateState::on_voteack(const VoteAckMessage& msg) {
@@ -114,6 +119,8 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     if(votes_.size() < majority(alive)) return;
     this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
+    liveness_timer_.cancel();
+    election_timer_.cancel();
     auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1);
     b.transition(std::move(new_state));
 }
@@ -186,26 +193,29 @@ bool CandidateState::is_better(uint64_t my_index, uint64_t their_index, uint64_t
 }
 
 void CandidateState::reset_liveness_timer() {
-    auto now = std::chrono::steady_clock::now();
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
-    log(LogLevel::INFO, "Starting election liveness check");
-    for(auto& [uuid, timestamp] : last_ka_) {
-        if(broker().uuid() == uuid || timed_out_.contains(uuid)) continue;
-        if(now - timestamp < timeout) continue;
-        log(LogLevel::INFO, "Broker uuid: "+std::to_string(uuid)+" timed out during election, ignoring him for majority count");
-        timed_out_.insert(uuid);
-    }
-    auto alive = broker_map().size() - timed_out_.size();
-    if(votes_.size() >= majority(alive)) {
-        this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
-        auto& b = broker();
-        auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1);
-        b.transition(std::move(new_state));
-        return;
-    }
     liveness_timer_.expires_after(timeout);
     liveness_timer_.async_wait([this](boost::system::error_code ec){
         if(ec == ba::error::operation_aborted) return;
+                auto now = std::chrono::steady_clock::now();
+        log(LogLevel::INFO, "Starting election liveness check");
+        auto timeout = BrokerConfig::get().worker_liveness_timeout();
+        for(auto& [uuid, timestamp] : last_ka_) {
+            if(broker().uuid() == uuid || timed_out_.contains(uuid)) continue;
+            if(now - timestamp < timeout) continue;
+            log(LogLevel::INFO, "Broker uuid: "+std::to_string(uuid)+" timed out during election, ignoring him for majority count");
+            timed_out_.insert(uuid);
+        }
+        auto alive = broker_map().size() - timed_out_.size();
+        if(votes_.size() >= majority(alive)) {
+            this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
+            auto& b = broker();
+            liveness_timer_.cancel();
+            election_timer_.cancel();
+            auto new_state = std::make_unique<LeaderState>(std::move(*this), term_+1);
+            b.transition(std::move(new_state));
+            return;
+        }
         reset_liveness_timer();
     });
 }
@@ -230,13 +240,13 @@ void CandidateState::on_election_timeout() {
     }
     this->log(LogLevel::INFO, "Election timeout, trying again: (term=" + std::to_string(term_ + 1) + ", retry #"+std::to_string(times_+1)+")");
     broker().send_broadcast(RequestVoteMessage{broker().uuid(), term_ + 1, log().latest_log_index()});
+    liveness_timer_.cancel();
+    election_timer_.cancel();
     auto new_state = std::make_unique<CandidateState>(std::move(*this), term_ + 1, times_+1, std::move(last_ka_));
     broker().transition(std::move(new_state));
 }
 
 CandidateState::~CandidateState() {
-    liveness_timer_.cancel();
-    election_timer_.cancel();
 }
 
 

@@ -84,7 +84,7 @@ void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
 void LeaderState::on_logappend(const LogAppendMessage& msg) {
     if (msg.leader_uuid() == broker().uuid()) {
         log(LogLevel::FATAL, "Two leaders running at the same time, resetting!");
-        broker().reset();
+        return;
     }
     if (msg.current_epoch() > log().current_epoch()) {
         this->log(LogLevel::INFO, "Yielding leadership to another operating leader uuid: "+ std::to_string(msg.leader_uuid()));
@@ -208,11 +208,13 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
         broker().reset();
         return;
     }
+    b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
+    append_timer_.cancel();
+    liveness_timer_.cancel();
     auto new_state = std::make_unique<VoterState>(
         std::move(*this), msg.uuid(), msg.term(), msg.log_index()
     );
     b.transition(std::move(new_state));
-    b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
 }
 
 void LeaderState::on_retransmit(const RetransmitMessage& msg) {
@@ -284,9 +286,11 @@ void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
     }
     auto log_epoch = log().latest_log_epoch();
     auto log_index = log().latest_log_index();
+    b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), log_epoch, log_index));
+    append_timer_.cancel();
+    liveness_timer_.cancel();
     auto next_state = std::make_unique<WorkerState>(std::move(*this), uuid, epoch);
     b.transition(std::move(next_state));
-    b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), log_epoch, log_index));
 }
 
 void LeaderState::check_quorum() {
@@ -352,8 +356,6 @@ void LeaderState::liveness_cb() {
 }
 
 LeaderState::~LeaderState() {
-    append_timer_.cancel();
-    liveness_timer_.cancel();
 }
 
 } //namespace chat::broker

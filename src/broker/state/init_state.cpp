@@ -46,15 +46,15 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
 
     // Transition to WorkerState
     auto& b = broker();
-    discovery_timer_.cancel();
-    expire_timer_.cancel();
     if(broker_map().size() >= BrokerConfig::get().min_brokers_for_operation()) {
         leave_quiescence();
     }
     auto new_state = std::make_unique<WorkerState>(std::move(*this), msg.leader(), msg.epoch(), msg.starting());
+    discovery_timer_.cancel();
+    expire_timer_.cancel();
     b.transition(std::move(new_state));
 }
-\
+
 void InitBrokerState::on_sendreq(const SendReqMessage& msg) {
     (void) msg;
     //We are not in a network yet!
@@ -132,6 +132,8 @@ void InitBrokerState::become_leader() {
     auto& b = broker();
     this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=0, epoch=1)");
     auto new_state = std::make_unique<LeaderState>(std::move(*this), /*epoch=*/1);
+    discovery_timer_.cancel();
+    expire_timer_.cancel();
     b.transition(std::move(new_state));
 }
 
@@ -164,8 +166,6 @@ void InitBrokerState::on_discovery_expired() {
 }
 
 InitBrokerState::~InitBrokerState() {
-    discovery_timer_.cancel();
-    expire_timer_.cancel();
 }
 
 } //namespace chat::broker
