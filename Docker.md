@@ -94,3 +94,38 @@ This script automatically sets the container to use the `chat_macvlan` network, 
 3. Run `./build_images.sh` on each PC
 4. Create the `chat_macvlan` network on each PC using the exact same subnet parameters, specifying the correct `parent` interface (like `wlan0` or `enp3s0`) appropriate for each host.
 5. Launch brokers and clients using unique LAN IPs!
+
+---
+
+## 6) Connecting Clients from outside the broker LAN
+
+The broker architecture is designed to act as a gateway/proxy. This means a broker can be connected to the main LAN (for broker-to-broker consensus) while simultaneously listening on a completely different network (like a VPN or a secondary Docker bridge) for external clients. External clients do not need to be on the LAN; the broker will securely route their requests.
+
+To simulate this "External Network" scenario locally, you can follow these steps:
+
+1. **Create a secondary Docker network**
+   Create a standard Docker bridge network (let's call it `local_network`) to simulate an isolated network:
+   ```bash
+   docker network create local_network
+   ```
+
+2. **Connect the secondary network to a running broker**
+   Assuming you already have a broker running on the main LAN (e.g., named `broker01`), you can attach it to the new network on the fly:
+   ```bash
+   docker network connect local_network broker01
+   ```
+
+3. **Get the broker's IP address on the new network**
+   Inspect the broker container to find out what IP Docker assigned it on `local_network`. This is the IP external clients will use to connect.
+   ```bash
+   docker inspect -f '{{ .NetworkSettings.Networks.local_network.IPAddress }}' broker01
+   ```
+   *(e.g., it might output `172.18.0.2`)*
+
+4. **Run the client on the new network**
+   Launch a client container, but force it to use `local_network` instead of the default LAN. We can achieve this by adjusting the run_client.sh script. Provide a unique IP for the client within the `local_network` subnet, and use the broker's `local_network` IP you retrieved in the previous step:
+   ```bash
+   ./run_client.sh 172.18.0.3 client_ext 172.18.0.2 alice
+   ```
+
+Alice is now connected to the chat from a completely isolated network, and her messages will flawlessly reach all brokers via her proxy `broker01`!
