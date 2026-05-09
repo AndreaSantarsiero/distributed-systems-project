@@ -10,6 +10,7 @@
 #include "broker/config/broker_config.hpp"
 
 #include <random>
+#include <string>
 
 namespace chat::broker {
 
@@ -64,7 +65,10 @@ void VoterState::on_retransmit(const RetransmitMessage& msg) {
 
 void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() < term_) return;
-    if(!is_better(log().latest_log_index(), msg.log_index(), msg.uuid())) return;
+    if(!is_better(log().latest_log_index(), msg.log_index(), msg.uuid())) {
+        log(LogLevel::INFO, "Got request vote from: "+std::to_string(msg.uuid())+", but was not good enough, dropping");
+        return;
+    }
     
     voted_ = msg.uuid();
     term_ = msg.term();
@@ -141,8 +145,8 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     store_client_request(msg);
 }
 
-bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t /*uuid*/) {
-    return my_index <= their_index;
+bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t uuid) {
+    return my_index < their_index || (my_index == their_index && voted_ < uuid);
 }
 
 void VoterState::keepalive_timer_cb() {

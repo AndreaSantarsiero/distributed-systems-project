@@ -58,6 +58,10 @@ BrokerState::BrokerState(BrokerState&& other)
     });
 }
 
+constexpr std::string BrokerState::name() const {
+    return "BASE";
+}
+
 void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
     Logger::get_or().log(lvl, msg, name());
 }

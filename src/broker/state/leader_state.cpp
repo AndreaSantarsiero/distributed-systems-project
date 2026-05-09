@@ -17,6 +17,7 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
 #include "common/protocol/broker_message.hpp"
+#include "common/utils/logger.hpp"
 
 namespace chat::broker {
 
@@ -81,7 +82,10 @@ void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
 }
 
 void LeaderState::on_logappend(const LogAppendMessage& msg) {
-    if (msg.leader_uuid() == broker().uuid()) return;
+    if (msg.leader_uuid() == broker().uuid()) {
+        log(LogLevel::FATAL, "Two leaders running at the same time, resetting!");
+        broker().reset();
+    }
     if (msg.current_epoch() > log().current_epoch()) {
         this->log(LogLevel::INFO, "Yielding leadership to another operating leader uuid: "+ std::to_string(msg.leader_uuid()));
         yield_leadership(msg.leader_uuid(), msg.current_epoch());

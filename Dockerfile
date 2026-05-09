@@ -17,6 +17,7 @@ RUN apt-get update && \
         libboost-all-dev \
         libncursesw5-dev \
         libssl-dev \
+        valgrind \
         && rm -rf /var/lib/apt/lists/*
 
 # Use Kitware's APT repository to get CMake 4.x
@@ -67,7 +68,7 @@ RUN apt-get update && \
 
 COPY --from=builder /out/bin/broker_app /usr/local/bin/broker_app
 
-ENTRYPOINT ["/usr/local/bin/broker_app"]
+ENTRYPOINT ["valgrind /usr/local/bin/broker_app"]
 
 
 # --- Runtime stage: test runner ---

@@ -173,27 +173,25 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
 
     if (vote) {
         this->log(LogLevel::INFO, "Voting for candidate " + std::to_string(msg.uuid()) + " in term " + std::to_string(msg.term()));
-        auto& b = broker();
         auto desc = broker_map().fetch(msg.uuid());
         if(!desc.has_value()) {
             log(LogLevel::ERROR, "Broker map out of sync, resetting!");
             broker().reset();
             return;
         }
-        auto log_index = log().latest_log_index();
+        broker().send_to(desc.value(), VoteAckMessage(broker().uuid(), msg.term()));
+        if(msg.log_index() > log().latest_log_index()) {
+            broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), msg.term(), log().latest_log_index()));
+        }
         auto new_state = std::make_unique<VoterState>(
             std::move(*this), msg.uuid(), msg.term(), msg.log_index()
         );
-        b.transition(std::move(new_state));
-        b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
-        b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), msg.term(), log_index));
+        broker().transition(std::move(new_state));
     } else {
         this->log(LogLevel::INFO, "Received a vote request from an inferior candidate, becoming candidate for term: " + std::to_string(msg.term()+1));
-        auto& b = broker();
-        auto log_index = log().latest_log_index();
         auto new_state = std::make_unique<CandidateState>(std::move(*this), msg.term()+1);
-        b.transition(std::move(new_state));
-        b.send_broadcast(RequestVoteMessage(b.uuid(), msg.term()+1, log_index));
+        broker().send_broadcast(RequestVoteMessage(broker().uuid(), msg.term()+1, log().latest_log_index()));
+        broker().transition(std::move(new_state));
     }
 }
 

@@ -44,7 +44,7 @@ class Logger {
         void set_log_file(std::string file_path);
         void set_lvl(LogLevel lvl);
         std::vector<LogEntry> get_recent_logs() const;
-        ~Logger();
+        ~Logger() = default;
     private:
         static constexpr std::size_t MAX_RECENT = 500;
         //Singleton

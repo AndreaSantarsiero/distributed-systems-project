@@ -29,7 +29,7 @@ class BrokerState : public MessageHandler {
         BrokerState(const BrokerState& other) = delete;
         BrokerState &operator=(const BrokerState& other) = delete;
         // -- Log Utilities
-        constexpr virtual std::string name() const = 0;
+        constexpr virtual std::string name() const;
         void log(LogLevel::Level lvl, std::string_view msg) const;
         // -- Normal function
         IBroker& broker();
