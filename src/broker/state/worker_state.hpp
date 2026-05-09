@@ -19,6 +19,7 @@ class WorkerState final : public BrokerState {
         // -- Logger Utils
         constexpr std::string name() const override { return "WORKER"; }
         // -- Discovery
+        void restart_timers() override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         void on_endquiescence(const EndQuiescenceMessage& msg) override;
         // -- Normal operation --

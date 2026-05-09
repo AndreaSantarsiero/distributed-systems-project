@@ -49,6 +49,7 @@ TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
     
     auto init_state = std::make_shared<InitBrokerState>(mock);
     
@@ -60,7 +61,7 @@ TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
 
     // Create candidate for term 1
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
     // First vote from uuid=2: votes_.size() = 2 (including self vote)
     auto ack1 = VoteAckMessage(2, 1);
     
@@ -74,6 +75,7 @@ TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
     
     // Second vote from uuid=3: votes_.size() = 3
     auto ack2 = VoteAckMessage(3, 1);
@@ -101,7 +103,8 @@ TEST_F(CandidateStateTest, IgnoresDuplicateVotes) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8083));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     // Send two votes from same uuid=2 → should count only once
     EXPECT_CALL(mock, transition(_)).Times(0);
     
@@ -126,6 +129,7 @@ TEST_F(CandidateStateTest, IgnoresVotesFromWrongTerm) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2);
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
     
     // Votes from term 1 should be ignored
     EXPECT_CALL(mock, transition(_)).Times(0);
@@ -152,7 +156,8 @@ TEST_F(CandidateStateTest, YieldsToLeaderOfHigherTerm) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); // candidate for term 2
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     // If a legitimate leader for term 2 sends a LogAppend, candidate MUST yield and become Worker
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* worker = dynamic_cast<WorkerState*>(new_state.get());
@@ -175,7 +180,8 @@ TEST_F(CandidateStateTest, YieldsToLogCommit) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); 
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* worker = dynamic_cast<WorkerState*>(new_state.get());
         EXPECT_NE(worker, nullptr) << "Expected transition to WorkerState";
@@ -197,7 +203,8 @@ TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); 
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* voter = dynamic_cast<VoterState*>(new_state.get());
         EXPECT_NE(voter, nullptr) << "Expected transition to VoterState";
@@ -221,6 +228,8 @@ TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); 
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     TestAccessor::get_log(candidate.get()).new_epoch(1);
     TestAccessor::get_log(candidate.get()).append_message(Entry(1, 1, 0, 0, ChatMessage("msg", 0 , 1)));
     
@@ -240,7 +249,8 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); 
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     // Receive message from client, ignored
     candidate->on_sendreq(SendReqMessage(0, 0, 0, ChatMessage("Giovanni", 0, 1)));
     
@@ -258,7 +268,8 @@ TEST_F(CandidateStateTest, CandidateResetsOnMapDesync) {
     
     auto init_state = std::make_shared<InitBrokerState>(mock);
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); 
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(candidate));
+
     EXPECT_CALL(mock, reset()).Times(1);
     
     candidate->on_logappend(LogAppendMessage(999, 3, 5, {}));

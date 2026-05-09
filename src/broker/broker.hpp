@@ -38,6 +38,7 @@ class Broker : public IBroker {
         void send_broadcast(const BrokerMessage& msg) override;
         
         //State management
+        std::shared_ptr<BrokerState> get_state_handle() override;
         void set_uuid(uint64_t uuid) override;
         uint64_t uuid() const override;
 

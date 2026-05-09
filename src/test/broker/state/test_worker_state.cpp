@@ -69,6 +69,8 @@ TEST_F(WorkerStateTest, TransitionsToCandidateOnTimeout) {
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+    worker->restart_timers();
     
     init_state.reset();
     
@@ -93,7 +95,8 @@ TEST_F(WorkerStateTest, ResetsOnHigherEpochFromDifferentLeader) {
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     init_state.reset();
 
     // LogAppend from leader uuid=5 (not our leader) at epoch 2 (higher than ours)
@@ -116,7 +119,9 @@ TEST_F(WorkerStateTest, HeartbeatResetsElectionTimer) {
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+    worker->restart_timers();
+
     init_state.reset();
     
 
@@ -144,6 +149,7 @@ TEST_F(WorkerStateTest, IgnoresStaleLogAppend) {
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/5);
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
 
     init_state.reset();
     
@@ -167,6 +173,8 @@ TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8082));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     EndQuiescenceMessage msg_q(2);
     worker->on_endquiescence(msg_q);
     // We expect the worker to send a LogAckMessage back
@@ -194,7 +202,8 @@ TEST_F(WorkerStateTest, WorkerCommitsOnLogCommit) {
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     // Append manually first
     TestAccessor::get_log(worker.get()).append_message(Entry(1, 1, 0, 0, ChatMessage("msg1", 1, 2)));
     TestAccessor::get_log(worker.get()).append_message(Entry(1, 2, 0, 0, ChatMessage("msg2", 1, 2)));
@@ -219,7 +228,8 @@ TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
     TestAccessor::get_client_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8081));
     TestAccessor::make_nonquiescence(init_state.get());
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     // Expect the worker to forward to leader (uuid 1)
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
@@ -239,7 +249,8 @@ TEST_F(WorkerStateTest, WorkerBecomesVoter) {
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8082));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     EXPECT_CALL(mock, transition(_)).WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
         auto* voter = dynamic_cast<chat::broker::VoterState*>(new_state.get());
         EXPECT_NE(voter, nullptr) << "Expected transition to VoterState";
@@ -259,7 +270,8 @@ TEST_F(WorkerStateTest, WorkerForwardsLeaveToLeader) {
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080)); // Leader
     
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 1), ::testing::A<const Message&>())).Times(1);
     
     worker->on_leave(BrokerLeaveMessage(3));
@@ -285,7 +297,8 @@ TEST_F(WorkerStateTest, WorkerAppendsRetransmittedEntries) {
     auto init_state = std::make_shared<InitBrokerState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     std::vector<Entry> missing_entries;
     missing_entries.emplace_back(1, 1, 0, 0, ChatMessage("msg1", 1, 2));
     
@@ -303,7 +316,8 @@ TEST_F(WorkerStateTest, WorkerResetsOnMapDesync) {
     auto init_state = std::make_shared<InitBrokerState>(mock);
     // Note: Empty map, leader 1 is NOT present
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
+
     EXPECT_CALL(mock, reset()).Times(1);
     
     worker->on_logappend(LogAppendMessage(1, 1, 1, {}));

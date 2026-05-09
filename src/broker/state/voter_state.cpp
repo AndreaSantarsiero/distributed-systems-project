@@ -21,7 +21,10 @@ VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64
 , voted_index_(voted_index)
 , ka_timer_(broker().ctx())
 , election_timer_(broker().ctx())
-{
+{}
+
+void VoterState::restart_timers() {
+    BrokerState::restart_timers();
     reset_election_timer();
     keepalive_timer_cb();
 }
@@ -153,9 +156,9 @@ void VoterState::keepalive_timer_cb() {
     auto timeout = BrokerConfig::get().leader_append_t();
     broker().send_broadcast(ElectionKeepAliveMessage(broker().uuid()));
     ka_timer_.expires_after(std::chrono::milliseconds(timeout));
-    ka_timer_.async_wait([this](boost::system::error_code ec) {
+    ka_timer_.async_wait([ptr = std::dynamic_pointer_cast<BrokerState>(broker().get_state_handle())](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
-        keepalive_timer_cb();
+        dynamic_cast<VoterState*>(ptr.get())->keepalive_timer_cb();
     });
 }
 
@@ -165,9 +168,9 @@ void VoterState::reset_election_timer() {
         BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
 
     election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    election_timer_.async_wait([this](boost::system::error_code ec) {
+    election_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
-        on_election_timeout();
+        dynamic_cast<VoterState*>(ptr.get())->on_election_timeout();
     });
 }
 

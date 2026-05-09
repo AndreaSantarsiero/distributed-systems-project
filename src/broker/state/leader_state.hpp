@@ -22,6 +22,7 @@ class LeaderState final : public BrokerState {
 
         constexpr std::string name() const override { return "LEADER"; }
         // -- Discovery and map handlers --
+        void restart_timers() override;
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;
         // -- Normal operation --

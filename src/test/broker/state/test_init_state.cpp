@@ -4,17 +4,17 @@
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/init_state.hpp"
 #include "broker/state/leader_state.hpp"
-#include "broker/state/worker_state.hpp"
 #include "broker/config/broker_config.hpp"
 
 using namespace chat;
 using namespace chat::broker;
 using namespace chat::broker::test;
 using ::testing::_;
-using ::testing::Invoke;
-using ::testing::ReturnRef;
-using ::testing::Return;
+using ::testing::AnyNumber;
 using ::testing::AtLeast;
+using ::testing::Invoke;
+using ::testing::Return;
+using ::testing::ReturnRef;
 
 class InitStateTest : public ::testing::Test {
 protected:
@@ -32,11 +32,14 @@ protected:
 // Test: on creation, InitBrokerState immediately broadcasts a DiscoveryMessage
 TEST_F(InitStateTest, BroadcastsDiscoveryOnStart) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
 
     // Further broadcasts are scheduled asynchronously on the io_context
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
 
     auto state = std::make_shared<InitBrokerState>(mock);
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(state));
+    state->restart_timers();
 }
 
 // Test: if no leader responds within expire duration, transition to Leader
@@ -45,7 +48,8 @@ TEST_F(InitStateTest, TransitionsToLeaderOnTimeout) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(0));
     // Discovery broadcasts fire every 20ms; multiple will fire before the expire timer (80-100ms)
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
-    
+    EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
+
     // Expect transition to a quiescent LeaderState at epoch 1
     EXPECT_CALL(mock, transition(_))
         .WillOnce(Invoke([](std::shared_ptr<BrokerState> new_state) {
@@ -54,7 +58,8 @@ TEST_F(InitStateTest, TransitionsToLeaderOnTimeout) {
         }));
 
     auto state = std::make_shared<InitBrokerState>(mock);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(state));
+    state->restart_timers();
     // run_for processes timer callbacks; the expire timer fires at 80-100ms
     // and handle_first_node() creates a quiescent LeaderState(epoch=1)
     ctx.run_for(std::chrono::milliseconds(200));
@@ -65,19 +70,20 @@ TEST_F(InitStateTest, ReceivesMapAndTransitions) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1234));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
+    EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
     // on_map() calls set_uuid(assigned) 
     EXPECT_CALL(mock, set_uuid(1234)).Times(1);
     // on_map() sends MapAckMessage back to the leader's endpoint
     EXPECT_CALL(mock, transition(_)).Times(1);
 
     auto state = std::make_shared<InitBrokerState>(mock);
-    
+    EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(state));
+    state->restart_timers();
     // Simulate leader responding with a BrokerMapMessage
     auto e1 = NetDescriptor(1, "127.0.0.1", 8000);
     auto e2 = NetDescriptor(1234, "127.0.0.1", 8001);
     auto msg = BrokerMapMessage(1234, 1, 1, 1, {e1, e2});
+
     state->on_map(msg);
     
-    // After on_map, map_received_ is true
-    // The state does NOT transition yet, it waits for the join commit from the leader
 }

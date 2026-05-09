@@ -20,6 +20,7 @@ class Entry {
 
         Entry() {};
         Entry(uint64_t epoch, uint64_t index, uint64_t sender, uint64_t req_id, EntryData data);
+        ~Entry() = default;
         std::size_t serialized_size() const;
         uint64_t epoch() const;
         uint64_t index() const;

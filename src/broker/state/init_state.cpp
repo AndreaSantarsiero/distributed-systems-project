@@ -20,16 +20,16 @@ InitBrokerState::InitBrokerState(IBroker& broker)
 , expire_timer_(broker.ctx())
 {
     Logger::get_or().log(LogLevel::INFO, "Starting discovery...", "INIT");
+}
+
+void InitBrokerState::restart_timers() {
+    BrokerState::restart_timers();
     start_discovery_broadcast();
     reset_expiration_timer();
 }
 
 void InitBrokerState::on_map(const BrokerMapMessage& msg) {
-    // case 1: leader responded with broker map and assigned UUID
-    discovery_timer_.cancel();
-    expire_timer_.cancel();
-
-    // rebuild our broker map from the leader's snapshot
+    
     broker_map().clear();
     for (const auto& desc : msg.map()) {
         broker_map().add(desc.uuid(), desc);
@@ -142,9 +142,9 @@ void InitBrokerState::start_discovery_broadcast() {
     broker().send_broadcast(DiscoveryMessage{});
 
     discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
-    discovery_timer_.async_wait([this](boost::system::error_code ec) {
+    discovery_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec) return;
-        start_discovery_broadcast();
+        dynamic_cast<InitBrokerState*>(ptr.get())->start_discovery_broadcast();
     });
 }
 
@@ -154,9 +154,9 @@ void InitBrokerState::reset_expiration_timer() {
         BrokerConfig::get().init_discovery_expire_min().count(), BrokerConfig::get().init_discovery_expire_max().count());
 
     expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    expire_timer_.async_wait([this](boost::system::error_code ec) {
+    expire_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec) return;
-        on_discovery_expired();
+        dynamic_cast<InitBrokerState*>(ptr.get())->on_discovery_expired();
     });
 }
 

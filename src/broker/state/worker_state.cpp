@@ -2,6 +2,7 @@
 
 #include <boost/asio/error.hpp>
 #include <cstdint>
+#include <memory>
 #include <random>
 #include <string>
 
@@ -21,7 +22,6 @@ leader_uuid_(leader),
 leader_timeout_timer_(broker().ctx())
 {
     log().new_epoch(epoch);
-    reset_leader_timeout();
 }
 
 WorkerState::WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch, uint64_t first_index)
@@ -31,9 +31,12 @@ leader_timeout_timer_(broker().ctx())
 {
     log().first_index(first_index);
     log().new_epoch(epoch);
-    reset_leader_timeout();
 }
 
+void WorkerState::restart_timers() {
+    BrokerState::restart_timers();
+    reset_leader_timeout();
+}
 
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
     this->log(LogLevel::INFO, "Broker " + std::to_string(msg.uuid()) + " gracefully left, sending to leader!");
@@ -267,9 +270,9 @@ void WorkerState::reset_leader_timeout() {
         BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
 
     leader_timeout_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    leader_timeout_timer_.async_wait([this](boost::system::error_code ec) {
+    leader_timeout_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
-        on_leader_timeout();
+        dynamic_cast<WorkerState*>(ptr.get())->on_leader_timeout();
     });
 }
 

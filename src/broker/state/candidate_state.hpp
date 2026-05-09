@@ -23,6 +23,7 @@ class CandidateState : public BrokerState {
         // -- Logger Utils
         constexpr std::string name() const override { return "CANDIDATE"; }
         // -- Normal Operation
+        void restart_timers() override;
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmitreq(const RetransmitRequestMessage& msg) override;

@@ -20,6 +20,7 @@ class InitBrokerState final : public BrokerState {
         // -- Logger Utils
         constexpr std::string name() const override { return "INIT"; }
         // -- Discovery
+        void restart_timers() override;
         void on_discovery(const DiscoveryMessage& msg) override;
         void on_map(const BrokerMapMessage& msg) override;
         void on_leave(const BrokerLeaveMessage& msg) override;

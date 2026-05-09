@@ -43,8 +43,6 @@ liveness_timer_(broker().ctx())
 
     log().new_epoch(epoch);
     this->log(LogLevel::DEBUG, "LeaderState initialized (epoch=" + std::to_string(log().current_epoch()) + ", quiescent=" + std::to_string(is_quiescent()) + ")");
-    liveness_cb();
-    log_append_cb();
 
     for(auto& ref : get_pending_requests()) {
         auto index = log().next_index();
@@ -54,6 +52,12 @@ liveness_timer_(broker().ctx())
         apply_entry(entry);
     }
 
+}
+
+void LeaderState::restart_timers() {
+    BrokerState::restart_timers();
+    liveness_cb();
+    log_append_cb();
 }
 
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
@@ -324,13 +328,14 @@ void LeaderState::log_append_cb() {
     
     auto append_period = BrokerConfig::get().leader_append_t();
     append_timer_.expires_after(append_period);
-    append_timer_.async_wait([this](boost::system::error_code ec) {
+    append_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
-        log_append_cb();
+        dynamic_cast<LeaderState*>(ptr.get())->log_append_cb();
     }); 
 }
 
 void LeaderState::liveness_cb() {
+    this->log(LogLevel::INFO, "Running liveness cleanup");
     auto now = std::chrono::steady_clock::now();
     auto timeout = BrokerConfig::get().worker_liveness_timeout();
 
@@ -349,9 +354,9 @@ void LeaderState::liveness_cb() {
     }
 
     liveness_timer_.expires_after(timeout);
-    liveness_timer_.async_wait([this](boost::system::error_code ec) {
+    liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec == boost::asio::error::operation_aborted) return;
-        liveness_cb();
+        dynamic_cast<LeaderState*>(ptr.get())->liveness_cb();
     });
 }
 
