@@ -49,15 +49,12 @@ This project implements a distributed chat infrastructure where multiple **Broke
 ---
 
 ## Fix da sistemare
-1. [scura] elezioni leader falliscono dopo averlo killato più di una volta (faccio partire 4 broker, killo il leader, aspetto che finiscono le elezioni, riaccendo il quarto, rikillo il leader e così via..)
-2. [scura] fixare loop Voter - Candidate "yelding election"1
-3. [igna] client non aggiorna disconnected quando il broker crasha e continua a inviare messaggi sulla rete
-4. [igna] sistemare ping client - broker
-5. [igna] aggiungere ClientConfig tramite file .env
-6. [santa] client non comunica con il broker fuori dalla broker LAN
-7. [igna] la rete non committa i messaggi del client
-8. [igna] far apparire i propri messaggi a destra nella ui del client
-9. [santa] script run_client.sh più capire come gestire più reti sullo stesso broker tramite docker
-10. [santa] provare a runnare una rete di broker su più pc diversi
-11. [santa] aggiornare il broker state diagram
-12. [santa] capire quale documentazione portare all'orale
+1. [santa] provare a runnare una rete di broker su più pc diversi
+2. [santa] provare a connettere un client ad un broker fuori dalla broker LAN
+3. [santa] aggiornare il broker state diagram
+4. [tutti] vederci all'uni per una demo su più pc (target week: 11-15 maggio)
+5. [tutti] creare documentazione di base per la presentazione (diagrammi di flusso, rappresentazione della rete ecc..)
+6. [tutti] scrivere a Cugola per:
+    - fissare la data della presentazione (target week: 18-22 maggio)
+    - capire meglio cosa si aspetta durante la presentazione, che doc preparare ecc..
+    - capire quali scenari vorrebbe vedere nella demo (se possibile, con la scusa di ottimizzare i tempi)
