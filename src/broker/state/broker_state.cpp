@@ -120,12 +120,14 @@ std::vector<SendReqMessage>& BrokerState::get_pending_requests() {
 }
 
 void BrokerState::map_index_to_req(uint64_t index, uint64_t req_id) {
-    if(req_id != acked_req_id_ + pending_reqs_.size() + 1) {
-        log(LogLevel::ERROR, "Attempted ack out of order index: "+std::to_string(index));
+    if(req_id != acked_req_id_ + 1) {
+        log(LogLevel::ERROR, "Attempted ack out of order req: "+std::to_string(req_id)+" to index: "+std::to_string(index));
         return;
     }
     log(LogLevel::INFO, "Mapped broker request id: "+std::to_string(req_id)+" to log_index: "+std::to_string(index));
     index_to_req_[index] = req_id;
+    acked_req_id_ = req_id;
+    pending_reqs_.erase(pending_reqs_.begin());
 }
 
 void BrokerState::commit_request_id(uint64_t index) {
@@ -142,13 +144,9 @@ void BrokerState::commit_request_id(uint64_t index) {
     }
 
     log(LogLevel::INFO, "Committed index: "+std::to_string(index)+" which corresponds to req id: "+std::to_string(client_req));
-    acked_req_id_++;
+
     index_to_req_.erase(index);
     breq_to_clientreq_.erase(breq);
-    
-    if (!pending_reqs_.empty()) {
-        pending_reqs_.erase(pending_reqs_.begin());
-    }
 
     if(how_many > 1) {
         client_req_status_[client] = std::pair(client_req, how_many-1);
