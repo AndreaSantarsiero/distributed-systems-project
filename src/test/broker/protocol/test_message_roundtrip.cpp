@@ -108,13 +108,14 @@ TEST(MessageRoundTrip, RetransmitRequestMessage) {
 }
 
 TEST(MessageRoundTrip, RequestVoteMessage) {
-    RequestVoteMessage original(5, 10, 20);
+    RequestVoteMessage original(5, 10, 15, 20);
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<RequestVoteMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->uuid(), 5u);
     EXPECT_EQ(casted->term(), 10u);
+    EXPECT_EQ(casted->starting_index(), 15u);
     EXPECT_EQ(casted->log_index(), 20u);
 }
 

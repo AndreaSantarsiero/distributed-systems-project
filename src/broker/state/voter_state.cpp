@@ -14,10 +14,11 @@
 
 namespace chat::broker {
 
-VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_index)
+VoterState::VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_starting, uint64_t voted_index)
 : BrokerState(std::move(base))
 , voted_(voted)
 , term_(term)
+, voted_starting_(voted_starting)
 , voted_index_(voted_index)
 , ka_timer_(broker().ctx())
 , election_timer_(broker().ctx())
@@ -68,7 +69,7 @@ void VoterState::on_retransmit(const RetransmitMessage& msg) {
 
 void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() < term_) return;
-    if(!is_better(log().latest_log_index(), msg.log_index(), msg.uuid())) {
+    if(!is_better(log().latest_log_index(), msg.log_index(), msg.starting_index())) {
         log(LogLevel::INFO, "Got request vote from: "+std::to_string(msg.uuid())+", but was not good enough, dropping");
         return;
     }
@@ -148,8 +149,8 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     store_client_request(msg);
 }
 
-bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t uuid) {
-    return my_index < their_index || (my_index == their_index && voted_ < uuid);
+bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t their_starting) {
+    return my_index < their_index || (my_index == their_index && their_starting < voted_starting_);
 }
 
 void VoterState::keepalive_timer_cb() {
@@ -177,12 +178,10 @@ void VoterState::reset_election_timer() {
 void VoterState::on_election_timeout() {
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
-    auto term = term_;
-    auto log_index = log().latest_log_index();
-    b.send_broadcast(RequestVoteMessage{b.uuid(), term + 1, log_index});
+    b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, log().starting_index(), log().latest_log_index()});
     ka_timer_.cancel();
     election_timer_.cancel();
-    auto new_state = std::make_shared<CandidateState>(std::move(*this), term + 1);
+    auto new_state = std::make_shared<CandidateState>(std::move(*this), term_ + 1);
     b.transition(std::move(new_state));
 }
 

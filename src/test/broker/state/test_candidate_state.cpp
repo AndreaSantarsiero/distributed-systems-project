@@ -213,7 +213,7 @@ TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
     // We expect it to vote for the new candidate (uuid 2) and ask for retransmit
     EXPECT_CALL(mock, send_to(::testing::Property(&NetDescriptor::uuid, 2), ::testing::A<const Message&>())).Times(2);
     
-    auto msg = RequestVoteMessage(2, 3, 100); 
+    auto msg = RequestVoteMessage(2, 3, 4, 100); 
     candidate->on_requestvote(msg);
 }
 

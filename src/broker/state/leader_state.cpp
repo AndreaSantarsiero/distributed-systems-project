@@ -216,7 +216,7 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
     append_timer_.cancel();
     liveness_timer_.cancel();
     auto new_state = std::make_shared<VoterState>(
-        std::move(*this), msg.uuid(), msg.term(), msg.log_index()
+        std::move(*this), msg.uuid(), msg.term(), msg.starting_index(), msg.log_index()
     );
     b.transition(std::move(new_state));
 }

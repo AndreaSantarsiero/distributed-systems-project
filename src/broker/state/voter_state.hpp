@@ -10,7 +10,7 @@ namespace chat::broker {
 
 class VoterState : public BrokerState {
     public:
-        VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_index);
+        VoterState(BrokerState&& base, uint64_t voted, uint64_t term, uint64_t voted_starting, uint64_t voted_index);
         VoterState(const VoterState& other) = delete;
         VoterState &operator=(const VoterState& other) = delete;
         ~VoterState() override;
@@ -41,6 +41,7 @@ class VoterState : public BrokerState {
 
         uint64_t voted_;
         uint64_t term_;
+        uint64_t voted_starting_;
         uint64_t voted_index_;
         
         boost::asio::steady_timer ka_timer_;

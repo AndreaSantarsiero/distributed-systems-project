@@ -161,13 +161,14 @@ std::unique_ptr<BrokerMessage> MessageDeserializer::get_message() {
             return res;
         } break;
         case message_type::REQUEST_VOTE: {
-            if(deserializer_.available()<(sizeof(uint64_t)*3)) return invalidate();
-            uint64_t uuid, term, index;
+            if(deserializer_.available()<(sizeof(uint64_t)*4)) return invalidate();
+            uint64_t uuid, term, starting, index;
             deserializer_.deserialize_numeric(uuid);
             deserializer_.deserialize_numeric(term);
+            deserializer_.deserialize_numeric(starting);
             deserializer_.deserialize_numeric(index);
             valid_ = has_packet();
-            auto res = std::make_unique<RequestVoteMessage>(uuid, term, index);
+            auto res = std::make_unique<RequestVoteMessage>(uuid, term, starting, index);
             return res;
         } break;
         case message_type::VOTE_ACK: {

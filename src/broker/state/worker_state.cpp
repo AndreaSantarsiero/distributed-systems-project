@@ -188,12 +188,12 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
         }
         leader_timeout_timer_.cancel();
         auto new_state = std::make_shared<VoterState>(
-            std::move(*this), msg.uuid(), msg.term(), msg.log_index()
+            std::move(*this), msg.uuid(), msg.term(), msg.starting_index(), msg.log_index()
         );
         broker().transition(std::move(new_state));
     } else {
         this->log(LogLevel::INFO, "Received a vote request from an inferior candidate, becoming candidate for term: " + std::to_string(msg.term()+1));
-        broker().send_broadcast(RequestVoteMessage(broker().uuid(), msg.term()+1, log().latest_log_index()));
+        broker().send_broadcast(RequestVoteMessage(broker().uuid(), msg.term()+1, log().starting_index(), log().latest_log_index()));
         leader_timeout_timer_.cancel();
         auto new_state = std::make_shared<CandidateState>(std::move(*this), msg.term()+1);
         broker().transition(std::move(new_state));
@@ -280,8 +280,7 @@ void WorkerState::on_leader_timeout() {
     this->log(LogLevel::INFO, "Initiating election for term " + std::to_string(log().current_epoch() + 1));
     auto& b = broker();
     auto epoch = log().current_epoch();
-    auto log_index = log().latest_log_index();
-    b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log_index});
+    b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log().starting_index(), log().latest_log_index()});
     leader_timeout_timer_.cancel();
     auto new_state = std::make_shared<CandidateState>(std::move(*this), epoch + 1);
     b.transition(std::move(new_state));

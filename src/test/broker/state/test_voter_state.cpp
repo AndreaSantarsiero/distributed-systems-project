@@ -60,7 +60,7 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
 
     // We start as a voter that already voted for candidate 2 in term 1
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
 
@@ -68,7 +68,7 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
     // The voter should accept it, update its state, and send a VoteAckMessage + RetransmitRequestMessage
     EXPECT_CALL(mock, send_to(_, _)).Times(2);
 
-    auto req = RequestVoteMessage(3, 2, 0);
+    auto req = RequestVoteMessage(3, 2, 4, 0);
     voter->on_requestvote(req);
     
     // It shouldn't transition yet, just vote
@@ -88,7 +88,7 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
  
     // It should transition to WorkerState
@@ -113,7 +113,7 @@ TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
     voter->restart_timers();
@@ -139,7 +139,7 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/3, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
 
@@ -147,7 +147,7 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     EXPECT_CALL(mock, send_to(_, _)).Times(0);
     EXPECT_CALL(mock, transition(_)).Times(0);
 
-    auto req = RequestVoteMessage(2, 2, 0); // Term 2 is stale
+    auto req = RequestVoteMessage(2, 2, 3, 0); // Term 2 is stale
     voter->on_requestvote(req);
 }
 
@@ -164,7 +164,7 @@ TEST_F(VoterStateTest, YieldsToLogCommit) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
 
@@ -189,7 +189,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
 
@@ -212,7 +212,7 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
     TestAccessor::get_log(voter.get()).new_epoch(1);
@@ -233,7 +233,7 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     
     auto init_state = std::make_shared<InitBrokerState>(mock);
     auto voter = std::make_shared<VoterState>(
-        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_index=*/0
+        std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(voter));
     

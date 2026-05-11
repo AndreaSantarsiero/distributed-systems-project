@@ -271,9 +271,10 @@ const std::vector<Entry>& RetransmitMessage::retransmitted() const {
 
 RetransmitMessage::~RetransmitMessage(){};
 
-RequestVoteMessage::RequestVoteMessage(uint64_t uuid, uint64_t term, uint64_t log_index) 
+RequestVoteMessage::RequestVoteMessage(uint64_t uuid, uint64_t term, uint64_t starting_index, uint64_t log_index) 
 : uuid_(uuid)
 , term_(term)
+, starting_index_(starting_index)
 , log_index_(log_index) {}
 
 void RequestVoteMessage::get_handled(MessageHandler& handler) const {
@@ -286,8 +287,9 @@ std::size_t RequestVoteMessage::serialize(std::vector<uint8_t>& buf) const {
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(uuid_);
     serializer.serialize_numeric(term_);
+    serializer.serialize_numeric(starting_index_);
     serializer.serialize_numeric(log_index_);    
-    return sizeof(id) + sizeof(uuid_) + sizeof(term_) + sizeof(log_index_);
+    return sizeof(id) + sizeof(uuid_) + sizeof(term_) + sizeof(starting_index_) + sizeof(log_index_);
 }
 
 uint64_t RequestVoteMessage::uuid() const {
@@ -296,6 +298,10 @@ uint64_t RequestVoteMessage::uuid() const {
 
 uint64_t RequestVoteMessage::term() const {
     return term_;
+}
+
+uint64_t RequestVoteMessage::starting_index() const {
+    return starting_index_;
 }
 
 uint64_t RequestVoteMessage::log_index() const {

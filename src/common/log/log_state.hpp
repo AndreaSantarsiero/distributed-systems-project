@@ -44,6 +44,7 @@ class LogState {
         uint64_t get_epoch(uint64_t index) const;
         uint64_t current_epoch() const;
         uint64_t next_index() const;
+        uint64_t starting_index() const;
         uint64_t latest_log_epoch() const;
         uint64_t latest_log_index() const;
         uint64_t latest_committed() const;
@@ -162,6 +163,11 @@ uint64_t LogState<Entry>::current_epoch() const {
 template<entry Entry>
 uint64_t LogState<Entry>::next_index() const { 
     return latest_log_index_ + 1;
+}
+
+template<entry Entry>
+uint64_t LogState<Entry>::starting_index() const {
+    return starting_index_;
 }
 
 template<entry Entry>
