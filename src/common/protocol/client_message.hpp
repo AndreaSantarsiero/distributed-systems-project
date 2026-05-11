@@ -53,14 +53,16 @@ class SendRequestAckMessage : public ClientMessage {
 
 class CommittedSinceMessage : public ClientMessage {
     public:
-        CommittedSinceMessage(uint64_t latest_index, std::vector<ClientEntry>&& uncommitted);
+        CommittedSinceMessage(uint64_t latest_index, uint64_t latest_acked_req, std::vector<ClientEntry>&& uncommitted);
         std::size_t serialize(std::vector<uint8_t>& buf) const override;
         void get_handled(MessageHandler& handler) const override;
+        uint64_t latest_acked() const;
         uint64_t latest_index() const;
         const std::vector<ClientEntry>& uncommitted() const;
         ~CommittedSinceMessage() override;
     private:
         uint64_t latest_index_;
+        uint64_t latest_acked_req_;
         std::vector<ClientEntry> uncommitted_;
 };
 

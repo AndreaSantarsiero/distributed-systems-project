@@ -240,7 +240,7 @@ void BrokerState::on_clientkeepalive(const ClientKeepAliveMessage& msg) {
             copy.emplace_back(log_copy[i].epoch(), log_copy[i].index(), data);
         }
     }
-    broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_committed(), std::move(copy)));
+    broker().send_to(client_it.value(), client::CommittedSinceMessage(log().latest_committed(), latest_ack, std::move(copy)));
 }
 
 void BrokerState::reset_liveness_timestamp(uint64_t client_uuid) {

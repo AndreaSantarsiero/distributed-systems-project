@@ -72,15 +72,16 @@ std::unique_ptr<ClientMessage> MessageDeserializer::get_message() {
         }
         case message_type::COMMITTED_SINCE: {
             if(deserializer_.available()<(sizeof(uint64_t)+sizeof(uint16_t))) return invalidate();
-            uint64_t latest_index;
+            uint64_t latest_index, latest_acked;
             deserializer_.deserialize_numeric(latest_index);
+            deserializer_.deserialize_numeric(latest_acked);
             uint16_t len;
             deserializer_.deserialize_numeric(len);
             std::vector<ClientEntry> uncommitted(len);
             for(auto& ref : uncommitted) {
                 deserialize_entry(ref);
             }
-            auto res = std::make_unique<CommittedSinceMessage>(latest_index, std::move(uncommitted));
+            auto res = std::make_unique<CommittedSinceMessage>(latest_index, latest_acked, std::move(uncommitted));
             return res;
         }
         default: {

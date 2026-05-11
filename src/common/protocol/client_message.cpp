@@ -93,8 +93,9 @@ bool SendRequestAckMessage::result() const {
 
 SendRequestAckMessage::~SendRequestAckMessage() {}
 
-CommittedSinceMessage::CommittedSinceMessage(uint64_t latest_index, std::vector<ClientEntry>&& uncommitted)
+CommittedSinceMessage::CommittedSinceMessage(uint64_t latest_index, uint64_t latest_acked, std::vector<ClientEntry>&& uncommitted)
 : latest_index_(latest_index)
+, latest_acked_req_(latest_acked)
 , uncommitted_(uncommitted) {}
 
 std::size_t CommittedSinceMessage::serialize(std::vector<uint8_t>& buf) const {
@@ -102,17 +103,22 @@ std::size_t CommittedSinceMessage::serialize(std::vector<uint8_t>& buf) const {
     uint8_t id = (uint8_t) message_type::COMMITTED_SINCE;
     serializer.serialize_numeric(id);
     serializer.serialize_numeric(latest_index_);
+    serializer.serialize_numeric(latest_acked_req_);
     uint16_t len = uncommitted_.size();
     serializer.serialize_numeric(len);
     std::size_t written = 0;
     for(auto& ref : uncommitted_) {
         written += serialize_entry(serializer, ref);
     }
-    return sizeof(id) + sizeof(latest_index_) + sizeof(len) + written;
+    return sizeof(id) + +sizeof(latest_acked_req_) + sizeof(latest_index_) + sizeof(len) + written;
 }
 
 void CommittedSinceMessage::get_handled(MessageHandler& handler) const {
     handler.on_commsince(*this);
+}
+
+uint64_t CommittedSinceMessage::latest_acked() const {
+    return latest_acked_req_;
 }
 
 uint64_t CommittedSinceMessage::latest_index() const {

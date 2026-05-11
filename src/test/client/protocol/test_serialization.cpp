@@ -24,11 +24,11 @@ TEST(ClientSerialization, SendRequestAckMessage) {
 
 TEST(ClientSerialization, CommittedSinceMessageEmpty) {
     std::vector<ClientEntry> empty;
-    CommittedSinceMessage msg(99, std::move(empty));
+    CommittedSinceMessage msg(99, 1, std::move(empty));
     std::vector<uint8_t> buf(128, 0);
     auto size = msg.serialize(buf);
     
-    EXPECT_EQ(size, sizeof(uint8_t) + sizeof(uint64_t) + sizeof(uint16_t));
+    EXPECT_EQ(size, sizeof(uint8_t) + sizeof(uint64_t) + sizeof(uint64_t) + sizeof(uint16_t));
     EXPECT_EQ(buf[0], static_cast<uint8_t>(message_type::COMMITTED_SINCE));
 }
 

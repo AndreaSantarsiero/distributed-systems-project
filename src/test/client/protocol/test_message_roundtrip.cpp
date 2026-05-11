@@ -43,12 +43,13 @@ TEST(ClientMessageRoundTrip, SendRequestAckMessage) {
 
 TEST(ClientMessageRoundTrip, CommittedSinceMessageEmpty) {
     std::vector<ClientEntry> uncommitted;
-    CommittedSinceMessage original(100, std::move(uncommitted));
+    CommittedSinceMessage original(100, 10, std::move(uncommitted));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<CommittedSinceMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     EXPECT_EQ(casted->latest_index(), 100u);
+    EXPECT_EQ(casted->latest_acked(), 10u);
     EXPECT_TRUE(casted->uncommitted().empty());
 }
 
@@ -58,13 +59,14 @@ TEST(ClientMessageRoundTrip, CommittedSinceMessageWithEntries) {
     uncommitted.emplace_back(1, 11, ChatMessage("Second message", 0, 2));
     uncommitted.emplace_back(1, 12, std::nullopt); // Ignore entry
 
-    CommittedSinceMessage original(200, std::move(uncommitted));
+    CommittedSinceMessage original(200, 10, std::move(uncommitted));
     auto result = round_trip(original);
     ASSERT_NE(result, nullptr);
     auto* casted = dynamic_cast<CommittedSinceMessage*>(result.get());
     ASSERT_NE(casted, nullptr);
     
     EXPECT_EQ(casted->latest_index(), 200u);
+    EXPECT_EQ(casted->latest_acked(), 10u);
     const auto& entries = casted->uncommitted();
     ASSERT_EQ(entries.size(), 3u);
     
