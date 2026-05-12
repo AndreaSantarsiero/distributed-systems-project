@@ -88,6 +88,7 @@ void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
 void LeaderState::on_logappend(const LogAppendMessage& msg) {
     if (msg.leader_uuid() == broker().uuid()) {
         log(LogLevel::FATAL, "Two leaders running at the same time, resetting!");
+        broker().reset();
         return;
     }
     if (msg.current_epoch() > log().current_epoch()) {
