@@ -72,6 +72,7 @@ void InitBrokerState::on_leave(const BrokerLeaveMessage& msg) {
 
 void InitBrokerState::on_endquiescence(const EndQuiescenceMessage& msg) {
     (void) msg;
+    reset_expiration_timer();
     //We are not in a network yet!
 }
 
@@ -95,15 +96,15 @@ void InitBrokerState::on_electionkeepalive(const ElectionKeepAliveMessage& msg) 
 
 void InitBrokerState::on_logappend(const LogAppendMessage& msg) {
     (void) msg;
-    //We are not in a network yet!
-}
-
-void InitBrokerState::on_logack(const LogAckMessage& msg) {
-    (void) msg;
-    //We are not in a network yet!
+    reset_expiration_timer();
 }
 
 void InitBrokerState::on_logcommit(const LogCommitMessage& msg) {
+    (void) msg;
+    reset_expiration_timer();
+}
+
+void InitBrokerState::on_logack(const LogAckMessage& msg) {
     (void) msg;
     //We are not in a network yet!
 }
