@@ -45,6 +45,7 @@ Every message is preceded by a byte indicating its type and id, so any message s
 ### ClientConnectionAckMessage
 B -> C point 2 point
 
+    - uint64_t broker_uuid - uuid of the broker the client connected to
     - uint64_t assigned_uuid - uuid assigned to client by broker identifying the connection.
     - uint64_t committed_index - committed log index at time of connection
 
@@ -57,8 +58,9 @@ B -> C point 2 point
 ### ClientCommittedSinceMessage
 B -> C point 2 point
 
-    /* ClientEntryData = {std::string (msg), void (skip, its a join/leave in broker log)} */
-    /* ClientEntry = {uint64_t index, ClientEntryData} */
+    /* ClientEntryData = std::optional<ChatMessage> */
+    /* ClientEntry = {uint64_t epoch, uint64_t index, ClientEntryData} */
 
     - uint64_t latest_index - latest committed index on broker
+    - uint64_t latest_acked_req - latest request id from the client that was processed
     - std::vector<ClientEntry> all messages that client hasn't yet committed

@@ -16,6 +16,9 @@ A particular interval in time where the chat can either be up and working, due t
 + Index \
 A non decreasing unique uint64_t number that directly identifies a log entry, by default the log tracks any chat message, broker join or broker leave as to allow any user to reconstruct the current state of the chat and broker network by applying all log entries in order.
 
++ Quiescence \
+A protective state the network enters when the number of active brokers falls below the minimum required for reliable operation (e.g. 3). During quiescence, the network pauses all client interactions and state changes, safely holding the state until enough brokers join to resume.
+
 + Worker \
 A broker whose job is simply replicating and propagating updates to the state to its main storage and connected clients, keeping a best effort updated replicated log of what happens. Can become a leader if it timeouts.
 
@@ -48,7 +51,7 @@ Leader only applies entries when acked by a majority of the active brokers, (n/2
 
 Each worker holds a randomized [Timeout Period](#timeoutduration), upon not receiving [A list from the leader](#appendlogmessage) for that duration, the worker in question will broadcast to the rest of the network a [Request for the network's consensus](#requestvotemessage) appending its id, the epoch the election will represent, and its last stored log entry index (epoch + index).
 
-Upon receival of the request vote message other workers may either agree to vote by [acking the message](#voteackmessage), or starting a new election term and send a new [Request for a vote](#requestvotemessage) if **their log index is higher** than the one requesting votes, if the log indexes are equal, **then votes must go to the one with the higher id.**
+Upon receival of the request vote message other workers may either agree to vote by [acking the message](#voteackmessage), or starting a new election term and send a new [Request for a vote](#requestvotemessage) if **their log index is higher** than the one requesting votes, if the log indexes are equal, **then votes must go to the one that joined the network first (lowest starting_index).**
 
 Upon receiving **n/2 + 1 acks** a broker knows it can reliably become leader, as the logmatching property of raft + the append log commit mechanism will ensure that if any better logs were present, at least n/2 + 1 of then would've existed.
 
@@ -64,7 +67,7 @@ Three cases may happen then:
 Upon receival an active leader receives the message and replies with a [Map of the Currently active brokers](#brokermapmessage), and a new uuid given by the leader, and appends a join entry to the log, informing the workers of the new broker.
 
 ### Case 2
-No broker is present, the timeout expires and the new broker assumes its role as the leader of a newly forming replicated network with epoch 0.
+No broker is present, the timeout expires and the new broker assumes its role as the leader of a newly forming replicated network with epoch 1.
 
 ### Case 3
 Brokers are present, but not in enough number to be fault reliant (Minimum is 3), so the leader of this incomplete network replies in the same way as case 1, the new broker knows the map is too small and therefore awaits a [Message](#endquiescencemessage) from the leader to start operation, upon which starting a new epoch and resuming operation.
@@ -73,7 +76,7 @@ Brokers are present, but not in enough number to be fault reliant (Minimum is 3)
 
 The leader of a normally operating network will keep track of every worker member of the network, by using the acks to the log append messages as keep alives, if a broker timeouts a leave entry will be appended to the log to propagate the new state of the broker network, a broker may gracefully leave by broadcasting a [BrokerLeaveMessage](#brokerleavemessage), which will be forwarded to the leader and then applied as normal.
 This process may happen even if a broker crashes during an election, in that case the new leader will posthumously timeout and then signal to the rest of the network a new epoch.
-If by leaving a broker leaves the network too small to restart, the leader holds the state, and upon regaining the necessary numbers will send a [Signal](#endquiescencemessage) to restart operation, if the one crashing to leave the network too small is the leader, the two workers will either choose the most recent log or the highest id in case of log parity, and then go quiescent.
+If by leaving a broker leaves the network too small to restart, the leader holds the state, and upon regaining the necessary numbers will send a [Signal](#endquiescencemessage) to restart operation, if the one crashing to leave the network too small is the leader, the two workers will either choose the most recent log or the oldest joined broker (lowest starting_index) in case of log parity, and then go quiescent.
 
 # Messages WIP (Received by broker, check [client protocol file for messages received by client](CLIENT_PROTOCOL.md#messages-wip))
 
@@ -86,12 +89,12 @@ W -> L (will be forwarded to leader if needed)
     - uint64_t uuid - uuid of worker sending message
     - uint64_t req_id - broker side request id 
 `   - uint64_t last_acked - broker last request for which an index has been associated
-    - std::string message - Message to add to chat
+    - ChatMessage message - Message wrapper containing the chat text and <broker_uuid, client_uuid> tuple
 
 ### LogAppendMessage 
 L -> W broadcast
 
-    /* EntryData = variant of (std::string (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
+    /* EntryData = variant of (ChatMessage (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
     /* Entry = {uint64_t epoch, uint64_t index, uint64_t sender, uint64_t request_id, EntryData}*/
     - uint64_t leader_uuid - current leader uuid
     - uint64_t current_epoch - current leader epoch
@@ -107,7 +110,7 @@ W -> L point 2 point
     - uint64_t index - index of entry to ack, UINT64_MAX if none to ack exist
 
 ### LogCommitMessage
-L -> W point 2 point
+L -> W broadcast
 
      - uint64_t leader_uuid - current leader uuid
     - uint64_t epoch - epoch on leader at time of commit
@@ -123,7 +126,7 @@ W -> L point 2 point
 ### RetransmitMessage
 L -> W point 2 point
 
-    /* EntryData = variant of (std::string (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
+    /* EntryData = variant of (ChatMessage (msg), NetDescriptor (broker_join), uint64_t (broker_leave)) */
     /* Entry = {uint64_t epoch, uint64_t index, uint64_t sender, uint64_t request_id, EntryData}*/
     - uint64_t leader_uuid - uuid of sender
     - std::vector<Entry> - vector of retransmitted entries
@@ -133,7 +136,13 @@ W -> W broadcast
 
     - uint64_t uuid - id of broker requesting vote
     - uint64_t term - term on broker at time of request
-    - uint64_t index - latest index on broker log
+    - uint64_t starting_index - index of worker's corresponding join message
+    - uint64_t log_index - latest index on broker log
+
+### ElectionKeepAliveMessage
+W -> W broadcast
+
+    - uint64_t uuid - id of candidate broadcasting keepalive
 
 ### VoteAckMessage
 W -> W point 2 point
@@ -158,12 +167,12 @@ L -> W point 2 point
     /* Map built by broker iterating through vec, to simplify serialization */
 
 ### BrokerLeaveMessage
-L -> W point 2 point
+W -> W broadcast
 
     - uint64_t uuid - broker that is leaving
 
 ### EndQuiescenceMessage
-L -> W point 2 point
+L -> W broadcast
 
     uint64_t epoch - starting epoch number in case server went quiescent while running. (not always zero)
 
