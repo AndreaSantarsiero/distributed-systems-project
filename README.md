@@ -6,24 +6,24 @@ A fault-tolerant, distributed chat system designed for reliability, guarantees e
 This project implements a distributed chat infrastructure where multiple **Brokers** connected via LAN replicate the system state. The architecture leverages link-layer broadcast for inter-broker communication while serving **Clients** over the Internet.
 
 ### Key Features
-* **Total & Causal Ordering:** Ensures all clients receive messages in the same consistent order, respecting causal relationships.
-* **Fault Tolerance:** Designed to handle client and broker failures (excluding network partitions).
-* **LAN Optimization:** Exploits link-layer broadcast for efficient broker synchronization.
-* **Decentralized:** No message storage on brokers; real-time delivery focus.
+* **Total Ordering via Consensus:** Implements a custom RAFT-like consensus protocol where a Leader ensures all clients receive messages in the same consistent, total order.
+* **Fault Tolerance:** Designed to handle broker crashes and network failures through automatic Leader Election and network quiescence (requiring a quorum of n/2 + 1 brokers). Network partitions are not supported.
+* **LAN Optimization:** Exploits link-layer broadcast (UDP) for efficient broker discovery, elections, and state synchronization.
+* **Replicated State Machine:** Brokers maintain a consistent, replicated log of all chat messages and network topology changes (joins/leaves).
 
 ---
 
 ## Project Structure
 * `src/client`: Implementation of the chat client application.
-* `src/broker`: Implementation of the broker (server) nodes.
-* `src/common`: Shared logic, including networking wrappers and causal ordering algorithms (e.g., Vector Clocks).
+* `src/broker`: Implementation of the broker (server) nodes and consensus state machine.
+* `src/common`: Shared logic, including protocol definitions, serialization, and log entry structures.
 * `docs`: Project specifications and official requirements.
 
 ---
 
 ## Technical Constraints
 * **Language:** C++23
-* **Networking:** Pure Sockets (TCP/UDP) or RMI (as per project rules).
+* **Networking:** Boost.Asio (UDP/IP)
 * **Build System:** CMake 4.2
 
 ---
@@ -44,7 +44,7 @@ This project implements a distributed chat infrastructure where multiple **Broke
     docker run --rm replicated-chat-coverage:latest
     ```
 
-
+> **Note:** For instructions on how to actually deploy and test the network using Macvlan and external clients, please refer to [Docker.md](Docker.md).
 
 ---
 
