@@ -87,6 +87,7 @@ void LeaderState::on_leave(const BrokerLeaveMessage& msg) {
 
 void LeaderState::on_logappend(const LogAppendMessage& msg) {
     if(check_double_network(msg)) {
+        broker().reset();
         return;
     }
     if (msg.current_epoch() > log().current_epoch()) {
@@ -283,13 +284,11 @@ bool LeaderState::check_double_network(const LogAppendMessage& msg) {
     auto broker_it = broker_map().fetch(msg.leader_uuid());
     if(!broker_it.has_value()) {
         log(LogLevel::ERROR, "Detected network partition, received log append message from inexistant uuid: "+std::to_string(msg.leader_uuid()));
-        broker().reset();
         return true;
     }
     auto bd = broker_it.value();
     if(bd.address() != msg.sender().address().to_string() && bd.port() != msg.sender().port()) {
         log(LogLevel::ERROR, "Detected network partition, received log append from known uuid with mismatching network endpoint: ("+msg.sender().address().to_string()+":"+std::to_string(msg.sender().port())+")");
-        broker().reset();
         return true;
     }
     return false;
