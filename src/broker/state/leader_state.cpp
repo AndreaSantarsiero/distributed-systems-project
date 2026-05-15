@@ -61,6 +61,14 @@ void LeaderState::restart_timers() {
 }
 
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
+
+    for(auto& [uuid, bd] : broker_map().entries()) {
+        if(bd.address() == msg.sender().address().to_string() && bd.port() == msg.sender().port()) {
+            log(LogLevel::DEBUG, "Dropping stale discovery");
+            return;
+        }
+    }
+
     uint64_t new_uuid = generate_uuid();
     auto sender = msg.sender();
     auto new_bd = NetDescriptor(new_uuid, sender.address().to_string(), sender.port());
@@ -74,7 +82,7 @@ void LeaderState::on_discovery(const DiscoveryMessage& msg) {
     last_ack_time_[new_uuid] = std::chrono::steady_clock::now();
     log().new_epoch(log().current_epoch()+1);
     broker().send_to_endpoint(sender, BrokerMapMessage{new_uuid, broker().uuid(), log().current_epoch(), log().next_index(), std::move(descriptors)});
-    this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(new_uuid) + " from " + sender.address().to_string());
+    this->log(LogLevel::INFO, "New broker joined map: uuid=" + std::to_string(new_uuid) + " from " + sender.address().to_string()+":"+std::to_string(msg.sender().port()));
 
     append_entry(Entry(log().current_epoch(), log().next_index(), broker().uuid(), UINT64_MAX, new_bd));
     check_quorum();
