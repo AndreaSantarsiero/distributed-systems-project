@@ -9,7 +9,7 @@
 #include "common/protocol/broker_message.hpp"
 #include "common/protocol/client_message.hpp"
 
-#include <boost/system/detail/error_code.hpp>
+#include <boost/system/error_code.hpp>
 #include <chrono>
 #include <cstdint>
 #include <memory>
