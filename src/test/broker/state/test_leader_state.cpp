@@ -1,6 +1,8 @@
+#include <boost/asio/ip/address_v4.hpp>
 #include <boost/asio/ip/address_v6.hpp>
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
+#include <vector>
 
 #include "broker/state/mock_broker.hpp"
 #include "broker/state/init_state.hpp"
@@ -8,6 +10,7 @@
 #include "broker/state/worker_state.hpp"
 #include "broker/state/voter_state.hpp"
 #include "broker/config/broker_config.hpp"
+#include "common/log/entry.hpp"
 #include "common/protocol/broker_message.hpp"
 
 using namespace chat::broker;
@@ -79,6 +82,7 @@ TEST_F(LeaderStateTest, YieldsToHigherEpochLeader) {
     
     // Simulate incoming logappend from a different leader (uuid=2) at a higher epoch (epoch=2)
     auto msg = LogAppendMessage(2, 2, 3, {});
+    msg.set_sender(ba::ip::udp::endpoint(ba::ip::make_address_v4("127.0.0.1"), 8081));
     leader->on_logappend(msg);
 }
 
@@ -311,6 +315,30 @@ TEST_F(LeaderStateTest, LeaderResetsOnDesyncedYield) {
     
     // Higher epoch (2) but unknown leader uuid (999)
     leader->on_logappend(LogAppendMessage(999, 2, 2, {}));
+}
+
+TEST_F(LeaderStateTest, LeaderResetsOnPartition) {
+    EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
+    EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    
+    auto init_state = std::make_shared<InitBrokerState>(mock);
+    TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
+    TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
+    TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8082));
+    TestAccessor::get_map(init_state.get()).add(4, NetDescriptor(4, "127.0.0.1", 8083));
+
+    auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
+
+    EXPECT_CALL(mock, reset()).Times(1);
+
+    auto msg = LogAppendMessage(1, 3, 14, std::vector<Entry>());
+    auto addr = boost::asio::ip::make_address_v4("127.0.0.1");
+    msg.set_sender(boost::asio::ip::udp::endpoint(addr, 8085));
+    msg.get_handled(*leader);
 }
 
 }

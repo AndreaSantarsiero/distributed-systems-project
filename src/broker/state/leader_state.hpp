@@ -42,6 +42,7 @@ class LeaderState final : public BrokerState {
         void on_clientsendreq(const ClientSendRequestMessage& msg) override;
     private:
         uint64_t generate_uuid();
+        bool check_double_network(const LogAppendMessage& msg);
         void append_entry(Entry entry);
         void yield_leadership(uint64_t leader, uint64_t epoch);
         void remove_broker(uint64_t uuid, const std::string& reason);
