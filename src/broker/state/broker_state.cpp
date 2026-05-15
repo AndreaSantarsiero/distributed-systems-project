@@ -46,10 +46,6 @@ BrokerState::BrokerState(BrokerState&& other)
 , last_client_keepalive_(std::move(other.last_client_keepalive_))
 , client_liveness_timer_(std::move(other.client_liveness_timer_)) {}
 
-constexpr std::string BrokerState::name() const {
-    return "BASE";
-}
-
 void BrokerState::log(LogLevel::Level lvl, std::string_view msg) const {
     Logger::get_or().log(lvl, msg, name());
 }

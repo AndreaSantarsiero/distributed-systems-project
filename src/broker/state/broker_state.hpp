@@ -22,7 +22,7 @@ std::size_t majority(std::size_t how_many);
 class BrokerState : public MessageHandler {
     public:
         virtual ~BrokerState();
-        constexpr virtual std::string name() const;
+        constexpr virtual std::string name() const { return "BASE"; }
         virtual void restart_timers();
     protected:
         BrokerState(IBroker& broker);
