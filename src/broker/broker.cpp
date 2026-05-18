@@ -83,6 +83,9 @@ void Broker::reset() {
 
 void Broker::transition(std::shared_ptr<BrokerState> new_state) {
     Logger::get_or().log(LogLevel::INFO, "Executing transition to new state: "+new_state->name(), "CORE");
+    if(state_) {
+        state_->stop_timers();
+    }
     state_ = new_state;
     state_->restart_timers();
 }

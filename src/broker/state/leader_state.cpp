@@ -60,6 +60,12 @@ void LeaderState::restart_timers() {
     log_append_cb();
 }
 
+void LeaderState::stop_timers() {
+    BrokerState::stop_timers();
+    liveness_timer_.cancel();
+    append_timer_.cancel();
+}
+
 void LeaderState::on_discovery(const DiscoveryMessage& msg) {
 
     for(auto& [uuid, bd] : broker_map().entries()) {
@@ -221,8 +227,6 @@ void LeaderState::on_requestvote(const RequestVoteMessage& msg) {
         return;
     }
     b.send_to(desc.value(), VoteAckMessage(b.uuid(), msg.term()));
-    append_timer_.cancel();
-    liveness_timer_.cancel();
     auto new_state = std::make_shared<VoterState>(
         std::move(*this), msg.uuid(), msg.term(), msg.starting_index(), msg.log_index()
     );
@@ -313,8 +317,6 @@ void LeaderState::yield_leadership(uint64_t uuid, uint64_t epoch) {
     auto log_epoch = log().latest_log_epoch();
     auto log_index = log().latest_log_index();
     b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), log_epoch, log_index));
-    append_timer_.cancel();
-    liveness_timer_.cancel();
     auto next_state = std::make_shared<WorkerState>(std::move(*this), uuid, epoch);
     b.transition(std::move(next_state));
 }
@@ -351,7 +353,7 @@ void LeaderState::log_append_cb() {
     auto append_period = BrokerConfig::get().leader_append_t();
     append_timer_.expires_after(append_period);
     append_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         dynamic_cast<LeaderState*>(ptr.get())->log_append_cb();
     }); 
 }
@@ -376,7 +378,7 @@ void LeaderState::liveness_cb() {
 
     liveness_timer_.expires_after(timeout);
     liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         dynamic_cast<LeaderState*>(ptr.get())->liveness_cb();
     });
 }

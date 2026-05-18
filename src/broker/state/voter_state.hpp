@@ -17,6 +17,7 @@ class VoterState : public BrokerState {
         constexpr std::string name() const override { return "VOTER"; }
         // -- Normal Operation
         void restart_timers() override;
+        void stop_timers() override;
         void on_logappend(const LogAppendMessage& msg) override;
         void on_logcommit(const LogCommitMessage& msg) override;
         void on_retransmit(const RetransmitMessage& msg) override;

@@ -28,6 +28,12 @@ void InitBrokerState::restart_timers() {
     reset_expiration_timer();
 }
 
+void InitBrokerState::stop_timers() {
+    BrokerState::stop_timers();
+    discovery_timer_.cancel();
+    expire_timer_.cancel();
+}
+
 void InitBrokerState::on_map(const BrokerMapMessage& msg) {
     
     broker_map().clear();
@@ -50,8 +56,6 @@ void InitBrokerState::on_map(const BrokerMapMessage& msg) {
         leave_quiescence();
     }
     auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader(), msg.epoch(), msg.starting());
-    discovery_timer_.cancel();
-    expire_timer_.cancel();
     b.transition(std::move(new_state));
 }
 
@@ -133,8 +137,6 @@ void InitBrokerState::become_leader() {
     auto& b = broker();
     this->log(LogLevel::INFO, "No brokers found, becoming quiescent leader (uuid=0, epoch=1)");
     auto new_state = std::make_shared<LeaderState>(std::move(*this), /*epoch=*/1);
-    discovery_timer_.cancel();
-    expire_timer_.cancel();
     b.transition(std::move(new_state));
 }
 
@@ -153,7 +155,8 @@ void InitBrokerState::reset_expiration_timer() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(
         BrokerConfig::get().init_discovery_expire_min().count(), BrokerConfig::get().init_discovery_expire_max().count());
-
+    
+    expire_timer_.cancel();
     expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     expire_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
         if (ec) return;

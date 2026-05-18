@@ -54,6 +54,10 @@ void BrokerState::restart_timers() {
     client_liveness_cb();
 }
 
+void BrokerState::stop_timers() {
+    client_liveness_timer_.cancel();
+}
+
 IBroker& BrokerState::broker() {
     return broker_;
 }
@@ -274,13 +278,12 @@ void BrokerState::client_liveness_cb() {
 
     client_liveness_timer_.expires_after(timeout);
     client_liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         ptr->client_liveness_cb();
     });
 }
 
 BrokerState::~BrokerState() {
-    client_liveness_timer_.cancel();
 }
 
 }

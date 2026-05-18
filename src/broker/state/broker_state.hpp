@@ -24,6 +24,7 @@ class BrokerState : public MessageHandler {
         virtual ~BrokerState();
         constexpr virtual std::string name() const { return "BASE"; }
         virtual void restart_timers();
+        virtual void stop_timers();
     protected:
         BrokerState(IBroker& broker);
         BrokerState(BrokerState&& other);

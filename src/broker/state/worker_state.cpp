@@ -38,6 +38,12 @@ void WorkerState::restart_timers() {
     reset_leader_timeout();
 }
 
+void WorkerState::stop_timers() {
+    BrokerState::stop_timers();
+    leader_timeout_timer_.cancel();
+}
+
+
 void WorkerState::on_leave(const BrokerLeaveMessage& msg) {
     this->log(LogLevel::INFO, "Broker " + std::to_string(msg.uuid()) + " gracefully left, sending to leader!");
     auto leader_desc = broker_map().fetch(leader_uuid_);
@@ -186,7 +192,6 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
         if(msg.log_index() > log().latest_log_index()) {
             broker().send_to(desc.value(), RetransmitRequestMessage(broker().uuid(), msg.term(), log().latest_log_index()));
         }
-        leader_timeout_timer_.cancel();
         auto new_state = std::make_shared<VoterState>(
             std::move(*this), msg.uuid(), msg.term(), msg.starting_index(), msg.log_index()
         );
@@ -194,7 +199,6 @@ void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
     } else {
         this->log(LogLevel::INFO, "Received a vote request from an inferior candidate, becoming candidate for term: " + std::to_string(msg.term()+1));
         broker().send_broadcast(RequestVoteMessage(broker().uuid(), msg.term()+1, log().starting_index(), log().latest_log_index()));
-        leader_timeout_timer_.cancel();
         auto new_state = std::make_shared<CandidateState>(std::move(*this), msg.term()+1);
         broker().transition(std::move(new_state));
     }
@@ -268,10 +272,11 @@ void WorkerState::reset_leader_timeout() {
     static thread_local std::mt19937 rng{std::random_device{}()};
     std::uniform_int_distribution<long> dist(
         BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
-
+    
+    leader_timeout_timer_.cancel();
     leader_timeout_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     leader_timeout_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         dynamic_cast<WorkerState*>(ptr.get())->on_leader_timeout();
     });
 }
@@ -281,7 +286,6 @@ void WorkerState::on_leader_timeout() {
     auto& b = broker();
     auto epoch = log().current_epoch();
     b.send_broadcast(RequestVoteMessage{b.uuid(), epoch + 1, log().starting_index(), log().latest_log_index()});
-    leader_timeout_timer_.cancel();
     auto new_state = std::make_shared<CandidateState>(std::move(*this), epoch + 1);
     b.transition(std::move(new_state));
 }

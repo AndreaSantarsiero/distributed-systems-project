@@ -41,8 +41,15 @@ CandidateState::CandidateState(BrokerState&& state, uint64_t term, uint64_t time
 }
 
 void CandidateState::restart_timers() {
+    BrokerState::restart_timers();
     reset_liveness_timer();
     reset_election_timer();
+}
+
+void CandidateState::stop_timers() {
+    BrokerState::stop_timers();
+    liveness_timer_.cancel();
+    election_timer_.cancel();
 }
 
 void CandidateState::on_logappend(const LogAppendMessage& msg) {
@@ -53,8 +60,6 @@ void CandidateState::on_logappend(const LogAppendMessage& msg) {
         broker().reset();
         return;
     }
-    liveness_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     this->broker().transition(std::move(new_state));
 }
@@ -67,8 +72,6 @@ void CandidateState::on_logcommit(const LogCommitMessage& msg) {
         broker().reset();
         return;
     }
-    liveness_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     this->broker().transition(std::move(new_state));
 }
@@ -87,12 +90,12 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() < term_) return;
     bool better = is_better(log().latest_log_index(), msg.log_index(), msg.starting_index());
     if(!better) {
-        this->log(LogLevel::INFO, "Someone worse on higher term, matching and sending request_vote." + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
+        this->log(LogLevel::INFO, "uuid: "+std::to_string(msg.uuid())+"on higher term with indexes: ("+std::to_string(msg.starting_index())+","+std::to_string(msg.log_index())+"), matching and sending request_vote." + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
         term_ = msg.term();
         broker().send_broadcast(RequestVoteMessage(broker().uuid(), term_, log().starting_index(), log().latest_log_index()));
         return;
     }
-    this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " (term=" + std::to_string(msg.term()) + ")");
+    this->log(LogLevel::INFO, "Yielding candidacy and voting for new candidate " + std::to_string(msg.uuid()) + " with indexes: ("+std::to_string(msg.starting_index())+","+std::to_string(msg.log_index())+"), sending request_vote." + " (term=" + std::to_string(msg.term()) + ")");
     auto desc = broker_map().fetch(msg.uuid());
     if(!desc.has_value()) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
@@ -105,8 +108,6 @@ void CandidateState::on_requestvote(const RequestVoteMessage& msg) {
     
     b.send_to(desc.value(), VoteAckMessage(msg.uuid(), msg.term()));
     b.send_to(desc.value(), RetransmitRequestMessage(b.uuid(), e, i));
-    liveness_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<VoterState>(std::move(*this), msg.uuid(), msg.term(), msg.starting_index(), msg.log_index());
     broker().transition(std::move(new_state));
 }
@@ -120,8 +121,6 @@ void CandidateState::on_voteack(const VoteAckMessage& msg) {
     if(votes_.size() < majority(alive)) return;
     this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
-    liveness_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<LeaderState>(std::move(*this), term_+1);
     b.transition(std::move(new_state));
 }
@@ -206,15 +205,13 @@ void CandidateState::reset_liveness_timer() {
     if(votes_.size() >= majority(alive)) {
         this->log(LogLevel::INFO, "Quorum achieved! Terminating election and transitioning to Leader (term=" + std::to_string(term_ + 1) + ")");
         auto& b = broker();
-        liveness_timer_.cancel();
-        election_timer_.cancel();
         auto new_state = std::make_shared<LeaderState>(std::move(*this), term_+1);
         b.transition(std::move(new_state));
         return;
     }
     liveness_timer_.expires_after(timeout/4);
     liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec){
-        if(ec == ba::error::operation_aborted) return;
+        if(ec) return;
         dynamic_cast<CandidateState*>(ptr.get())->reset_liveness_timer();
     });
 }
@@ -224,9 +221,10 @@ void CandidateState::reset_election_timer() {
     std::uniform_int_distribution<long> dist(
         BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
 
+    election_timer_.cancel();
     election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     election_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         dynamic_cast<CandidateState*>(ptr.get())->on_election_timeout();
     });
 }
@@ -239,8 +237,6 @@ void CandidateState::on_election_timeout() {
     }
     this->log(LogLevel::INFO, "Election timeout, trying again: (term=" + std::to_string(term_ + 1) + ", retry #"+std::to_string(times_+1)+")");
     broker().send_broadcast(RequestVoteMessage{broker().uuid(), term_ + 1, log().starting_index(), log().latest_log_index()});
-    liveness_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<CandidateState>(std::move(*this), term_ + 1, times_+1, std::move(last_ka_));
     broker().transition(std::move(new_state));
 }

@@ -30,6 +30,12 @@ void VoterState::restart_timers() {
     keepalive_timer_cb();
 }
 
+void VoterState::stop_timers() {
+    BrokerState::stop_timers();
+    ka_timer_.cancel();
+    election_timer_.cancel();
+}
+
 void VoterState::on_logappend(const LogAppendMessage& msg) {
     auto& b = broker();
     
@@ -39,8 +45,6 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
         broker().reset();
         return;
     }
-    ka_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.current_epoch());
     b.transition(std::move(new_state));
 }
@@ -54,8 +58,6 @@ void VoterState::on_logcommit(const LogCommitMessage& msg) {
         broker().reset();
         return;
     }
-    ka_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<WorkerState>(std::move(*this), msg.leader_uuid(), msg.epoch());
     b.transition(std::move(new_state));
 }
@@ -69,11 +71,11 @@ void VoterState::on_retransmit(const RetransmitMessage& msg) {
 
 void VoterState::on_requestvote(const RequestVoteMessage& msg) {
     if(msg.term() < term_) return;
-    if(!is_better(log().latest_log_index(), msg.log_index(), msg.starting_index())) {
-        log(LogLevel::INFO, "Got request vote from: "+std::to_string(msg.uuid())+", but was not good enough, dropping");
+    if(!is_better(log().latest_log_index(), msg.log_index(), msg.starting_index()) && msg.uuid() != voted_) {
+        log(LogLevel::INFO, "Got request vote from: "+std::to_string(msg.uuid())+" with indexes: ("+std::to_string(log().starting_index())+","+std::to_string(log().latest_log_index())+") but was not good enough, dropping");
         return;
     }
-    
+
     voted_ = msg.uuid();
     term_ = msg.term();
     voted_index_ = msg.log_index();
@@ -150,7 +152,9 @@ void VoterState::on_clientsendreq(const ClientSendRequestMessage& msg) {
 }
 
 bool VoterState::is_better(uint64_t my_index, uint64_t their_index, uint64_t their_starting) {
-    return my_index < their_index || (my_index == their_index && their_starting < voted_starting_);
+    if(my_index < their_index) return true;
+    if(my_index == their_index && their_starting < voted_starting_) return true;
+    return false;
 }
 
 void VoterState::keepalive_timer_cb() {
@@ -158,7 +162,7 @@ void VoterState::keepalive_timer_cb() {
     broker().send_broadcast(ElectionKeepAliveMessage(broker().uuid()));
     ka_timer_.expires_after(std::chrono::milliseconds(timeout));
     ka_timer_.async_wait([ptr = std::dynamic_pointer_cast<BrokerState>(broker().get_state_handle())](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         dynamic_cast<VoterState*>(ptr.get())->keepalive_timer_cb();
     });
 }
@@ -168,9 +172,10 @@ void VoterState::reset_election_timer() {
     std::uniform_int_distribution<long> dist(
         BrokerConfig::get().election_timeout_min().count(), BrokerConfig::get().election_timeout_max().count());
 
+    election_timer_.cancel();
     election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
     election_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
-        if (ec == boost::asio::error::operation_aborted) return;
+        if (ec) return;
         dynamic_cast<VoterState*>(ptr.get())->on_election_timeout();
     });
 }
@@ -179,8 +184,6 @@ void VoterState::on_election_timeout() {
     this->log(LogLevel::INFO, "Election timeout, becoming candidate (term=" + std::to_string(term_ + 1) + ")");
     auto& b = broker();
     b.send_broadcast(RequestVoteMessage{b.uuid(), term_ + 1, log().starting_index(), log().latest_log_index()});
-    ka_timer_.cancel();
-    election_timer_.cancel();
     auto new_state = std::make_shared<CandidateState>(std::move(*this), term_ + 1);
     b.transition(std::move(new_state));
 }
