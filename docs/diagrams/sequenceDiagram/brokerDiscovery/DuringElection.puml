@@ -46,7 +46,7 @@
                   
   BA -> NB : **BrokerMapMessage**\n(assigned_uuid, leader_uuid,\nepoch, starting_index,\nbroker_map[])
 
-  NB -> NB : on_map()\ntransition(WorkerState)                                                                                  
+  NB -> NB : on_map()\n                                                                       
   deactivate NB
                                                                                                                                 
   @enduml 
