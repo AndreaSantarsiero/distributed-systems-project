@@ -122,7 +122,7 @@ void WorkerState::on_logappend(const LogAppendMessage& msg) {
 
 void WorkerState::on_logcommit(const LogCommitMessage& msg) {
     if(msg.epoch() > log().current_epoch()) {
-        log(LogLevel::ERROR, "Received log commit from higher epoch");
+        log(LogLevel::INFO, "Received log commit from higher epoch, fastforwarding");
         log().new_epoch(msg.epoch());
     } else if(msg.leader_uuid() != leader_uuid_) {
         log(LogLevel::ERROR, "Broker map out of sync, resetting!");
