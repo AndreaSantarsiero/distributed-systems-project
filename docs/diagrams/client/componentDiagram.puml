@@ -1,0 +1,42 @@
+@startuml Client Component Diagram
+                                                                                                                   
+  skinparam componentStyle rectangle                                                                               
+  skinparam defaultTextAlignment center                                                                            
+  title Client – Internal Architecture                                                                             
+                                                                                                                   
+  package "ClientApp" {
+                                                                                                                   
+    component "Network\n(UDP)" as NET
+    component "MessageDeserializer" as DES
+    component "MessageHandler\n(on_connectionack,\non_sendreqack,\non_commsince)" as MH
+                                                                                                                   
+    component "Pending Requests\n(deque<req_id, payload>)" as PR
+                                                                                                                   
+    component "Timers" as T {
+      component "keepalive_timer" as KA
+      component "retry_timer" as RT
+      component "liveness_timer" as LT
+    }                                                                                                              
+   
+    component "FtxuiChatUi\n(AppStateSnapshot)" as UI                                                              
+  }               
+
+  cloud "Broker" as BR
+
+  NET --> DES : raw packet                                                                                         
+  DES --> MH : deserialized message
+  MH --> PR : update pending                                                                                       
+  MH --> UI : update snapshot\n(messages, connection status)
+  MH --> LT : reset on each response                                                                               
+                                                                                                                   
+  KA --> NET : ClientKeepAliveMessage                                                                              
+  RT --> NET : re-send pending requests                                                                            
+  LT --> UI : set Disconnected                                                                                     
+                  
+  UI --> MH : UiAction::SendMessage(text)\nUiAction::Quit                                                          
+  MH --> NET : ClientSendRequestMessage\nClientDisconnectionRequestMessage
+  MH --> PR : add to pending                                                                                       
+                                                                                                                   
+  NET <--> BR : UDP
+                                                                                                                   
+  @enduml

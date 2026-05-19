@@ -1,0 +1,82 @@
+@startuml Message Send Flow                                                                                      
+                                                                                                                   
+  skinparam sequenceMessageAlign center                                                                            
+  skinparam responseMessageBelowArrow true
+  title Sending a message from Client A to Client B                                                                
+                                                                                                                   
+  entity "Broadcast\nNetwork" as BC #LightGray                                                                     
+                                                                                                                   
+  box "Client A" #LightYellow                                                                                      
+    participant "ClientApp" as CA
+  end box
+
+  box "Broker W\n(WorkerState)" #LightBlue                                                                         
+    participant "Worker" as W
+  end box                                                                                                          
+                  
+  box "Broker L\n(LeaderState)" #LightGreen                                                                        
+    participant "Leader" as L
+  end box
+
+  box "Broker W2\n(WorkerState)" #CornflowerBlue                                                                   
+    participant "Worker 2" as W2
+  end box                                                                                                          
+                  
+  box "Client B" #Wheat
+    participant "ClientApp" as CB
+  end box                                                                                                          
+   
+  == 1. Client sends message to its broker ==                                                                      
+                  
+  CA -> W : **ClientSendRequestMessage**\n(client_uuid, req_id, msg)                                               
+                  
+  W -> W : on_clientsendreq()\nclient_map().fetch(client_uuid)\nreset_liveness_timestamp()                         
+  W -> W : store_client_request()\ngenerate_next_broker_req()
+                                                                                                                   
+  W -> L : **SendReqMessage**\n(broker_uuid, broker_req_id,\nlast_acked, ChatMessage)                              
+                                                                                                                   
+  == 2. Leader appends to replicated log ==                                                                        
+                  
+  L -> L : on_sendreq()\nvalidate ordering                                                                         
+  L -> L : log().append_message(entry)
+  L -> L : apply_entry(entry)                                                                                      
+   
+  L -> BC : **LogAppendMessage**\n(leader_uuid, epoch,\nlatest_committed, entries[])                               
+                  
+  == 3. Workers acknowledge ==                                                                                     
+                  
+  BC -> W : LogAppendMessage                                                                                       
+  W -> W : on_logappend()\nlog().append_message(entry)\napply_entry(entry)
+  W -> L : **LogAckMessage**\n(uuid, last_acked_req, epoch, index)                                                 
+                                                                                                                   
+  BC -> W2 : LogAppendMessage                                                                                      
+  W2 -> W2 : on_logappend()\nlog().append_message(entry)\napply_entry(entry)                                       
+  W2 -> L : **LogAckMessage**\n(uuid, last_acked_req, epoch, index)                                                
+   
+  == 4. Leader reaches majority and commits ==                                                                     
+                  
+  L -> L : on_logack()\nacks_[index].insert(uuid)                                                                  
+  L -> L : acks_.size() >= majority()\nlog().commit_message(index)
+  L -> L : commit_request_id(index)                                                                                
+                                                                                                                   
+  L -> BC : **LogCommitMessage**\n(leader_uuid, epoch, index)                                                      
+                                                                                                                   
+  L -> W : **SendRequestAckMessage**\n(client_req_id, true)                                                        
+  note left: Unicast to the broker\nthat owns the client
+                                                                                                                   
+  == 5. Worker forwards ack to Client A ==                                                                         
+                                                                                                                   
+  W -> W : commit_request_id(index)                                                                                
+  W -> CA : **SendRequestAckMessage**\n(client_req_id, true)
+                                                                                                                   
+  == 6. Client B receives message via KeepAlive ==
+                                                                                                                   
+  CB -> W2 : **ClientKeepAliveMessage**\n(client_uuid, oldest_req, latest_index)                                   
+   
+  W2 -> W2 : on_clientkeepalive()\nlog().get_all_since(latest_index + 1)                                           
+                  
+  W2 -> CB : **CommittedSinceMessage**\n(latest_committed, latest_acked,\nentries[])                               
+                  
+  CB -> CB : on_commsince()\ndisplay message in UI                                                                 
+   
+  @enduml            

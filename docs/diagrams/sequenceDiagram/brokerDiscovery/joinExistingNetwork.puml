@@ -1,0 +1,50 @@
+@startuml Broker Discovery - Join Existing Network
+
+  skinparam sequenceMessageAlign center                                                                                         
+  skinparam responseMessageBelowArrow true
+  title Scenario 1 – Joining an existing network                                                                                
+                  
+  entity "Broadcast\nNetwork" as BC #LightGray                                                                                   
+                  
+  box "New Broker" #LightBlue
+    participant "Broker\n(InitState)" as NB
+  end box
+                                                                                                                                
+  box "Existing Leader" #LightGreen
+    participant "Broker\n(LeaderState)" as LB                                                                                   
+  end box         
+
+  NB -> NB : start()\ntransition(InitState)                                                                                     
+  activate NB
+                                                                                                                                
+  NB -> BC : **DiscoveryMessage** (broadcast)
+  note right: Periodic broadcast\n(every init_discovery_t)
+                                                                                                                                
+  BC -> LB : DiscoveryMessage
+  activate LB                                                                                                                   
+                  
+  LB -> LB : generate_uuid()
+  LB -> LB : broker_map().add(new_uuid, sender)
+  LB -> LB : log().new_epoch(epoch + 1)                                                                                         
+                                                                                                                                
+  LB --> NB : **BrokerMapMessage**\n(assigned_uuid, leader_uuid,\nepoch, starting_index,\nbroker_map[])                         
+  note left: Unicast point-to-point\nto sender endpoint                                                                         
+                                                                                                                                
+  LB -> LB : append_entry(JOIN)
+  LB -> LB : check_quorum()
+  deactivate LB
+                                                                                                                                
+  NB -> NB : on_map()\nset_uuid(assigned)
+  NB -> NB : broker_map().clear()                                                                                  
+    loop for each descriptor in msg.map()
+        NB -> NB : broker_map().add(desc.uuid(), desc)
+    end     
+                 
+  alt broker_map.size() >= min_brokers
+    NB -> NB : leave_quiescence()
+  end
+
+  NB -> NB : transition(WorkerState)                                                                                            
+  deactivate NB
+                                                                                                                                
+  @enduml  

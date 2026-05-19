@@ -1,0 +1,21 @@
+    @startuml Client State Diagram                                                                                   
+    
+    skinparam defaultTextAlignment center                                                                            
+    title Client – Lifecycle State Diagram
+
+    [*] --> Connecting : start()
+
+    Connecting : send ClientConnectionRequestMessage
+    Connecting --> Connected : receive ConnectionAckMessage\n(broker_uuid, client_uuid, committed_index)
+                                                                                                                    
+    Connected : keepalive_timer → send ClientKeepAliveMessage
+    Connected : retry_timer → re-send pending requests                                                               
+    Connected : liveness_timer → reset on each broker response
+    Connected --> Connected : on_sendreqack()\nremove acked from pending
+    Connected --> Connected : on_commsince()\ndisplay new messages                                                   
+    Connected --> Disconnected : liveness_timer expires
+    Connected --> Disconnected : UiAction::Quit\n→ send_disconnect()                                                 
+                                                                                                                    
+    Disconnected --> [*]
+                                                                                                                    
+    @enduml  

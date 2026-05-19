@@ -1,0 +1,52 @@
+@startuml Broker Discovery - Election Delays Expiration                                                                       
+                  
+  skinparam sequenceMessageAlign center
+  skinparam responseMessageBelowArrow true
+  title Scenario 3 – Election traffic delays self-election
+                                                                                                                                
+  entity "Broadcast\nNetwork" as BC #LightGray
+                                                                                                                                
+  box "New Broker" #LightBlue
+    participant "Broker\n(InitState)" as NB
+  end box
+
+  box "Other Brokers" #Orange
+    participant "Broker A" as BA
+    participant "Broker B" as BB                                                                                                
+  end box
+                                                                                                                                
+  NB -> NB : start()\ntransition(InitState)
+  activate NB
+
+  NB -> BC : **DiscoveryMessage** (broadcast)
+
+  == Ongoing election between other brokers ==                                                                                  
+   
+  BA -> BC : **RequestVoteMessage**                                                                                             
+  BC -> NB : RequestVoteMessage
+  NB -> NB : reset_expiration_timer()
+
+  BB -> BC : **VoteAckMessage**                                                                                                 
+  BC -> NB : VoteAckMessage
+  NB -> NB : reset_expiration_timer()                                                                                           
+                  
+  BA -> BC : **ElectionKeepAliveMessage**
+  BC -> NB : ElectionKeepAliveMessage
+  NB -> NB : reset_expiration_timer()
+                                                                                                                                
+  note right of NB
+    As long as election/replication                                                                                             
+    traffic is received, the
+    expiration timer is reset:                                                                                                  
+    the broker does not
+    self-elect as leader                                                                                                        
+  end note                                                                                                                      
+   
+  ...eventually the new leader responds to discovery...                                                                         
+                  
+  BA -> NB : **BrokerMapMessage**\n(assigned_uuid, leader_uuid,\nepoch, starting_index,\nbroker_map[])
+
+  NB -> NB : on_map()\ntransition(WorkerState)                                                                                  
+  deactivate NB
+                                                                                                                                
+  @enduml 

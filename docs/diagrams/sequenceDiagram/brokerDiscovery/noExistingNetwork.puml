@@ -1,0 +1,29 @@
+@startuml Broker Discovery - Become Leader
+
+  skinparam sequenceMessageAlign center                                                                                         
+  skinparam responseMessageBelowArrow true
+  title Scenario 2 – No existing network (self-election)                                                                        
+                  
+  entity "Broadcast\nNetwork" as BC #LightGray
+
+  box "New Broker" #LightBlue
+    participant "Broker\n(InitState)" as NB
+  end box                                                                                                                       
+   
+  NB -> NB : start()\ntransition(InitState)                                                                                     
+  activate NB     
+
+  loop every init_discovery_t
+    NB -> BC : **DiscoveryMessage** (broadcast)
+    note right: No response received
+  end                                                                                                                           
+   
+  ...expire_timer fires\n(random between [expire_min, expire_max])...                                                           
+                  
+  NB -> NB : on_discovery_expired()
+  NB -> NB : become_leader()
+  NB -> NB : set_uuid(0)                                                                                                        
+  NB -> NB : transition(LeaderState)\n(quiescent=true, epoch=1)
+  deactivate NB                                                                                                                 
+                  
+  @enduml
