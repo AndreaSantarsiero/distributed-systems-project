@@ -36,7 +36,7 @@ protected:
     void SetUp() override {
         BrokerConfig::get_mut()._set_election_timeout_min(std::chrono::milliseconds(80));
         BrokerConfig::get_mut()._set_election_timeout_max(std::chrono::milliseconds(100));
-        // Init timers set high so they don't interfere when constructing InitBrokerState
+        // Init timers set high so they don't interfere when constructing InitState
         BrokerConfig::get_mut()._set_discovery_t(std::chrono::milliseconds(500));
         BrokerConfig::get_mut()._set_discovery_expire_min(std::chrono::milliseconds(1000));
         BrokerConfig::get_mut()._set_discovery_expire_max(std::chrono::milliseconds(1000));
@@ -53,7 +53,7 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
@@ -82,7 +82,7 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
@@ -108,7 +108,7 @@ TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
@@ -134,7 +134,7 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
@@ -159,7 +159,7 @@ TEST_F(VoterStateTest, YieldsToLogCommit) {
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
@@ -184,7 +184,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
@@ -207,7 +207,7 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
 
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
 
@@ -231,7 +231,7 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     auto voter = std::make_shared<VoterState>(
         std::move(*init_state), /*voted=*/2, /*term=*/1, /*voted_starting*/ 10, /*voted_index=*/0
     );

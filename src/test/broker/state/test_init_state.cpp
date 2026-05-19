@@ -29,7 +29,7 @@ protected:
     MockBroker mock;
 };
 
-// Test: on creation, InitBrokerState immediately broadcasts a DiscoveryMessage
+// Test: on creation, InitState immediately broadcasts a DiscoveryMessage
 TEST_F(InitStateTest, BroadcastsDiscoveryOnStart) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
@@ -37,7 +37,7 @@ TEST_F(InitStateTest, BroadcastsDiscoveryOnStart) {
     // Further broadcasts are scheduled asynchronously on the io_context
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
 
-    auto state = std::make_shared<InitBrokerState>(mock);
+    auto state = std::make_shared<InitState>(mock);
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(state));
     state->restart_timers();
 }
@@ -57,7 +57,7 @@ TEST_F(InitStateTest, TransitionsToLeaderOnTimeout) {
             EXPECT_NE(leader, nullptr) << "Expected transition to LeaderState";
         }));
 
-    auto state = std::make_shared<InitBrokerState>(mock);
+    auto state = std::make_shared<InitState>(mock);
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(state));
     state->restart_timers();
     // run_for processes timer callbacks; the expire timer fires at 80-100ms
@@ -76,7 +76,7 @@ TEST_F(InitStateTest, ReceivesMapAndTransitions) {
     // on_map() sends MapAckMessage back to the leader's endpoint
     EXPECT_CALL(mock, transition(_)).Times(1);
 
-    auto state = std::make_shared<InitBrokerState>(mock);
+    auto state = std::make_shared<InitState>(mock);
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(state));
     state->restart_timers();
     // Simulate leader responding with a BrokerMapMessage

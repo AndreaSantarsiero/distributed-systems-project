@@ -48,7 +48,7 @@ protected:
     void SetUp() override {
         BrokerConfig::get_mut()._set_election_timeout_min(std::chrono::milliseconds(80));
         BrokerConfig::get_mut()._set_election_timeout_max(std::chrono::milliseconds(100));
-        // Init timers set high so they don't interfere when constructing InitBrokerState
+        // Init timers set high so they don't interfere when constructing InitState
         BrokerConfig::get_mut()._set_discovery_t(std::chrono::milliseconds(500));
         BrokerConfig::get_mut()._set_discovery_expire_min(std::chrono::milliseconds(1000));
         BrokerConfig::get_mut()._set_discovery_expire_max(std::chrono::milliseconds(1000));
@@ -65,7 +65,7 @@ TEST_F(WorkerStateTest, TransitionsToCandidateOnTimeout) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
@@ -91,7 +91,7 @@ TEST_F(WorkerStateTest, ResetsOnHigherEpochFromDifferentLeader) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
@@ -115,7 +115,7 @@ TEST_F(WorkerStateTest, HeartbeatResetsElectionTimer) {
     EXPECT_CALL(mock, send_to(_, _)).Times(AtLeast(1));
     EXPECT_CALL(mock, reset()).Times(0);
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
@@ -145,7 +145,7 @@ TEST_F(WorkerStateTest, IgnoresStaleLogAppend) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/5);
@@ -168,7 +168,7 @@ TEST_F(WorkerStateTest, WorkerAppendsAndAcksLog) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8082));
@@ -198,7 +198,7 @@ TEST_F(WorkerStateTest, WorkerCommitsOnLogCommit) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), /*leader=*/1, /*epoch=*/1);
@@ -221,7 +221,7 @@ TEST_F(WorkerStateTest, WorkerRoutesNewMessage) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(3, "127.0.0.1", 8082));
@@ -244,7 +244,7 @@ TEST_F(WorkerStateTest, WorkerBecomesVoter) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8081));
     TestAccessor::get_map(init_state.get()).add(3, NetDescriptor(3, "127.0.0.1", 8082));
@@ -266,7 +266,7 @@ TEST_F(WorkerStateTest, WorkerForwardsLeaveToLeader) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080)); // Leader
     
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
@@ -282,7 +282,7 @@ TEST_F(WorkerStateTest, WorkerExitsQuiescence) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
     
     worker->on_endquiescence(EndQuiescenceMessage(2));
@@ -294,7 +294,7 @@ TEST_F(WorkerStateTest, WorkerAppendsRetransmittedEntries) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));
@@ -313,7 +313,7 @@ TEST_F(WorkerStateTest, WorkerResetsOnMapDesync) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
     
-    auto init_state = std::make_shared<InitBrokerState>(mock);
+    auto init_state = std::make_shared<InitState>(mock);
     // Note: Empty map, leader 1 is NOT present
     auto worker = std::make_shared<WorkerState>(std::move(*init_state), 1, 1);
     EXPECT_CALL(mock, get_state_handle).WillRepeatedly(Return(worker));

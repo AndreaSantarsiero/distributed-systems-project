@@ -9,14 +9,14 @@
 
 namespace chat::broker {
 
-class InitBrokerState final : public BrokerState {
+class InitState final : public BrokerState {
     public:
-        InitBrokerState(IBroker& broker);
-        InitBrokerState(InitBrokerState&& other) = default;
-        InitBrokerState(const InitBrokerState& other) = delete;
-        InitBrokerState &operator=(const InitBrokerState& other) = delete;
-        InitBrokerState &operator=(InitBrokerState&& other) = delete;
-        ~InitBrokerState() override;
+        InitState(IBroker& broker);
+        InitState(InitState&& other) = default;
+        InitState(const InitState& other) = delete;
+        InitState &operator=(const InitState& other) = delete;
+        InitState &operator=(InitState&& other) = delete;
+        ~InitState() override;
         // -- Logger Utils
         constexpr std::string name() const override { return "INIT"; }
         // -- Discovery

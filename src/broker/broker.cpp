@@ -76,7 +76,7 @@ void Broker::new_iter() {
 }
 
 void Broker::reset() {
-    transition(std::make_shared<InitBrokerState>(*this));
+    transition(std::make_shared<InitState>(*this));
     new_iter();
     set_uuid(UINT64_MAX);
 }
