@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
-#include <deque>
 #include <mutex>
 #include <span>
 #include <string>
@@ -75,13 +74,25 @@ public:
             std::lock_guard l(pending_mtx_);
             if (msg.result()) {
                 while (!pending_requests_.empty() && pending_requests_.front().first <= msg.req_id())
-                    pending_requests_.pop_front();
+                    pending_requests_.erase(pending_requests_.begin());
             } else {
-                if (!pending_requests_.empty() && pending_requests_.front().first == msg.req_id()) {
+                bool found = false;
+                std::size_t at = 0;
+                for(; at < pending_requests_.size(); at++) {
+                    auto& ref = pending_requests_.at(at);
+                    if(ref.first != msg.req_id()) continue;
+                    found = true;
                     const auto& payload = pending_requests_.front().second;
                     const auto sep = payload.find('\0');
                     rejected_text = (sep != std::string::npos) ? payload.substr(0, sep) : payload;
-                    pending_requests_.pop_front();
+                }
+                pending_requests_.erase(pending_requests_.begin() + at);
+                if(found){
+                    next_req_id_--;
+                    for(; at < pending_requests_.size(); at++) {
+                        auto& ref = pending_requests_.at(at);
+                        ref.first--;
+                    }
                 }
             }
             has_pending = !pending_requests_.empty();
@@ -250,7 +261,7 @@ private:
     std::atomic<uint64_t> next_req_id_{1};
 
     std::mutex pending_mtx_;
-    std::deque<std::pair<uint64_t, std::string>> pending_requests_;
+    std::vector<std::pair<uint64_t, std::string>> pending_requests_;
 };
 
 int main(int argc, char* argv[]) {
