@@ -178,7 +178,7 @@ void WorkerState::on_retransmit(const RetransmitMessage& msg) {
 void WorkerState::on_requestvote(const RequestVoteMessage& msg) {
     if (msg.term() <= log().current_epoch()) return;
 
-    bool vote = msg.log_index() > log().latest_log_index() || (msg.log_index() == log().latest_log_index() && msg.uuid() > broker().uuid());
+    bool vote = msg.log_index() > log().latest_log_index() || (msg.log_index() == log().latest_log_index() && msg.starting_index() < log().starting_index());
 
     if (vote) {
         this->log(LogLevel::INFO, "Voting for candidate " + std::to_string(msg.uuid()) + " in term " + std::to_string(msg.term()));
