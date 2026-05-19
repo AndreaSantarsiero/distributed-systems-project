@@ -5,11 +5,10 @@
 #include "common/protocol/broker_message.hpp"
 
 #include <boost/asio/steady_timer.hpp>
-#include <deque>
 
 namespace chat::broker {
 
-class InitState final : public BrokerState {
+class InitState : public BrokerState {
     public:
         InitState(IBroker& broker);
         InitState(InitState&& other) = default;
@@ -43,8 +42,6 @@ class InitState final : public BrokerState {
         void start_discovery_broadcast();
         void reset_expiration_timer();
         void on_discovery_expired();
-
-        std::unordered_map<uint64_t, std::deque<ClientSendRequestMessage>> client_requests_;
 
         boost::asio::steady_timer discovery_timer_;
         boost::asio::steady_timer expire_timer_;

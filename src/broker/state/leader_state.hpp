@@ -13,7 +13,7 @@
 
 namespace chat::broker {
 
-class LeaderState final : public BrokerState {
+class LeaderState : public BrokerState {
     public:
         LeaderState(BrokerState&& base, uint64_t epoch);
         LeaderState(const LeaderState& other) = delete;

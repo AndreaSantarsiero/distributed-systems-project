@@ -9,7 +9,7 @@
 
 namespace chat::broker {
 
-class WorkerState final : public BrokerState {
+class WorkerState : public BrokerState {
     public:
         WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch);
         WorkerState(BrokerState&& base, uint64_t leader, uint64_t epoch, uint64_t first_index);
