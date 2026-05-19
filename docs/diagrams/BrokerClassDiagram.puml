@@ -1,5 +1,6 @@
 @startuml uml_broker
 hide circle
+skinparam classFontSize 25
 skinparam classFontStyle bold
 skinparam groupInheritance 1
 set separator ::
@@ -9,58 +10,25 @@ package chat {
 
     package broker {
 
-        package protocol {
-
-            interface MessageHandler <<interface>> {
-                + on_sendreq(msg : const SendReqMessage&) : void
-                + on_logappend(msg : const LogAppendMessage&) : void
-                + on_logack(msg : const LogAckMessage&) : void
-                + on_logcommit(msg : const LogCommitMessage&) : void
-                + on_retransmitreq(msg : const RetransmitRequestMessage&) : void
-                + on_retransmit(msg : const RetransmitMessage&) : void
-                + on_requestvote(msg : const RequestVoteMessage&) : void
-                + on_voteack(msg : const VoteAckMessage&) : void
-                + on_electionkeepalive(msg : const ElectionKeepAliveMessage&) : void
-                + on_discovery(msg : const DiscoveryMessage&) : void
-                + on_map(msg : const BrokerMapMessage&) : void
-                + on_leave(msg : const BrokerLeaveMessage&) : void
-                + on_endquiescence(msg : const EndQuiescenceMessage&) : void
-                + on_clientconnreq(msg : const ClientConnectionRequestMessage&) : void
-                + on_clientkeepalive(msg : const ClientKeepAliveMessage&) : void
-                + on_clientsendreq(msg : const ClientSendRequestMessage&) : void
-                + on_clientdisconnect(msg : const ClientDisconnectionRequestMessage&) : void
-            }
-        }
-
         package state {
 
-            chat::broker::protocol::MessageHandler ^-l BrokerState
+            chat::broker::protocol::MessageHandler ^-r BrokerState
             abstract BrokerState <<abstract>> {
-                //Move/move assignment only
                 + virtual name() : std::string
                 + virtual void restart_timers() : void
                 + virtual void stop_timers() : void
                 + virtual ~BrokerState()
                 # BrokerState(broker : IBroker&)
-                # log(lvl : LogLevel::Level, msg : std::string_view) : void
-                # broker() : IBroker&
-                # log() : LogState&
-                # broker_map() : BrokerMap&
                 # apply_entry(entry : const Entry&) : void
-                # is_quiescent() : bool
                 # enter_quiescence() : void
                 # leave_quiescence() : void
-                # get_pending_requests() : std::vector<SendReqMessage>&
                 # map_index_to_req(index : uint64_t, req : uint64_t) : void
                 # commit_request_id(index : uint64_t) : void
                 # generate_next_broker_req() : uint64_t
-                # last_acked_req() : uint64_t
-                # client_map() : BrokerMap&
                 # store_client_request(msg : const ClientSendRequestMessage&) : uint64_t
                 # on_clientconnreq(msg : const ClientConnectionRequestMessage&) override : void
                 # on_clientdisconnect(msg : const ClientDisconnectionRequestMessage&) override : void
                 # on_clientkeepalive(msg : const ClientKeepAliveMessage&) override : void
-                # virtual on_clientsendreq(msg : const ClientSendRequestMessage& msg) override = 0: void
                 # reset_liveness_timestamp(client_uuid : uint64_t) : void
                 - disconnect_client(client_uuid : uint64_t) : void
                 - client_liveness_cb() : void
@@ -79,14 +47,9 @@ package chat {
                 - client_liveness_timer_ : boost::asio::steady_timer
             }
 
-            chat::broker::state::BrokerState^--InitState
+            chat::broker::state::BrokerState^-l InitState
             class InitState {
-                //Move/move assignment only
                 + InitState(broker : IBroker&)
-                + ~InitState() override
-                + name() override : std::string
-                + void restart_timers() override
-                + void stop_timers() override;
                 + on_discovery(msg : const DiscoveryMessage&) override : void
                 + on_map(msg : const BrokerMapMessage&) override : void
                 + on_leave(msg : const BrokerLeaveMessage&) override : void
@@ -112,12 +75,7 @@ package chat {
 
             chat::broker::state::BrokerState ^-- LeaderState
             class LeaderState {
-                //Move/move assignment only
                 + LeaderState(base : BrokerState&&, epoch : uint64_t)
-                + ~LeaderState() override
-                + name() override : std::string
-                + restart_timers() override : void
-                + stop_timers() override : void
                 + on_discovery(msg : const DiscoveryMessage&) override : void
                 + on_leave(msg : const BrokerLeaveMessage&) override : void
                 + on_sendreq(msg : const SendReqMessage&) override : void
@@ -145,13 +103,8 @@ package chat {
 
             chat::broker::state::BrokerState^--WorkerState
             class WorkerState {
-                //Move/move assignment only
                 + WorkerState(base : BrokerState&&, leader : uint64_t, epoch :  uint64_t)
                 + WorkerState(base : BrokerState&&, leader : uint64_t, epoch :  uint64_t, first_index : uint64_t)
-                + ~WorkerState() override
-                + name() override : std::string
-                + restart_timers() override : void
-                + stop_timers() override : void
                 + on_leave(msg : const BrokerLeaveMessage&) override : void
                 + on_endquiescence(msg : const EndQuiescenceMessage&) override : void
                 + on_logappend(msg : const LogAppendMessage&) override : void
@@ -169,13 +122,8 @@ package chat {
 
             chat::broker::state::BrokerState^---CandidateState
             class CandidateState {
-                //Move/move assignment only
                 + CandidateState(base : BrokerState&&, term : uint64_t)
                 + CandidateState(base : BrokerState&&, term : uint64_t, times_reset: uint64_t, last_ka : std::unordered_map<uint64_t, std::chrono::steady_clock::time_point>&&);
-                + ~CandidateState() override
-                + name() override : std::string
-                + restart_timers() override : void
-                + stop_timers() override : void
                 + on_logappend(msg : const LogAppendMessage&) override : void 
                 + on_logcommit(msg : const LogCommitMessage&) override : void 
                 + on_retransmitreq(msg : const RetransmitRequestMessage&) override : void 
@@ -200,10 +148,6 @@ package chat {
             chat::broker::state::BrokerState^---VoterState
             class VoterState {
                 + VoterState(base : BrokerState&&, voted : uint64_t, term : uint64_t , voted_starting : uint64_t, voted_index : uint64_t )
-                + ~VoterState() override
-                + name() override : std::string
-                + restart_timers() override : void
-                + stop_timers() override : void
                 + on_logappend(msg : const LogAppendMessage&) override : void
                 + on_logcommit(msg : const LogCommitMessage&) override : void
                 + on_retransmit(msg : const RetransmitMessage&) override : void
@@ -214,14 +158,37 @@ package chat {
                 - reset_election_timer() : void
                 - on_election_timeout() : void
                 ------
-                - voted_ uint64_t 
-                - term_ uint64_t 
-                - voted_starting_ uint64_t 
-                - voted_index_ uint64_t 
+                - voted_ : uint64_t 
+                - term_ : uint64_t 
+                - voted_starting_ : uint64_t 
+                - voted_index_ : uint64_t 
                 - ka_timer_ : boost::asio::steady_timer 
                 - election_timer_ : boost::asio::steady_timer 
             }
 
+        }
+
+        package protocol {
+
+            interface MessageHandler <<interface>> {
+                + on_sendreq(msg : const SendReqMessage&) : void
+                + on_logappend(msg : const LogAppendMessage&) : void
+                + on_logack(msg : const LogAckMessage&) : void
+                + on_logcommit(msg : const LogCommitMessage&) : void
+                + on_retransmitreq(msg : const RetransmitRequestMessage&) : void
+                + on_retransmit(msg : const RetransmitMessage&) : void
+                + on_requestvote(msg : const RequestVoteMessage&) : void
+                + on_voteack(msg : const VoteAckMessage&) : void
+                + on_electionkeepalive(msg : const ElectionKeepAliveMessage&) : void
+                + on_discovery(msg : const DiscoveryMessage&) : void
+                + on_map(msg : const BrokerMapMessage&) : void
+                + on_leave(msg : const BrokerLeaveMessage&) : void
+                + on_endquiescence(msg : const EndQuiescenceMessage&) : void
+                + on_clientconnreq(msg : const ClientConnectionRequestMessage&) : void
+                + on_clientkeepalive(msg : const ClientKeepAliveMessage&) : void
+                + on_clientsendreq(msg : const ClientSendRequestMessage&) : void
+                + on_clientdisconnect(msg : const ClientDisconnectionRequestMessage&) : void
+            }
         }
 
     }
