@@ -67,15 +67,16 @@ public:
         schedule_keepalive();
     }
 
+    // ACK/NACK of a sent message
     void on_sendreqack(const SendRequestAckMessage& msg) override {
         bool has_pending;
         std::string rejected_text;
         {
             std::lock_guard l(pending_mtx_);
-            if (msg.result()) {
+            if (msg.result()) { //cumulative ACK
                 while (!pending_requests_.empty() && pending_requests_.front().first <= msg.req_id())
                     pending_requests_.erase(pending_requests_.begin());
-            } else {
+            } else {    // NACK, request rejected
                 bool found = false;
                 std::size_t at = 0;
                 for(; at < pending_requests_.size(); at++) {
@@ -111,6 +112,7 @@ public:
         reset_liveness_timer();
     }
 
+    //New message committed
     void on_commsince(const CommittedSinceMessage& msg) override {
         reset_liveness_timer();
         latest_committed_.store(msg.latest_index());
@@ -135,7 +137,7 @@ public:
             }
         }
     }
-
+    
     void send_message(const std::string& text) {
         if (!connected_.load()) return;
         const uint64_t req_id = next_req_id_.fetch_add(1);

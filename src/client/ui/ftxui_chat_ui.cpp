@@ -45,8 +45,6 @@ namespace chat::ui {
 
     namespace {
 
-        // Many FTXUI versions differ slightly on decorators. To avoid relying on "padding"
-        // being available as a decorator symbol, we simulate padding with spaces
         Element Pad(Element inner, int left = 1, int right = 1, int top = 0, int bottom = 0) {
             Elements rows;
 
@@ -54,7 +52,6 @@ namespace chat::ui {
                 rows.push_back(text(""));
             }
 
-            // Horizontal padding: " " + inner + " "
             rows.push_back(
                 hbox(Elements{
                     text(std::string(std::max(0, left), ' ')),
