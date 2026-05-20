@@ -39,6 +39,7 @@ class Broker : public IBroker {
         
         //State management
         std::shared_ptr<BrokerState> get_state_handle() override;
+        uint64_t seq() const override;
         void set_uuid(uint64_t uuid) override;
         uint64_t uuid() const override;
 
@@ -58,6 +59,7 @@ class Broker : public IBroker {
 
         ba::io_context ctx_;
         std::shared_ptr<BrokerState> state_;
+        uint64_t seq_;
         
         Network net_;
 };

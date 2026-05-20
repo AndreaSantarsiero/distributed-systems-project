@@ -67,6 +67,7 @@ TEST_F(LeaderStateTest, YieldsToHigherEpochLeader) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
     EXPECT_CALL(mock, send_to(_,_)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));
@@ -93,6 +94,7 @@ TEST_F(LeaderStateTest, IgnoresOwnLogAppend) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
@@ -112,6 +114,7 @@ TEST_F(LeaderStateTest, RespondsToDiscoveryWithMap) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::make_quiescence(init_state.get());
@@ -136,12 +139,13 @@ TEST_F(LeaderStateTest, IgnoresLowerEpochLogAppend) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     auto leader = std::make_shared<LeaderState>(std::move(*init_state), 5);
     
     // No transition for a stale message from epoch 3 (lower than epoch 5)
-    EXPECT_CALL(mock, transition(_)).Times(0);
+    EXPECT_CALL(mock, reset()).Times(1);
     
     auto msg = LogAppendMessage(2, 3, 3, {});
     leader->on_logappend(msg);
@@ -154,6 +158,7 @@ TEST_F(LeaderStateTest, HandlesWorkerLivenessTimeout) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     
@@ -186,6 +191,7 @@ TEST_F(LeaderStateTest, QuorumCommitOnLogAck) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1));
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     // On commit, leader should broadcast a LogCommitMessage
     // We ignore the actual message subtype due to googlemock limitation
     EXPECT_CALL(mock, send_broadcast(::testing::A<const BrokerMessage&>())).Times(AnyNumber());
@@ -217,6 +223,7 @@ TEST_F(LeaderStateTest, DiscoveryCreatesJoinEntry) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to_endpoint(_, _)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
@@ -243,6 +250,7 @@ TEST_F(LeaderStateTest, LeaveCreatesLeaveEntry) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -264,6 +272,7 @@ TEST_F(LeaderStateTest, RetransmitRequestFillsGap) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -286,6 +295,7 @@ TEST_F(LeaderStateTest, RequestVoteFastForward) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -307,6 +317,7 @@ TEST_F(LeaderStateTest, LeaderResetsOnDesyncedYield) {
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     auto leader = std::make_shared<LeaderState>(std::move(*init_state), 1);
@@ -324,6 +335,7 @@ TEST_F(LeaderStateTest, LeaderResetsOnPartition) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(1, NetDescriptor(1, "127.0.0.1", 8080));

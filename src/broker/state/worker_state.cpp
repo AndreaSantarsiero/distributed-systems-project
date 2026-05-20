@@ -275,8 +275,9 @@ void WorkerState::reset_leader_timeout() {
     
     leader_timeout_timer_.cancel();
     leader_timeout_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    leader_timeout_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    leader_timeout_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<WorkerState*>(ptr.get())->on_leader_timeout();
     });
 }

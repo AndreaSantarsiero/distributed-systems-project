@@ -33,6 +33,7 @@ protected:
 TEST_F(InitStateTest, BroadcastsDiscoveryOnStart) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(0));
 
     // Further broadcasts are scheduled asynchronously on the io_context
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
@@ -49,6 +50,7 @@ TEST_F(InitStateTest, TransitionsToLeaderOnTimeout) {
     // Discovery broadcasts fire every 20ms; multiple will fire before the expire timer (80-100ms)
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     // Expect transition to a quiescent LeaderState at epoch 1
     EXPECT_CALL(mock, transition(_))
@@ -71,6 +73,7 @@ TEST_F(InitStateTest, ReceivesMapAndTransitions) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(1234));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AtLeast(1));
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     // on_map() calls set_uuid(assigned) 
     EXPECT_CALL(mock, set_uuid(1234)).Times(1);
     // on_map() sends MapAckMessage back to the leader's endpoint

@@ -26,6 +26,7 @@ public:
     
     // State management
     virtual std::shared_ptr<BrokerState> get_state_handle() = 0;
+    virtual uint64_t seq() const = 0;
     virtual void set_uuid(uint64_t uuid) = 0;
     virtual uint64_t uuid() const = 0;
 

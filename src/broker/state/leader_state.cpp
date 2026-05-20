@@ -17,6 +17,7 @@
 #include "broker/state/voter_state.hpp"
 #include "broker/state/worker_state.hpp"
 #include "common/protocol/broker_message.hpp"
+#include "common/protocol/client_message.hpp"
 #include "common/utils/logger.hpp"
 
 namespace chat::broker {
@@ -38,6 +39,7 @@ liveness_timer_(broker().ctx())
     }
 
     for(auto& ref : log().get_all_since(log().latest_committed())) {
+        if(!broker_map().fetch(ref.sender()).has_value()) continue;
         last_acked_[ref.sender()] = ref.req_id();
     }
 
@@ -267,6 +269,12 @@ void LeaderState::on_clientsendreq(const ClientSendRequestMessage& msg) {
     }
     reset_liveness_timestamp(msg.client_uuid());
 
+    if(is_quiescent()) {   
+        log(LogLevel::WARN, "QUIESCENCE: Refusing request from client uuid: "+std::to_string(msg.client_uuid())+", dropped");
+        broker().send_to(client_it.value(), client::SendRequestAckMessage(msg.req_id(), false));
+        return;
+    }
+
     auto req_id = store_client_request(msg);
     if(req_id == UINT64_MAX) {
         return;
@@ -352,8 +360,9 @@ void LeaderState::log_append_cb() {
     
     auto append_period = BrokerConfig::get().leader_append_t();
     append_timer_.expires_after(append_period);
-    append_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    append_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<LeaderState*>(ptr.get())->log_append_cb();
     }); 
 }
@@ -377,8 +386,9 @@ void LeaderState::liveness_cb() {
     }
 
     liveness_timer_.expires_after(timeout);
-    liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    liveness_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<LeaderState*>(ptr.get())->liveness_cb();
     });
 }

@@ -145,8 +145,9 @@ void InitState::start_discovery_broadcast() {
     broker().send_broadcast(DiscoveryMessage{});
 
     discovery_timer_.expires_after(BrokerConfig::get().init_discovery_t());
-    discovery_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    discovery_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<InitState*>(ptr.get())->start_discovery_broadcast();
     });
 }
@@ -158,8 +159,9 @@ void InitState::reset_expiration_timer() {
     
     expire_timer_.cancel();
     expire_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    expire_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    expire_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<InitState*>(ptr.get())->on_discovery_expired();
     });
 }

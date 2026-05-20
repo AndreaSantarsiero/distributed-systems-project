@@ -50,6 +50,7 @@ TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     
@@ -76,6 +77,7 @@ TEST_F(CandidateStateTest, WinsElectionAndTransitionsToLeader) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, set_uuid(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     // Second vote from uuid=3: votes_.size() = 3
     auto ack2 = VoteAckMessage(3, 1);
@@ -93,6 +95,7 @@ TEST_F(CandidateStateTest, IgnoresDuplicateVotes) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     
@@ -120,6 +123,7 @@ TEST_F(CandidateStateTest, IgnoresVotesFromWrongTerm) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     
@@ -147,6 +151,7 @@ TEST_F(CandidateStateTest, YieldsToLeaderOfHigherTerm) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     
@@ -174,7 +179,8 @@ TEST_F(CandidateStateTest, YieldsToLogCommit) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
-    
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
+
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
     TestAccessor::get_map(init_state.get()).add(5, NetDescriptor(5, "127.0.0.1", 8082));
@@ -197,6 +203,7 @@ TEST_F(CandidateStateTest, YieldsToHigherTermCandidate) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -222,6 +229,7 @@ TEST_F(CandidateStateTest, RepliesToRetransmitRequest) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -243,6 +251,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -265,6 +274,7 @@ TEST_F(CandidateStateTest, QueuesAndForwardsMessagesOnYield) {
 TEST_F(CandidateStateTest, CandidateResetsOnMapDesync) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(2));
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     auto candidate = std::make_shared<CandidateState>(std::move(*init_state), 2); 

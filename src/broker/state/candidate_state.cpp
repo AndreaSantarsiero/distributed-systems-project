@@ -210,8 +210,9 @@ void CandidateState::reset_liveness_timer() {
         return;
     }
     liveness_timer_.expires_after(timeout/4);
-    liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec){
+    liveness_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec){
         if(ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<CandidateState*>(ptr.get())->reset_liveness_timer();
     });
 }
@@ -223,8 +224,9 @@ void CandidateState::reset_election_timer() {
 
     election_timer_.cancel();
     election_timer_.expires_after(std::chrono::milliseconds(dist(rng)));
-    election_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    election_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         dynamic_cast<CandidateState*>(ptr.get())->on_election_timeout();
     });
 }

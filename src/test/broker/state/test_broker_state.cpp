@@ -8,6 +8,7 @@
 using namespace chat::broker;
 using namespace chat::broker::test;
 using ::testing::ReturnRef;
+using ::testing::Return;
 
 namespace chat::broker {
 
@@ -43,6 +44,7 @@ protected:
 // Test: apply_entry correctly adds and removes brokers from the network map
 TEST_F(BrokerStateTest, AppliesJoinAndLeaveEntries) {
     EXPECT_CALL(mock, ctx()).WillRepeatedly(ReturnRef(ctx));
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     TestableBrokerState state(mock);
     

@@ -277,8 +277,9 @@ void BrokerState::client_liveness_cb() {
     }
 
     client_liveness_timer_.expires_after(timeout);
-    client_liveness_timer_.async_wait([ptr = broker().get_state_handle()](boost::system::error_code ec) {
+    client_liveness_timer_.async_wait([ptr = broker().get_state_handle(), seq = broker().seq(), &b = broker()](boost::system::error_code ec) {
         if (ec) return;
+        if (b.seq() != seq) return;
         ptr->client_liveness_cb();
     });
 }

@@ -52,6 +52,7 @@ TEST_F(VoterStateTest, VotesForValidCandidate) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -81,6 +82,7 @@ TEST_F(VoterStateTest, TransitionsToWorkerOnLeaderHeartbeat) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -107,6 +109,7 @@ TEST_F(VoterStateTest, TransitionsToCandidateOnTimeout) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -133,6 +136,7 @@ TEST_F(VoterStateTest, IgnoresStaleRequestVote) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -158,6 +162,7 @@ TEST_F(VoterStateTest, YieldsToLogCommit) {
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, send_to(_, _)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -183,6 +188,7 @@ TEST_F(VoterStateTest, QueuesAndForwardsMessagesOnYield) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -206,6 +212,7 @@ TEST_F(VoterStateTest, VoterAppendsRetransmittedEntries) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
 
     auto init_state = std::make_shared<InitState>(mock);
     TestAccessor::get_map(init_state.get()).add(2, NetDescriptor(2, "127.0.0.1", 8080));
@@ -230,6 +237,7 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     EXPECT_CALL(mock, uuid()).WillRepeatedly(Return(5));
     EXPECT_CALL(mock, send_broadcast(_)).Times(AnyNumber());
     EXPECT_CALL(mock, endpoint()).Times(AnyNumber()); 
+    EXPECT_CALL(mock, seq()).WillRepeatedly(Return(1));
     
     auto init_state = std::make_shared<InitState>(mock);
     auto voter = std::make_shared<VoterState>(

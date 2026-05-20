@@ -1,6 +1,7 @@
 #include "broker/broker.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
 #include "broker/protocol/broker_deserializer.hpp"
+#include "broker/state/broker_state.hpp"
 #include "broker/state/init_state.hpp"
 #include "common/utils/logger.hpp"
 
@@ -26,6 +27,7 @@ Broker::Broker(std::string local_addr, uint16_t local_port, std::string multi_ad
 , current_iter_(0)
 , ctx_(1)
 , state_(nullptr)
+, seq_(0)
 , net_() {
     net_.bind(local_addr, local_port, multi_addr, multicast_port);
     Logger::get_or().log(LogLevel::INFO, "Broker initialized.", "CORE");
@@ -87,6 +89,7 @@ void Broker::transition(std::shared_ptr<BrokerState> new_state) {
         state_->stop_timers();
     }
     state_ = new_state;
+    seq_++;
     state_->restart_timers();
 }
 
@@ -150,6 +153,10 @@ void Broker::send_broadcast(const BrokerMessage& msg) {
 
 std::shared_ptr<BrokerState> Broker::get_state_handle() {
     return state_;
+}
+
+uint64_t Broker::seq() const {
+    return seq_;
 }
 
 void Broker::set_uuid(uint64_t uuid) {
