@@ -1,0 +1,64 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="XW0vhabRoobsW94AeXIP">
+    <mxGraphModel dx="1120" dy="667" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-16" parent="1" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.rect;fillColor2=none;strokeWidth=1;size=20;indent=5;fillColor=#fff2cc;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="454" width="514" x="203" y="213.74" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-1" parent="1" style="fillColorStyles=neutralFill;neutralFill=#9DA6A8;shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.router;network2IconXOffset=0.0001;network2IconYOffset=-0.1142;network2IconW=1;network2IconH=0.5485;" value="" vertex="1">
+          <mxGeometry height="27.425" width="50" x="435" y="421" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-2" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.rack_cabinet;network2IconW=0.4721;network2IconH=1;" value="" vertex="1">
+          <mxGeometry height="50" width="23.605" x="254" y="258" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-4" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.rack_cabinet;network2IconW=0.4721;network2IconH=1;" value="" vertex="1">
+          <mxGeometry height="50" width="23.605" x="254" y="415.74" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-5" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.rack_cabinet;network2IconW=0.4721;network2IconH=1;" value="" vertex="1">
+          <mxGeometry height="50" width="23.605" x="642" y="415.74" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-6" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.rack_cabinet;network2IconW=0.4721;network2IconH=1;" value="" vertex="1">
+          <mxGeometry height="50" width="23.605" x="254" y="573" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-7" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.rack_cabinet;network2IconW=0.4721;network2IconH=1;" value="" vertex="1">
+          <mxGeometry height="50" width="23.605" x="642" y="573" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-8" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="120" y="601" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-10" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="117" y="430.26" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-11" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="559" y="364" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-13" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="767" y="603" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-14" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="370" y="612" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-17" parent="1" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.rect;fillColor2=none;strokeWidth=1;size=20;indent=5;dashed=1;fillColor=none;" value="" vertex="1">
+          <mxGeometry height="191" width="205" x="624" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-12" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="653" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-3" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.rack_cabinet;network2IconW=0.4721;network2IconH=1;" value="" vertex="1">
+          <mxGeometry height="50" width="23.605" x="642" y="258" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-9" parent="1" style="shape=mxgraph.networks2.icon;aspect=fixed;fillColor=#EDEDED;strokeColor=#000000;gradientColor=#5B6163;network2IconShadow=1;network2bgFillColor=none;labelPosition=center;verticalLabelPosition=bottom;align=center;verticalAlign=top;network2Icon=mxgraph.networks2.pc;network2IconYOffset=-0.0593;network2IconW=0.9999;network2IconH=0.7096;" value="" vertex="1">
+          <mxGeometry height="35.480000000000004" width="49.995" x="759" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-18" parent="1" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.rect;fillColor2=none;strokeWidth=1;size=20;indent=5;dashed=1;fillColor=none;" value="" vertex="1">
+          <mxGeometry height="132.76" width="205" x="626" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="RlHV_U9uGU_4-Pn1E5RP-19" parent="1" style="verticalLabelPosition=bottom;verticalAlign=top;html=1;shape=mxgraph.basic.rect;fillColor2=none;strokeWidth=1;size=20;indent=5;dashed=1;fillColor=none;" value="" vertex="1">
+          <mxGeometry height="313" width="205" x="95" y="382" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
