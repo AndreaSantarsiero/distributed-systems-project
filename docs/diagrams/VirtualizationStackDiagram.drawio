@@ -1,0 +1,108 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="zIjqxwZ7RcGU7kfktBBo">
+    <mxGraphModel dx="1981" dy="941" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-2" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=35;horizontalStack=0;html=1;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;Broker&lt;/font&gt;" vertex="1">
+          <mxGeometry height="755" width="480" x="-1" y="77" as="geometry">
+            <mxRectangle height="26" width="59" x="185" y="227" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-3" parent="e9tc6eIuJbrmF3fZBTg0-2" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-11" parent="e9tc6eIuJbrmF3fZBTg0-3" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;broker application&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Boost.Asio&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-4" parent="e9tc6eIuJbrmF3fZBTg0-2" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;optional&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-12" parent="e9tc6eIuJbrmF3fZBTg0-4" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Docker Container&amp;nbsp;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-5" parent="e9tc6eIuJbrmF3fZBTg0-2" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;optional&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="275" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-13" parent="e9tc6eIuJbrmF3fZBTg0-5" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Macvlan Driver&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-6" parent="e9tc6eIuJbrmF3fZBTg0-2" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="395" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-14" parent="e9tc6eIuJbrmF3fZBTg0-6" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Broker Host OS&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;UDP/IP stack&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-9" parent="e9tc6eIuJbrmF3fZBTg0-2" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="515" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-15" parent="e9tc6eIuJbrmF3fZBTg0-9" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Physical NIC / Virtual NIC&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="237.5" x="121.25" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-10" parent="e9tc6eIuJbrmF3fZBTg0-2" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="635" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-16" parent="e9tc6eIuJbrmF3fZBTg0-10" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Physical LAN / External network&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="278.5" x="100.75" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-17" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=35;horizontalStack=0;html=1;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;Client&lt;/font&gt;" vertex="1">
+          <mxGeometry height="755" width="480" x="711" y="77" as="geometry">
+            <mxRectangle height="26" width="59" x="185" y="227" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-18" parent="e9tc6eIuJbrmF3fZBTg0-17" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-19" parent="e9tc6eIuJbrmF3fZBTg0-18" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;client application&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Boost.Asio&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-20" parent="e9tc6eIuJbrmF3fZBTg0-17" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;optional&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-21" parent="e9tc6eIuJbrmF3fZBTg0-20" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Docker Container&amp;nbsp;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-22" parent="e9tc6eIuJbrmF3fZBTg0-17" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;optional&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="275" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-23" parent="e9tc6eIuJbrmF3fZBTg0-22" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Macvlan Driver&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-24" parent="e9tc6eIuJbrmF3fZBTg0-17" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="395" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-25" parent="e9tc6eIuJbrmF3fZBTg0-24" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Broker Host OS&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;UDP/IP stack&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="195" x="142.5" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-26" parent="e9tc6eIuJbrmF3fZBTg0-17" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="515" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-30" parent="e9tc6eIuJbrmF3fZBTg0-26" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Physical NIC / Virtual NIC&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="237.5" x="121.25" y="32.5" as="geometry" />
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-28" parent="e9tc6eIuJbrmF3fZBTg0-17" style="swimlane;startSize=34;horizontal=0;html=1;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;mandatory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="480" y="635" as="geometry">
+            <mxRectangle height="26" width="480" y="260" as="alternateBounds" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9tc6eIuJbrmF3fZBTg0-31" parent="e9tc6eIuJbrmF3fZBTg0-28" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;&lt;font style=&quot;font-size: 18px;&quot;&gt;Physical LAN / External network&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="278.5" x="100.75" y="32.5" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

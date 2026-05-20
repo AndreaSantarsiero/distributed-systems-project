@@ -1,0 +1,43 @@
+------------------------------------------------------------------
+                     GCC Code Coverage Report
+------------------------------------------------------------------
+File                                        Lines    Exec  Cover  
+------------------------------------------------------------------
+
+src/broker/network/network_map.cpp             24      22    91%
+src/broker/network/network_map.hpp              2       2   100%
+src/broker/protocol/broker_deserializer.cpp   221     221   100%
+src/broker/state/broker_state.cpp             201     109    54%
+src/broker/state/broker_state.hpp               1       0     0%
+src/broker/state/candidate_state.cpp          172      69    40%
+src/broker/state/candidate_state.hpp            1       1   100%
+src/broker/state/init_state.cpp               100      56    56%
+src/broker/state/init_state.hpp                 1       1   100%
+src/broker/state/leader_state.cpp             262     180    68%
+src/broker/state/leader_state.hpp               1       1   100%
+src/broker/state/voter_state.cpp              123      82    66%
+src/broker/state/voter_state.hpp                1       1   100%
+src/broker/state/worker_state.cpp             193     126    65%
+src/broker/state/worker_state.hpp               1       1   100%
+
+src/common/log/chat_message.cpp                 7       7   100%
+src/common/log/chat_message.hpp                 2       2   100%
+src/common/log/client_entry.cpp                21      21   100%
+src/common/log/client_entry.hpp                 1       1   100%
+src/common/log/entry.cpp                       31      31   100%
+src/common/log/entry.hpp                        2       2   100%
+src/common/log/log_state.hpp                   80      79    98%
+src/common/protocol/broker_message.cpp        389     339    87%
+src/common/protocol/broker_message.hpp          3       3   100%
+src/common/protocol/client_message.cpp         86      77    89%
+src/common/utils/serialization.cpp              8       8   100%
+src/common/utils/serialization.hpp             18      18   100%
+
+...
+
+------------------------------------------------------------------
+TOTAL                                        4657    3464    74%
+------------------------------------------------------------------
+
+
+
