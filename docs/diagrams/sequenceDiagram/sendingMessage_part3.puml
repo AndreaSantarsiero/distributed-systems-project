@@ -1,0 +1,25 @@
+@startuml Sending Message – Part 3: Client B receives message
+
+  skinparam sequenceMessageAlign center
+  skinparam responseMessageBelowArrow true
+  title Part 3 – Client B receives message via KeepAlive
+
+  box "Broker W2\n(WorkerState)" #CornflowerBlue
+    participant "Worker 2" as W2
+  end box
+
+  box "Client B" #Wheat
+    participant "ClientApp" as CB
+  end box
+
+  == 6. Client B receives message via KeepAlive ==
+
+  CB -> W2 : **ClientKeepAliveMessage**\n(client_uuid, oldest_req, latest_index)
+
+  W2 -> W2 : on_clientkeepalive()\nlog().get_all_since(latest_index + 1)
+
+  W2 -> CB : **CommittedSinceMessage**\n(latest_committed, latest_acked,\nentries[])
+
+  CB -> CB : on_commsince()\ndisplay message in UI
+
+@enduml

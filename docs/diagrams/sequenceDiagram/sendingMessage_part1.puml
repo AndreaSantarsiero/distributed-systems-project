@@ -1,0 +1,38 @@
+@startuml Sending Message – Part 1: Client to Leader
+
+  skinparam sequenceMessageAlign center
+  skinparam responseMessageBelowArrow true
+  title Part 1 – Client sends message and Broker forwards to Leader
+
+  box "Client A" #LightYellow
+    participant "ClientApp" as CA
+  end box
+
+  box "Broker W\n(WorkerState)" #LightBlue
+    participant "Worker" as W
+  end box
+
+  box "Broker L\n(LeaderState)" #LightGreen
+    participant "Leader" as L
+  end box
+
+  entity "Broadcast\nNetwork" as BC #LightGray
+
+  == 1. Client sends message to its broker ==
+
+  CA -> W : **ClientSendRequestMessage**\n(client_uuid, req_id, msg)
+
+  W -> W : on_clientsendreq()\nclient_map().fetch(client_uuid)\nreset_liveness_timestamp()
+  W -> W : store_client_request()\ngenerate_next_broker_req()
+
+  W -> L : **SendReqMessage**\n(broker_uuid, broker_req_id,\nlast_acked, ChatMessage)
+
+  == 2. Leader appends to replicated log ==
+
+  L -> L : on_sendreq()\nvalidate ordering
+  L -> L : log().append_message(entry)
+  L -> L : apply_entry(entry)
+
+  L -> BC : **LogAppendMessage**\n(leader_uuid, epoch,\nlatest_committed, entries[])
+
+@enduml

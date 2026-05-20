@@ -1,0 +1,51 @@
+@startuml Sending Message – Part 2: Replication and Commit
+
+  skinparam sequenceMessageAlign center
+  skinparam responseMessageBelowArrow true
+  title Part 2 – Workers acknowledge, Leader commits, Worker forwards ack
+
+  entity "Broadcast\nNetwork" as BC #LightGray
+
+  box "Client A" #LightYellow
+    participant "ClientApp" as CA
+  end box
+
+  box "Broker W\n(WorkerState)" #LightBlue
+    participant "Worker" as W
+  end box
+
+  box "Broker L\n(LeaderState)" #LightGreen
+    participant "Leader" as L
+  end box
+
+  box "Broker W2\n(WorkerState)" #CornflowerBlue
+    participant "Worker 2" as W2
+  end box
+
+  == 3. Workers acknowledge ==
+
+  BC -> W : LogAppendMessage
+  W -> W : on_logappend()\nlog().append_message(entry)\napply_entry(entry)
+  W -> L : **LogAckMessage**\n(uuid, last_acked_req, epoch, index)
+
+  BC -> W2 : LogAppendMessage
+  W2 -> W2 : on_logappend()\nlog().append_message(entry)\napply_entry(entry)
+  W2 -> L : **LogAckMessage**\n(uuid, last_acked_req, epoch, index)
+
+  == 4. Leader reaches majority and commits ==
+
+  L -> L : on_logack()\nacks_[index].insert(uuid)
+  L -> L : acks_.size() >= majority()\nlog().commit_message(index)
+  L -> L : commit_request_id(index)
+
+  L -> BC : **LogCommitMessage**\n(leader_uuid, epoch, index)
+
+  L -> W : **SendRequestAckMessage**\n(client_req_id, true)
+  note left: Unicast to the broker\nthat owns the client
+
+  == 5. Worker forwards ack to Client A ==
+
+  W -> W : commit_request_id(index)
+  W -> CA : **SendRequestAckMessage**\n(client_req_id, true)
+
+@enduml
