@@ -247,7 +247,7 @@ TEST_F(VoterStateTest, VoterResetsOnMapDesync) {
     
     EXPECT_CALL(mock, reset()).Times(1);
     
-    voter->on_logappend(LogAppendMessage(999, 1, 3, {}));
+    voter->on_logappend(LogAppendMessage(999, 2, 3, {}));
 }
 
 }

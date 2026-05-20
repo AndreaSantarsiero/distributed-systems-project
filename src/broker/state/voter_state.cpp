@@ -37,6 +37,7 @@ void VoterState::stop_timers() {
 }
 
 void VoterState::on_logappend(const LogAppendMessage& msg) {
+    if(msg.current_epoch() <= term_) return;
     auto& b = broker();
     
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
@@ -50,6 +51,7 @@ void VoterState::on_logappend(const LogAppendMessage& msg) {
 }
 
 void VoterState::on_logcommit(const LogCommitMessage& msg) {
+    if(msg.epoch() <= term_) return;
     auto& b = broker();
 
     auto leader_desc = broker_map().fetch(msg.leader_uuid());
