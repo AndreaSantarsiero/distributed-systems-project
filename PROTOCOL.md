@@ -1,7 +1,5 @@
 # Protocol
 
-This is a draft of the protocol that is going to be updated as project progresses, to be used as an internal reference.
-
 ## Terminology
 
 + Broker \

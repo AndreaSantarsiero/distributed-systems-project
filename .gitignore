@@ -47,3 +47,12 @@ bin/
 
 # Visual Studio Code
 .vscode/
+
+# Environment variables (use .env.example as reference)
+.env
+
+# Presentation files
+*.pptx
+
+# Project specification PDFs
+docs/*.pdf

@@ -111,7 +111,7 @@ Different epochs will also be identified using a numeric and incremental ID.
 - **Crash of the current leader** solved using timeouts and new election logic
 - **Crash of a normal broker** all the clients connected to him need to connect to another broker (or wait until he comes back online) and eventually ask for lost message requests (not being ACKED by the previous broker) to be resent
 - **Crash of a client** it is not considered a problem since we cannot distinguish it from a normal disconnection
-- **Lost messages in p2p communication** solved using TCP and timeouts (**IS IT REALLY CORRECT???**)
+- **Lost messages in p2p communication** solved using TCP and timeouts
 - **Lost messages in broadcast communication** solved using timeouts and re-broadcasting the same message
 - **Causal-order relationship** implemented by the current leader using a centralized approach
 - **Multiple elections needed to elect a new leader** solved using incremental epochs for each new election

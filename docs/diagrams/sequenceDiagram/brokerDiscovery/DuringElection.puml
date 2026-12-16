@@ -15,8 +15,8 @@
     participant "Broker B" as BB                                                                                                
   end box
                                                                                                                                 
-  NB -> NB : start()\ntransition(InitState)
   activate NB
+  NB -> NB : start()\ntransition(InitState)
 
   NB -> BC : **DiscoveryMessage** (broadcast)
 
@@ -46,7 +46,7 @@
                   
   BA -> NB : **BrokerMapMessage**\n(assigned_uuid, leader_uuid,\nepoch, starting_index,\nbroker_map[])
 
-  NB -> NB : on_map()\n                                                                       
+  NB -> NB : on_map()
   deactivate NB
                                                                                                                                 
   @enduml 

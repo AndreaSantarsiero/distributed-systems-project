@@ -14,12 +14,16 @@
 
   == 6. Client B receives message via KeepAlive ==
 
+  activate CB
+  activate W2
   CB -> W2 : **ClientKeepAliveMessage**\n(client_uuid, oldest_req, latest_index)
 
   W2 -> W2 : on_clientkeepalive()\nlog().get_all_since(latest_index + 1)
 
   W2 -> CB : **CommittedSinceMessage**\n(latest_committed, latest_acked,\nentries[])
+  deactivate W2
 
   CB -> CB : on_commsince()\ndisplay message in UI
+  deactivate CB
 
 @enduml

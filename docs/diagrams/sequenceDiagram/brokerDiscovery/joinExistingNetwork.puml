@@ -14,14 +14,14 @@
     participant "Broker\n(LeaderState)" as LB                                                                                   
   end box         
 
-  NB -> NB : start()\ntransition(InitState)                                                                                     
   activate NB
+  NB -> NB : start()\ntransition(InitState)
                                                                                                                                 
   NB -> BC : **DiscoveryMessage** (broadcast)
   note right: Periodic broadcast\n(every init_discovery_t)
                                                                                                                                 
+  activate LB
   BC -> LB : DiscoveryMessage
-  activate LB                                                                                                                   
                   
   LB -> LB : generate_uuid()
   LB -> LB : broker_map().add(new_uuid, sender)

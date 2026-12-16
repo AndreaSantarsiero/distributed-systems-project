@@ -21,3 +21,4 @@ When a new client is initialized, it generates a UUID and asks the user to choos
 ---
 
 ## Sending messages
+When a client wants to send a message, it assigns it a local request ID and stores it in a buffer. The message is then forwarded to the connected broker via a `ClientSendRequestMessage`. The client waits for a `ClientSendRequestAckMessage` from the broker confirming the request was accepted and committed by the broker network. Only at that point is the message removed from the local buffer. This guarantees that no message is silently lost even in the presence of broker or network failures.

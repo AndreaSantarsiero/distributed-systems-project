@@ -10,8 +10,8 @@
     participant "Broker\n(InitState)" as NB
   end box                                                                                                                       
    
-  NB -> NB : start()\ntransition(InitState)                                                                                     
-  activate NB     
+  activate NB
+  NB -> NB : start()\ntransition(InitState)
 
   loop every init_discovery_t
     NB -> BC : **DiscoveryMessage** (broadcast)

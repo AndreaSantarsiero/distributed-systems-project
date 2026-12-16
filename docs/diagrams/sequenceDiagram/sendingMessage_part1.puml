@@ -20,12 +20,15 @@
 
   == 1. Client sends message to its broker ==
 
+  activate W
   CA -> W : **ClientSendRequestMessage**\n(client_uuid, req_id, msg)
 
   W -> W : on_clientsendreq()\nclient_map().fetch(client_uuid)\nreset_liveness_timestamp()
   W -> W : store_client_request()\ngenerate_next_broker_req()
 
+  activate L
   W -> L : **SendReqMessage**\n(broker_uuid, broker_req_id,\nlast_acked, ChatMessage)
+  deactivate W
 
   == 2. Leader appends to replicated log ==
 
@@ -34,5 +37,6 @@
   L -> L : apply_entry(entry)
 
   L -> BC : **LogAppendMessage**\n(leader_uuid, epoch,\nlatest_committed, entries[])
+  deactivate L
 
 @enduml

@@ -46,13 +46,3 @@ This project implements a distributed chat infrastructure where multiple **Broke
 
 > **Note:** For instructions on how to actually deploy and test the network using Macvlan and external clients, please refer to [Docker.md](Docker.md).
 
----
-
-## TODO list
-1. [tutti] finire di fixare i bug nel codice
-2. [tutti] assicurarsi che BROKER_PROTOCOL.md e CLIENT_PROTOCOL.md siano allienati al codice
-3. [tutti] creare documentazione di base per la presentazione (diagrammi di flusso, rappresentazione della rete ecc..)
-4. [tutti] scrivere a Cugola per:
-    - fissare la data della presentazione (target week: 18-22 maggio)
-    - capire meglio cosa si aspetta durante la presentazione, che doc preparare ecc..
-    - capire quali scenari vorrebbe vedere nella demo (se possibile, con la scusa di ottimizzare i tempi)

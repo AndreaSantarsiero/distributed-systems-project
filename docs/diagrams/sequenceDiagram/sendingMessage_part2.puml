@@ -24,13 +24,17 @@
 
   == 3. Workers acknowledge ==
 
+  activate W
   BC -> W : LogAppendMessage
   W -> W : on_logappend()\nlog().append_message(entry)\napply_entry(entry)
+  activate L
   W -> L : **LogAckMessage**\n(uuid, last_acked_req, epoch, index)
 
+  activate W2
   BC -> W2 : LogAppendMessage
   W2 -> W2 : on_logappend()\nlog().append_message(entry)\napply_entry(entry)
   W2 -> L : **LogAckMessage**\n(uuid, last_acked_req, epoch, index)
+  deactivate W2
 
   == 4. Leader reaches majority and commits ==
 
@@ -41,11 +45,13 @@
   L -> BC : **LogCommitMessage**\n(leader_uuid, epoch, index)
 
   L -> W : **SendRequestAckMessage**\n(client_req_id, true)
+  deactivate L
   note left: Unicast to the broker\nthat owns the client
 
   == 5. Worker forwards ack to Client A ==
 
   W -> W : commit_request_id(index)
   W -> CA : **SendRequestAckMessage**\n(client_req_id, true)
+  deactivate W
 
 @enduml
